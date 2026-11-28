@@ -3379,7 +3379,7 @@ class OpenHaxApp {
     const isEs = lang === 'es';
     const pick = (tr: string, en: string, es: string) => (isTr ? tr : isEs ? es : en);
 
-    const homeBtn = document.querySelector('#btn-lobby-home');
+    const homeBtn = document.querySelector('#btn-logout-home');
     if (homeBtn) homeBtn.textContent = pick('🏠 Ana Sayfa / Çıkış', '🏠 Home / Logout', '🏠 Inicio / Salir');
 
     const tabs = document.querySelectorAll('.lobby-tab-btn');
@@ -3418,7 +3418,7 @@ class OpenHaxApp {
     ];
     for (const [sel, tr, en, es] of createLabels) {
       const input = document.querySelector(sel);
-      const span = input?.closest('label, .field')?.querySelector('span, label');
+      const span = input?.closest('label, .field')?.querySelector('span, label') || input?.previousElementSibling;
       if (span) span.textContent = pick(tr, en, es);
     }
 
