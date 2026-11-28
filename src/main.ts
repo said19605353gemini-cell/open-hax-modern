@@ -3374,6 +3374,64 @@ class OpenHaxApp {
     return sync;
   }
 
+  private translateExtraLobbyUi(lang: Lang): void {
+    const isTr = lang === 'tr';
+    const isEs = lang === 'es';
+    const pick = (tr: string, en: string, es: string) => (isTr ? tr : isEs ? es : en);
+
+    const homeBtn = document.querySelector('#btn-lobby-home');
+    if (homeBtn) homeBtn.textContent = pick('🏠 Ana Sayfa / Çıkış', '🏠 Home / Logout', '🏠 Inicio / Salir');
+
+    const tabs = document.querySelectorAll('.lobby-tab-btn');
+    if (tabs[0]) tabs[0].textContent = pick('📋 Tümü', '📋 All', '📋 Todo');
+    if (tabs[1]) tabs[1].textContent = pick('🌐 Odalar / Sunucular', '🌐 Rooms / Servers', '🌐 Salas / Servidores');
+    if (tabs[2]) tabs[2].textContent = pick('➕ Yeni Oda Oluştur', '➕ Create New Room', '➕ Crear Nueva Sala');
+    if (tabs[3]) tabs[3].textContent = pick('💬 Genel Sohbet', '💬 Global Chat', '💬 Chat Global');
+
+    const ths = document.querySelectorAll('.rooms-table thead th');
+    const thLabels = [
+      pick('Ülke', 'Country', 'País'),
+      pick('Oda Adı', 'Room Name', 'Nombre de Sala'),
+      pick('Kurucu', 'Host', 'Anfitrión'),
+      pick('Saha', 'Stadium', 'Estadio'),
+      pick('Oyuncu', 'Players', 'Jugadores'),
+      'Ping',
+      pick('Durum', 'Status', 'Estado')
+    ];
+    ths.forEach((th, idx) => {
+      if (thLabels[idx]) th.textContent = thLabels[idx];
+    });
+
+    const createLabels: Array<[string, string, string, string]> = [
+      ['#create-room-name', 'Oda Adı', 'Room Name', 'Nombre de la Sala'],
+      ['#create-room-type', 'Oda Türü', 'Room Type', 'Tipo de Sala'],
+      ['#create-room-pass', 'Şifre (İsteğe Bağlı)', 'Password (Optional)', 'Contraseña (Opcional)'],
+      ['#create-stadium', 'Saha', 'Stadium', 'Estadio'],
+      ['#create-max-players', 'Maks. Oyuncu', 'Max Players', 'Máx. Jugadores'],
+      ['#create-bot-mode', 'Başlangıç Yapay Zeka', 'Starting AI', 'IA Inicial'],
+      ['#create-bot-diff', 'Bot Zorluğu', 'Bot Difficulty', 'Dificultad Bot'],
+      ['#create-physics', 'Oda Fizik Profili', 'Room Physics Profile', 'Perfil de Física'],
+      ['#create-score-limit', 'Skor Limiti', 'Score Limit', 'Límite de Goles'],
+      ['#create-time-limit', 'Süre Limiti', 'Time Limit', 'Límite de Tiempo'],
+      ['#create-fps-preset', 'Oda FPS Limiti (Hazır / Elle)', 'Room FPS Limit (Preset / Manual)', 'Límite FPS (Predefinido / Manual)'],
+      ['#create-powerup-mode', 'Özel Güç Modu', 'Powerup Mode', 'Modo Poderes']
+    ];
+    for (const [sel, tr, en, es] of createLabels) {
+      const input = document.querySelector(sel);
+      const span = input?.closest('label.field')?.querySelector('span');
+      if (span) span.textContent = pick(tr, en, es);
+    }
+
+    const mobileOnlySpan = document.querySelector('#create-mobile-only')?.closest('label')?.querySelector('span');
+    if (mobileOnlySpan) {
+      mobileOnlySpan.textContent = pick(
+        '📱 Sadece Mobil Oyuncular Girebilsin',
+        '📱 Mobile Players Only',
+        '📱 Solo Jugadores Móviles'
+      );
+    }
+  }
+
   private applyLanguage(): void {
     const l = this.settings.lang || 'tr';
     this.populateCountrySelect(l);
@@ -3423,6 +3481,7 @@ class OpenHaxApp {
     setText('#btn-refresh-rooms', 'refreshBtn');
     setText('#btn-change-name', 'changeName');
     setText('#btn-reset', 'reset');
+    this.translateExtraLobbyUi(l);
     setText('#btn-leave-room', 'leaveRoom');
     setText('#btn-copy-link', 'copyLink');
     setText('#settings-modal h2', 'settingsTitle');
