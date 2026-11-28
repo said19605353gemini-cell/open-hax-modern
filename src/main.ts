@@ -3375,51 +3375,69 @@ class OpenHaxApp {
   }
 
   private translateExtraLobbyUi(lang: Lang): void {
-    const isTr = lang === 'tr';
-    const isEs = lang === 'es';
-    const pick = (tr: string, en: string, es: string) => (isTr ? tr : isEs ? es : en);
+    const pick = (tr: string, en: string, es: string, de?: string, fr?: string, pt?: string, ru?: string, az?: string) => {
+      if (lang === 'tr') return tr;
+      if (lang === 'es') return es;
+      if (lang === 'de') return de || en;
+      if (lang === 'fr') return fr || en;
+      if (lang === 'pt') return pt || en;
+      if (lang === 'ru') return ru || en;
+      if (lang === 'az') return az || tr;
+      return en;
+    };
 
     const homeBtn = document.querySelector('#btn-logout-home');
-    if (homeBtn) homeBtn.textContent = pick('🏠 Ana Sayfa / Çıkış', '🏠 Home / Logout', '🏠 Inicio / Salir');
+    if (homeBtn) {
+      homeBtn.textContent = pick(
+        '🏠 Ana Sayfa / Çıkış',
+        '🏠 Home / Logout',
+        '🏠 Inicio / Salir',
+        '🏠 Startseite / Abmelden',
+        '🏠 Accueil / Déconnexion',
+        '🏠 Início / Sair',
+        '🏠 Главная / Выход',
+        '🏠 Ana Səhifə / Çıxış'
+      );
+    }
 
     const tabs = document.querySelectorAll('.lobby-tab-btn');
-    if (tabs[0]) tabs[0].textContent = pick('📋 Tümü', '📋 All', '📋 Todo');
-    if (tabs[1]) tabs[1].textContent = pick('🌐 Odalar / Sunucular', '🌐 Rooms / Servers', '🌐 Salas / Servidores');
-    if (tabs[2]) tabs[2].textContent = pick('➕ Yeni Oda Oluştur', '➕ Create New Room', '➕ Crear Nueva Sala');
-    if (tabs[3]) tabs[3].textContent = pick('💬 Genel Sohbet', '💬 Global Chat', '💬 Chat Global');
+    if (tabs[0]) tabs[0].textContent = pick('📋 Tümü', '📋 All', '📋 Todo', '📋 Alle', '📋 Tout', '📋 Tudo', '📋 Все', '📋 Hamısı');
+    if (tabs[1]) tabs[1].textContent = pick('🌐 Odalar / Sunucular', '🌐 Rooms / Servers', '🌐 Salas / Servidores', '🌐 Räume / Server', '🌐 Salles / Serveurs', '🌐 Salas / Servidores', '🌐 Комнаты / Серверы', '🌐 Otaqlar / Serverlər');
+    if (tabs[2]) tabs[2].textContent = pick('➕ Yeni Oda Oluştur', '➕ Create New Room', '➕ Crear Nueva Sala', '➕ Neuen Raum erstellen', '➕ Créer une salle', '➕ Criar Nova Sala', '➕ Создать комнату', '➕ Yeni Otaq Yarat');
+    if (tabs[3]) tabs[3].textContent = pick('💬 Genel Sohbet', '💬 Global Chat', '💬 Chat Global', '💬 Globaler Chat', '💬 Chat Global', '💬 Chat Global', '💬 Общий чат', '💬 Ümumi Söhbət');
 
     const ths = document.querySelectorAll('.rooms-table thead th');
     const thLabels = [
-      pick('Ülke', 'Country', 'País'),
-      pick('Oda Adı', 'Room Name', 'Nombre de Sala'),
-      pick('Kurucu', 'Host', 'Anfitrión'),
-      pick('Saha', 'Stadium', 'Estadio'),
-      pick('Oyuncu', 'Players', 'Jugadores'),
+      pick('Ülke', 'Country', 'País', 'Land', 'Pays', 'País', 'Страна', 'Ölkə'),
+      pick('Oda Adı', 'Room Name', 'Nombre de Sala', 'Raumname', 'Nom de la salle', 'Nome da Sala', 'Название', 'Otaq Adı'),
+      pick('Kurucu', 'Host', 'Anfitrión', 'Host', 'Hôte', 'Anfitrião', 'Хост', 'Qurucu'),
+      pick('Saha', 'Stadium', 'Estadio', 'Stadion', 'Stade', 'Estádio', 'Стадион', 'Meydança'),
+      pick('Oyuncu', 'Players', 'Jugadores', 'Spieler', 'Joueurs', 'Jogadores', 'Игроки', 'Oyunçu'),
       'Ping',
-      pick('Durum', 'Status', 'Estado')
+      pick('Durum', 'Status', 'Estado', 'Status', 'Statut', 'Status', 'Статус', 'Vəziyyət')
     ];
     ths.forEach((th, idx) => {
       if (thLabels[idx]) th.textContent = thLabels[idx];
     });
 
-    const createLabels: Array<[string, string, string, string]> = [
-      ['#create-room-name', 'Oda Adı', 'Room Name', 'Nombre de la Sala'],
-      ['#create-room-type', 'Oda Türü', 'Room Type', 'Tipo de Sala'],
-      ['#create-room-pass', 'Şifre (İsteğe Bağlı)', 'Password (Optional)', 'Contraseña (Opcional)'],
-      ['#create-stadium', 'Saha', 'Stadium', 'Estadio'],
-      ['#create-max-players', 'Maks. Oyuncu', 'Max Players', 'Máx. Jugadores'],
-      ['#create-bot-mode', 'Başlangıç Yapay Zeka', 'Starting AI', 'IA Inicial'],
-      ['#create-bot-diff', 'Bot Zorluğu', 'Bot Difficulty', 'Dificultad Bot'],
-      ['#create-physics', 'Oda Fizik Profili', 'Room Physics Profile', 'Perfil de Física'],
-      ['#create-score-limit', 'Skor Limiti', 'Score Limit', 'Límite de Goles'],
-      ['#create-time-limit', 'Süre Limiti', 'Time Limit', 'Límite de Tiempo'],
-      ['#create-fps-preset', 'Oda FPS Limiti (Hazır / Elle)', 'Room FPS Limit (Preset / Manual)', 'Límite FPS (Predefinido / Manual)'],
-      ['#create-powerup-mode', 'Özel Güç Modu', 'Powerup Mode', 'Modo Poderes']
+    const createLabels: Array<[string, string, string, string, string, string, string, string, string]> = [
+      ['#create-room-name', 'Oda Adı', 'Room Name', 'Nombre de la Sala', 'Raumname', 'Nom de la salle', 'Nome da Sala', 'Название комнаты', 'Otaq Adı'],
+      ['#create-room-type', 'Oda Türü', 'Room Type', 'Tipo de Sala', 'Raumtyp', 'Type de salle', 'Tipo de Sala', 'Тип комнаты', 'Otaq Növü'],
+      ['#create-room-pass', 'Şifre (İsteğe Bağlı)', 'Password (Optional)', 'Contraseña (Opcional)', 'Passwort (Optional)', 'Mot de passe (Optionnel)', 'Senha (Opcional)', 'Пароль (Необяз.)', 'Şifrə (İstəyə görə)'],
+      ['#create-stadium', 'Saha', 'Stadium', 'Estadio', 'Stadion', 'Stade', 'Estádio', 'Стадион', 'Meydança'],
+      ['#create-max-players', 'Maks. Oyuncu', 'Max Players', 'Máx. Jugadores', 'Max. Spieler', 'Joueurs max', 'Máx. Jogadores', 'Макс. игроков', 'Maks. Oyunçu'],
+      ['#create-bot-mode', 'Başlangıç Yapay Zeka', 'Starting AI', 'IA Inicial', 'Start-KI', 'IA de départ', 'IA Inicial', 'Стартовый ИИ', 'Başlanğıc Süni İntellekt'],
+      ['#create-bot-diff', 'Bot Zorluğu', 'Bot Difficulty', 'Dificultad Bot', 'Bot-Schwierigkeit', 'Difficulté des bots', 'Dificuldade do Bot', 'Сложность ботов', 'Bot Çətinliyi'],
+      ['#create-physics', 'Oda Fizik Profili', 'Room Physics Profile', 'Perfil de Física', 'Physik-Profil', 'Profil physique', 'Perfil de Física', 'Профиль физики', 'Otaq Fizika Profili'],
+      ['#create-score-limit', 'Skor Limiti', 'Score Limit', 'Límite de Goles', 'Torlimit', 'Limite de buts', 'Limite de Gols', 'Лимит голов', 'Hesab Limiti'],
+      ['#create-time-limit', 'Süre Limiti', 'Time Limit', 'Límite de Tiempo', 'Zeitlimit', 'Limite de temps', 'Limite de Tempo', 'Лимит времени', 'Vaxt Limiti'],
+      ['#create-fps-preset', 'Oda FPS Limiti (Hazır / Elle)', 'Room FPS Limit (Preset / Manual)', 'Límite FPS (Predefinido / Manual)', 'FPS-Limit (Voreinstellung / Manuell)', 'Limite FPS (Préréglage / Manuel)', 'Limite FPS (Predefinido / Manual)', 'Лимит FPS (Пресет / Вручную)', 'Otaq FPS Limiti'],
+      ['#create-powerup-mode', 'Özel Güç Modu', 'Powerup Mode', 'Modo Poderes', 'Powerup-Modus', 'Mode Pouvoirs', 'Modo Poderes', 'Режим усилений', 'Xüsusi Güc Rejimi']
     ];
-    for (const [sel, tr, en, es] of createLabels) {
+    for (const [sel, tr, en, es, de, fr, pt, ru, az] of createLabels) {
       const input = document.querySelector(sel);
       const span = input?.closest('label, .field')?.querySelector('span, label') || input?.previousElementSibling;
-      if (span) span.textContent = pick(tr, en, es);
+      if (span) span.textContent = pick(tr, en, es, de, fr, pt, ru, az);
     }
 
     const mobileOnlySpan = document.querySelector('#create-mobile-only')?.closest('label')?.querySelector('span');
@@ -3427,7 +3445,12 @@ class OpenHaxApp {
       mobileOnlySpan.textContent = pick(
         '📱 Sadece Mobil Oyuncular Girebilsin',
         '📱 Mobile Players Only',
-        '📱 Solo Jugadores Móviles'
+        '📱 Solo Jugadores Móviles',
+        '📱 Nur Mobilspieler',
+        '📱 Joueurs mobiles uniquement',
+        '📱 Apenas Jogadores Móveis',
+        '📱 Только мобильные игроки',
+        '📱 Yalnız Mobil Oyunçular'
       );
     }
   }
