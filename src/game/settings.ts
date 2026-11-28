@@ -9,7 +9,8 @@ export const DEFAULT_YOUTUBE_CLIENT_ID = '';
 export const LANG_TO_FLAG: Record<Lang, string> = {
   tr: 'TR', en: 'GB', az: 'AZ', de: 'DE', fr: 'FR', es: 'ES', pt: 'BR', it: 'IT', nl: 'NL', pl: 'PL', ru: 'RU', ar: 'SA',
   uk: 'UA', ro: 'RO', el: 'GR', cs: 'CZ', hu: 'HU', sv: 'SE', no: 'NO', da: 'DK', fi: 'FI', bg: 'BG', sr: 'RS', hr: 'HR',
-  ka: 'GE', kk: 'KZ', uz: 'UZ', fa: 'IR', he: 'IL', hi: 'IN', id: 'ID', vi: 'VN', th: 'TH', ja: 'JP', ko: 'KR', zh: 'CN'
+  ka: 'GE', kk: 'KZ', uz: 'UZ', fa: 'IR', he: 'IL', hi: 'IN', id: 'ID', vi: 'VN', th: 'TH', ja: 'JP', ko: 'KR', zh: 'CN',
+  sw: 'KE', am: 'ET', ha: 'NG', yo: 'NG', ig: 'NG', zu: 'ZA', af: 'ZA', so: 'SO'
 };
 
 export const ALL_COUNTRY_CODES: string[] = [
