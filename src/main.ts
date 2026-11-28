@@ -1888,6 +1888,10 @@ class OpenHaxApp {
     bindCheck('set-balltrail', (v) => this.updateSettings({ ballTrail: v }));
     bindSelect('set-res', (v) => this.updateSettings({ resolution: Number(v) }));
     bindCheck('set-lowlatency', (v) => this.updateSettings({ lowLatencyCanvas: v }));
+    el<HTMLSelectElement>('set-compute-mode').addEventListener('change', (e) => {
+      const val = (e.target as HTMLSelectElement).value as 'auto' | 'cpu' | 'gpu';
+      this.updateSettings({ computeRenderMode: val });
+    });
     bindCheck('set-customcolors', (v) => this.updateSettings({ customTeamColors: v }));
     bindCheck('set-chatind', (v) => this.updateSettings({ showChatIndicators: v }));
     bindCheck('set-avatars', (v) => this.updateSettings({ showPlayerAvatars: v }));
@@ -3201,6 +3205,18 @@ class OpenHaxApp {
     el<HTMLInputElement>('set-crowd').checked = s.crowdEnabled !== false;
     el<HTMLSelectElement>('set-res').value = String(s.resolution);
     el<HTMLInputElement>('set-lowlatency').checked = s.lowLatencyCanvas !== false;
+    const computeMode = s.computeRenderMode || 'auto';
+    el<HTMLSelectElement>('set-compute-mode').value = computeMode;
+    if (computeMode === 'gpu') {
+      this.canvas.style.willChange = 'transform';
+      this.canvas.style.transform = 'translateZ(0)';
+    } else if (computeMode === 'cpu') {
+      this.canvas.style.willChange = 'auto';
+      this.canvas.style.transform = 'none';
+    } else {
+      this.canvas.style.willChange = 'transform';
+      this.canvas.style.transform = '';
+    }
     el<HTMLInputElement>('set-customcolors').checked = s.customTeamColors !== false;
     el<HTMLInputElement>('set-chatind').checked = s.showChatIndicators !== false;
     el<HTMLInputElement>('set-avatars').checked = s.showPlayerAvatars !== false;

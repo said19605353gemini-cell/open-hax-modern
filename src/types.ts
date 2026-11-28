@@ -38,6 +38,7 @@ export interface GameSettings {
   pauseOnBlur: boolean;
   viewportMode?: 'dynamic' | 'restricted' | 'full' | 'fullscreen';
   lowLatencyCanvas?: boolean;
+  computeRenderMode?: 'auto' | 'cpu' | 'gpu';
   customTeamColors?: boolean;
   showChatIndicators?: boolean;
   showPlayerAvatars?: boolean;
