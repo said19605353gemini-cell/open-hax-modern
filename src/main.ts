@@ -3418,7 +3418,7 @@ class OpenHaxApp {
     ];
     for (const [sel, tr, en, es] of createLabels) {
       const input = document.querySelector(sel);
-      const span = input?.closest('label.field')?.querySelector('span');
+      const span = input?.closest('label, .field')?.querySelector('span, label');
       if (span) span.textContent = pick(tr, en, es);
     }
 
