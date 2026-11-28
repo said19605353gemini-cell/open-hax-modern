@@ -1299,6 +1299,317 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
   }
 };
 
+export const EXTRA_TRANSLATIONS: Partial<Record<Lang, Record<string, string>>> = {
+  tr: {
+    homeBtn: '🏠 Ana Sayfa / Çıkış', tabAll: '📋 Tümü', tabRooms: '🌐 Odalar / Sunucular', tabCreate: '➕ Yeni Oda Oluştur', tabChat: '💬 Genel Sohbet',
+    colCountry: 'Ülke', colRoomName: 'Oda Adı', colHost: 'Kurucu', colStadium: 'Saha', colPlayers: 'Oyuncu', colStatus: 'Durum',
+    lblRoomName: 'Oda Adı', lblRoomType: 'Oda Türü', lblRoomPass: 'Şifre (İsteğe Bağlı)', lblStadium: 'Saha', lblMaxPlayers: 'Maks. Oyuncu',
+    lblBotMode: 'Başlangıç Yapay Zeka', lblBotDiff: 'Bot Zorluğu', lblPhysics: 'Oda Fizik Profili', lblScoreLimit: 'Skor Limiti',
+    lblTimeLimit: 'Süre Limiti', lblFpsLimit: 'Oda FPS Limiti (Hazır / Elle)', lblPowerupMode: 'Özel Güç Modu', lblMobileOnly: '📱 Sadece Mobil Oyuncular Girebilsin'
+  },
+  en: {
+    homeBtn: '🏠 Home / Logout', tabAll: '📋 All', tabRooms: '🌐 Rooms / Servers', tabCreate: '➕ Create New Room', tabChat: '💬 Global Chat',
+    colCountry: 'Country', colRoomName: 'Room Name', colHost: 'Host', colStadium: 'Stadium', colPlayers: 'Players', colStatus: 'Status',
+    lblRoomName: 'Room Name', lblRoomType: 'Room Type', lblRoomPass: 'Password (Optional)', lblStadium: 'Stadium', lblMaxPlayers: 'Max Players',
+    lblBotMode: 'Starting AI', lblBotDiff: 'Bot Difficulty', lblPhysics: 'Room Physics Profile', lblScoreLimit: 'Score Limit',
+    lblTimeLimit: 'Time Limit', lblFpsLimit: 'Room FPS Limit (Preset / Manual)', lblPowerupMode: 'Powerup Mode', lblMobileOnly: '📱 Mobile Players Only'
+  },
+  az: {
+    homeBtn: '🏠 Ana Səhifə / Çıxış', tabAll: '📋 Hamısı', tabRooms: '🌐 Otaqlar / Serverlər', tabCreate: '➕ Yeni Otaq Yarat', tabChat: '💬 Ümumi Söhbət',
+    colCountry: 'Ölkə', colRoomName: 'Otaq Adı', colHost: 'Qurucu', colStadium: 'Meydança', colPlayers: 'Oyunçu', colStatus: 'Vəziyyət',
+    lblRoomName: 'Otaq Adı', lblRoomType: 'Otaq Növü', lblRoomPass: 'Şifrə (İstəyə görə)', lblStadium: 'Meydança', lblMaxPlayers: 'Maks. Oyunçu',
+    lblBotMode: 'Başlanğıc Süni İntellekt', lblBotDiff: 'Bot Çətinliyi', lblPhysics: 'Otaq Fizika Profili', lblScoreLimit: 'Hesab Limiti',
+    lblTimeLimit: 'Vaxt Limiti', lblFpsLimit: 'Otaq FPS Limiti', lblPowerupMode: 'Xüsusi Güc Rejimi', lblMobileOnly: '📱 Yalnız Mobil Oyunçular'
+  },
+  de: {
+    homeBtn: '🏠 Startseite / Abmelden', tabAll: '📋 Alle', tabRooms: '🌐 Räume / Server', tabCreate: '➕ Neuen Raum erstellen', tabChat: '💬 Globaler Chat',
+    colCountry: 'Land', colRoomName: 'Raumname', colHost: 'Host', colStadium: 'Stadion', colPlayers: 'Spieler', colStatus: 'Status',
+    lblRoomName: 'Raumname', lblRoomType: 'Raumtyp', lblRoomPass: 'Passwort (Optional)', lblStadium: 'Stadion', lblMaxPlayers: 'Max. Spieler',
+    lblBotMode: 'Start-KI', lblBotDiff: 'Bot-Schwierigkeit', lblPhysics: 'Physik-Profil', lblScoreLimit: 'Torlimit',
+    lblTimeLimit: 'Zeitlimit', lblFpsLimit: 'FPS-Limit (Voreinstellung / Manuell)', lblPowerupMode: 'Powerup-Modus', lblMobileOnly: '📱 Nur Mobilspieler'
+  },
+  fr: {
+    homeBtn: '🏠 Accueil / Déconnexion', tabAll: '📋 Tout', tabRooms: '🌐 Salles / Serveurs', tabCreate: '➕ Créer une salle', tabChat: '💬 Chat Global',
+    colCountry: 'Pays', colRoomName: 'Nom de la salle', colHost: 'Hôte', colStadium: 'Stade', colPlayers: 'Joueurs', colStatus: 'Statut',
+    lblRoomName: 'Nom de la salle', lblRoomType: 'Type de salle', lblRoomPass: 'Mot de passe (Optionnel)', lblStadium: 'Stade', lblMaxPlayers: 'Joueurs max',
+    lblBotMode: 'IA de départ', lblBotDiff: 'Difficulté des bots', lblPhysics: 'Profil physique', lblScoreLimit: 'Limite de buts',
+    lblTimeLimit: 'Limite de temps', lblFpsLimit: 'Limite FPS (Préréglage / Manuel)', lblPowerupMode: 'Mode Pouvoirs', lblMobileOnly: '📱 Joueurs mobiles uniquement'
+  },
+  es: {
+    homeBtn: '🏠 Inicio / Salir', tabAll: '📋 Todo', tabRooms: '🌐 Salas / Servidores', tabCreate: '➕ Crear Nueva Sala', tabChat: '💬 Chat Global',
+    colCountry: 'País', colRoomName: 'Nombre de Sala', colHost: 'Anfitrión', colStadium: 'Estadio', colPlayers: 'Jugadores', colStatus: 'Estado',
+    lblRoomName: 'Nombre de la Sala', lblRoomType: 'Tipo de Sala', lblRoomPass: 'Contraseña (Opcional)', lblStadium: 'Estadio', lblMaxPlayers: 'Máx. Jugadores',
+    lblBotMode: 'IA Inicial', lblBotDiff: 'Dificultad Bot', lblPhysics: 'Perfil de Física', lblScoreLimit: 'Límite de Goles',
+    lblTimeLimit: 'Límite de Tiempo', lblFpsLimit: 'Límite FPS (Predefinido / Manual)', lblPowerupMode: 'Modo Poderes', lblMobileOnly: '📱 Solo Jugadores Móviles'
+  },
+  pt: {
+    homeBtn: '🏠 Início / Sair', tabAll: '📋 Tudo', tabRooms: '🌐 Salas / Servidores', tabCreate: '➕ Criar Nova Sala', tabChat: '💬 Chat Global',
+    colCountry: 'País', colRoomName: 'Nome da Sala', colHost: 'Anfitrião', colStadium: 'Estádio', colPlayers: 'Jogadores', colStatus: 'Status',
+    lblRoomName: 'Nome da Sala', lblRoomType: 'Tipo de Sala', lblRoomPass: 'Senha (Opcional)', lblStadium: 'Estádio', lblMaxPlayers: 'Máx. Jogadores',
+    lblBotMode: 'IA Inicial', lblBotDiff: 'Dificuldade do Bot', lblPhysics: 'Perfil de Física', lblScoreLimit: 'Limite de Gols',
+    lblTimeLimit: 'Limite de Tempo', lblFpsLimit: 'Limite FPS (Predefinido / Manual)', lblPowerupMode: 'Modo Poderes', lblMobileOnly: '📱 Apenas Jogadores Móveis'
+  },
+  it: {
+    homeBtn: '🏠 Home / Esci', tabAll: '📋 Tutto', tabRooms: '🌐 Stanze / Server', tabCreate: '➕ Crea Nuova Stanza', tabChat: '💬 Chat Globale',
+    colCountry: 'Paese', colRoomName: 'Nome Stanza', colHost: 'Host', colStadium: 'Stadio', colPlayers: 'Giocatori', colStatus: 'Stato',
+    lblRoomName: 'Nome Stanza', lblRoomType: 'Tipo Stanza', lblRoomPass: 'Password (Opzionale)', lblStadium: 'Stadio', lblMaxPlayers: 'Max Giocatori',
+    lblBotMode: 'IA Iniziale', lblBotDiff: 'Difficoltà Bot', lblPhysics: 'Profilo Fisica', lblScoreLimit: 'Limite Gol',
+    lblTimeLimit: 'Limite Tempo', lblFpsLimit: 'Limite FPS (Predefinito / Manuale)', lblPowerupMode: 'Modalità Poteri', lblMobileOnly: '📱 Solo Giocatori Mobili'
+  },
+  nl: {
+    homeBtn: '🏠 Home / Uitloggen', tabAll: '📋 Alles', tabRooms: '🌐 Kamers / Servers', tabCreate: '➕ Nieuwe Kamer', tabChat: '💬 Wereldchat',
+    colCountry: 'Land', colRoomName: 'Kamernaam', colHost: 'Host', colStadium: 'Stadion', colPlayers: 'Spelers', colStatus: 'Status',
+    lblRoomName: 'Kamernaam', lblRoomType: 'Kamertype', lblRoomPass: 'Wachtwoord (Optioneel)', lblStadium: 'Stadion', lblMaxPlayers: 'Max Spelers',
+    lblBotMode: 'Start-AI', lblBotDiff: 'Bot Moeilijkheid', lblPhysics: 'Fysica Profiel', lblScoreLimit: 'Doelpuntlimiet',
+    lblTimeLimit: 'Tijdslimiet', lblFpsLimit: 'FPS Limiet', lblPowerupMode: 'Powerup Modus', lblMobileOnly: '📱 Alleen Mobiele Spelers'
+  },
+  pl: {
+    homeBtn: '🏠 Strona główna / Wyjdź', tabAll: '📋 Wszystko', tabRooms: '🌐 Pokoje / Serwery', tabCreate: '➕ Utwórz Pokój', tabChat: '💬 Czat Globalny',
+    colCountry: 'Kraj', colRoomName: 'Nazwa Pokoju', colHost: 'Host', colStadium: 'Stadion', colPlayers: 'Gracze', colStatus: 'Status',
+    lblRoomName: 'Nazwa Pokoju', lblRoomType: 'Typ Pokoju', lblRoomPass: 'Hasło (Opcjonalnie)', lblStadium: 'Stadion', lblMaxPlayers: 'Maks. Graczy',
+    lblBotMode: 'Początkowe AI', lblBotDiff: 'Poziom Botów', lblPhysics: 'Profil Fizyki', lblScoreLimit: 'Limit Goli',
+    lblTimeLimit: 'Limit Czasu', lblFpsLimit: 'Limit FPS', lblPowerupMode: 'Tryb Mocy', lblMobileOnly: '📱 Tylko Gracze Mobilni'
+  },
+  ru: {
+    homeBtn: '🏠 Главная / Выход', tabAll: '📋 Все', tabRooms: '🌐 Комнаты / Серверы', tabCreate: '➕ Создать комнату', tabChat: '💬 Общий чат',
+    colCountry: 'Страна', colRoomName: 'Название', colHost: 'Хост', colStadium: 'Стадион', colPlayers: 'Игроки', colStatus: 'Статус',
+    lblRoomName: 'Название комнаты', lblRoomType: 'Тип комнаты', lblRoomPass: 'Пароль (Необяз.)', lblStadium: 'Стадион', lblMaxPlayers: 'Макс. игроков',
+    lblBotMode: 'Стартовый ИИ', lblBotDiff: 'Сложность ботов', lblPhysics: 'Профиль физики', lblScoreLimit: 'Лимит голов',
+    lblTimeLimit: 'Лимит времени', lblFpsLimit: 'Лимит FPS', lblPowerupMode: 'Режим усилений', lblMobileOnly: '📱 Только мобильные игроки'
+  },
+  ar: {
+    homeBtn: '🏠 الرئيسية / خروج', tabAll: '📋 الكل', tabRooms: '🌐 الغرف / الخوادم', tabCreate: '➕ إنشاء غرفة', tabChat: '💬 الدردشة العامة',
+    colCountry: 'الدولة', colRoomName: 'اسم الغرفة', colHost: 'المضيف', colStadium: 'الملعب', colPlayers: 'اللاعبون', colStatus: 'الحالة',
+    lblRoomName: 'اسم الغرفة', lblRoomType: 'نوع الغرفة', lblRoomPass: 'كلمة المرور (اختياري)', lblStadium: 'الملعب', lblMaxPlayers: 'أقصى عدد لاعبين',
+    lblBotMode: 'الذكاء الاصطناعي', lblBotDiff: 'صعوبة البوت', lblPhysics: 'ملف الفيزياء', lblScoreLimit: 'حد الأهداف',
+    lblTimeLimit: 'حد الوقت', lblFpsLimit: 'حد FPS', lblPowerupMode: 'وضع القوى', lblMobileOnly: '📱 لاعبو الجوال فقط'
+  },
+  uk: {
+    homeBtn: '🏠 Головна / Вихід', tabAll: '📋 Усі', tabRooms: '🌐 Кімнати / Сервери', tabCreate: '➕ Створити кімнату', tabChat: '💬 Загальний чат',
+    colCountry: 'Країна', colRoomName: 'Назва', colHost: 'Хост', colStadium: 'Стадіон', colPlayers: 'Гравці', colStatus: 'Статус',
+    lblRoomName: 'Назва кімнати', lblRoomType: 'Тип кімнати', lblRoomPass: 'Пароль (Необов.)', lblStadium: 'Стадіон', lblMaxPlayers: 'Макс. гравців',
+    lblBotMode: 'Стартовий ШІ', lblBotDiff: 'Складність ботів', lblPhysics: 'Профіль фізики', lblScoreLimit: 'Ліміт голів',
+    lblTimeLimit: 'Ліміт часу', lblFpsLimit: 'Ліміт FPS', lblPowerupMode: 'Режим підсилень', lblMobileOnly: '📱 Тільки мобільні гравці'
+  },
+  ro: {
+    homeBtn: '🏠 Acasă / Ieșire', tabAll: '📋 Toate', tabRooms: '🌐 Camere / Servere', tabCreate: '➕ Creează Cameră', tabChat: '💬 Chat Global',
+    colCountry: 'Țară', colRoomName: 'Nume Cameră', colHost: 'Gazdă', colStadium: 'Stadion', colPlayers: 'Jucători', colStatus: 'Stare',
+    lblRoomName: 'Nume Cameră', lblRoomType: 'Tip Cameră', lblRoomPass: 'Parolă (Opțional)', lblStadium: 'Stadion', lblMaxPlayers: 'Max Jucători',
+    lblBotMode: 'AI Inițial', lblBotDiff: 'Dificultate Bot', lblPhysics: 'Profil Fizică', lblScoreLimit: 'Limită Goluri',
+    lblTimeLimit: 'Limită Timp', lblFpsLimit: 'Limită FPS', lblPowerupMode: 'Mod Puteri', lblMobileOnly: '📱 Doar Jucători Mobili'
+  },
+  el: {
+    homeBtn: '🏠 Αρχική / Έξοδος', tabAll: '📋 Όλα', tabRooms: '🌐 Δωμάτια / Διακομιστές', tabCreate: '➕ Νέο Δωμάτιο', tabChat: '💬 Γενική Συνομιλία',
+    colCountry: 'Χώρα', colRoomName: 'Όνομα', colHost: 'Οικοδεσπότης', colStadium: 'Στάδιο', colPlayers: 'Παίκτες', colStatus: 'Κατάσταση',
+    lblRoomName: 'Όνομα Δωματίου', lblRoomType: 'Τύπος Δωματίου', lblRoomPass: 'Κωδικός (Προαιρετικό)', lblStadium: 'Στάδιο', lblMaxPlayers: 'Μέγ. Παίκτες',
+    lblBotMode: 'Αρχική AI', lblBotDiff: 'Δυσκολία Bot', lblPhysics: 'Προφίλ Φυσικής', lblScoreLimit: 'Όριο Γκολ',
+    lblTimeLimit: 'Όριο Χρόνου', lblFpsLimit: 'Όριο FPS', lblPowerupMode: 'Λειτουργία Δυνάμεων', lblMobileOnly: '📱 Μόνο Παίκτες Κινητού'
+  },
+  cs: {
+    homeBtn: '🏠 Domů / Odhlásit', tabAll: '📋 Vše', tabRooms: '🌐 Místnosti / Servery', tabCreate: '➕ Vytvořit Místnost', tabChat: '💬 Globální Chat',
+    colCountry: 'Země', colRoomName: 'Název', colHost: 'Hostitel', colStadium: 'Stadion', colPlayers: 'Hráči', colStatus: 'Stav',
+    lblRoomName: 'Název Místnosti', lblRoomType: 'Typ Místnosti', lblRoomPass: 'Heslo (Volitelné)', lblStadium: 'Stadion', lblMaxPlayers: 'Max Hráčů',
+    lblBotMode: 'Počáteční AI', lblBotDiff: 'Obtížnost Botů', lblPhysics: 'Profil Fyziky', lblScoreLimit: 'Limit Gólů',
+    lblTimeLimit: 'Časový Limit', lblFpsLimit: 'Limit FPS', lblPowerupMode: 'Režim Schopností', lblMobileOnly: '📱 Pouze Mobilní Hráči'
+  },
+  hu: {
+    homeBtn: '🏠 Főoldal / Kilépés', tabAll: '📋 Összes', tabRooms: '🌐 Szobák / Szerverek', tabCreate: '➕ Új Szoba', tabChat: '💬 Globális Chat',
+    colCountry: 'Ország', colRoomName: 'Szoba Neve', colHost: 'Házigazda', colStadium: 'Stadion', colPlayers: 'Játékosok', colStatus: 'Állapot',
+    lblRoomName: 'Szoba Neve', lblRoomType: 'Szoba Típusa', lblRoomPass: 'Jelszó (Opcionális)', lblStadium: 'Stadion', lblMaxPlayers: 'Max Játékos',
+    lblBotMode: 'Kezdő AI', lblBotDiff: 'Bot Nehézség', lblPhysics: 'Fizika Profil', lblScoreLimit: 'Góllimit',
+    lblTimeLimit: 'Időlimit', lblFpsLimit: 'FPS Limit', lblPowerupMode: 'Erő Mód', lblMobileOnly: '📱 Csak Mobil Játékosok'
+  },
+  sv: {
+    homeBtn: '🏠 Hem / Logga ut', tabAll: '📋 Alla', tabRooms: '🌐 Rum / Servrar', tabCreate: '➕ Skapa Rum', tabChat: '💬 Global Chatt',
+    colCountry: 'Land', colRoomName: 'Rumsnamn', colHost: 'Värd', colStadium: 'Stadion', colPlayers: 'Spelare', colStatus: 'Status',
+    lblRoomName: 'Rumsnamn', lblRoomType: 'Rumstyp', lblRoomPass: 'Lösenord (Valfritt)', lblStadium: 'Stadion', lblMaxPlayers: 'Max Spelare',
+    lblBotMode: 'Start-AI', lblBotDiff: 'Bot Svårighet', lblPhysics: 'Fysikprofil', lblScoreLimit: 'Målgräns',
+    lblTimeLimit: 'Tidsgräns', lblFpsLimit: 'FPS-gräns', lblPowerupMode: 'Powerup-läge', lblMobileOnly: '📱 Endast Mobilspelare'
+  },
+  no: {
+    homeBtn: '🏠 Hjem / Logg ut', tabAll: '📋 Alle', tabRooms: '🌐 Rom / Servere', tabCreate: '➕ Opprett Rom', tabChat: '💬 Global Chat',
+    colCountry: 'Land', colRoomName: 'Romnavn', colHost: 'Vert', colStadium: 'Stadion', colPlayers: 'Spillere', colStatus: 'Status',
+    lblRoomName: 'Romnavn', lblRoomType: 'Romtype', lblRoomPass: 'Passord (Valgfritt)', lblStadium: 'Stadion', lblMaxPlayers: 'Maks Spillere',
+    lblBotMode: 'Start-AI', lblBotDiff: 'Bot Vanskelighet', lblPhysics: 'Fysikkprofil', lblScoreLimit: 'Målgrense',
+    lblTimeLimit: 'Tidsgrense', lblFpsLimit: 'FPS-grense', lblPowerupMode: 'Powerup-modus', lblMobileOnly: '📱 Kun Mobilspillere'
+  },
+  da: {
+    homeBtn: '🏠 Hjem / Log ud', tabAll: '📋 Alle', tabRooms: '🌐 Rum / Servere', tabCreate: '➕ Opret Rum', tabChat: '💬 Global Chat',
+    colCountry: 'Land', colRoomName: 'Rumnavn', colHost: 'Vært', colStadium: 'Stadion', colPlayers: 'Spillere', colStatus: 'Status',
+    lblRoomName: 'Rumnavn', lblRoomType: 'Rumtype', lblRoomPass: 'Adgangskode (Valgfri)', lblStadium: 'Stadion', lblMaxPlayers: 'Maks Spillere',
+    lblBotMode: 'Start-AI', lblBotDiff: 'Bot Sværhedsgrad', lblPhysics: 'Fysikprofil', lblScoreLimit: 'Målgrænse',
+    lblTimeLimit: 'Tidsgrænse', lblFpsLimit: 'FPS-grænse', lblPowerupMode: 'Powerup-tilstand', lblMobileOnly: '📱 Kun Mobilspillere'
+  },
+  fi: {
+    homeBtn: '🏠 Etusivu / Kirjaudu ulos', tabAll: '📋 Kaikki', tabRooms: '🌐 Huoneet / Palvelimet', tabCreate: '➕ Luo Huone', tabChat: '💬 Yleinen Chat',
+    colCountry: 'Maa', colRoomName: 'Huoneen Nimi', colHost: 'Isäntä', colStadium: 'Stadion', colPlayers: 'Pelaajat', colStatus: 'Tila',
+    lblRoomName: 'Huoneen Nimi', lblRoomType: 'Huonetyyppi', lblRoomPass: 'Salasana (Valinnainen)', lblStadium: 'Stadion', lblMaxPlayers: 'Maks. Pelaajat',
+    lblBotMode: 'Aloitus-AI', lblBotDiff: 'Botin Vaikeus', lblPhysics: 'Fysiikkaprofiili', lblScoreLimit: 'Maaliraja',
+    lblTimeLimit: 'Aikaraja', lblFpsLimit: 'FPS-raja', lblPowerupMode: 'Tehostetila', lblMobileOnly: '📱 Vain Mobiilipelaajat'
+  },
+  bg: {
+    homeBtn: '🏠 Начало / Изход', tabAll: '📋 Всички', tabRooms: '🌐 Стаи / Сървъри', tabCreate: '➕ Нова Стая', tabChat: '💬 Общ Чат',
+    colCountry: 'Държава', colRoomName: 'Име', colHost: 'Домакин', colStadium: 'Стадион', colPlayers: 'Играчи', colStatus: 'Статус',
+    lblRoomName: 'Име на Стаята', lblRoomType: 'Тип Стая', lblRoomPass: 'Парола (По избор)', lblStadium: 'Стадион', lblMaxPlayers: 'Макс. Играчи',
+    lblBotMode: 'Начален ИИ', lblBotDiff: 'Трудност на Бота', lblPhysics: 'Профил Физика', lblScoreLimit: 'Лимит Голове',
+    lblTimeLimit: 'Лимит Време', lblFpsLimit: 'FPS Лимит', lblPowerupMode: 'Режим Сили', lblMobileOnly: '📱 Само Мобилни Играчи'
+  },
+  sr: {
+    homeBtn: '🏠 Почетна / Одјава', tabAll: '📋 Све', tabRooms: '🌐 Собе / Сервери', tabCreate: '➕ Нова Соба', tabChat: '💬 Глобални Чет',
+    colCountry: 'Држава', colRoomName: 'Име', colHost: 'Домаћин', colStadium: 'Стадион', colPlayers: 'Играчи', colStatus: 'Статус',
+    lblRoomName: 'Име Собе', lblRoomType: 'Тип Собе', lblRoomPass: 'Лозинка (Опционо)', lblStadium: 'Стадион', lblMaxPlayers: 'Макс. Играча',
+    lblBotMode: 'Почетни АИ', lblBotDiff: 'Тежина Бота', lblPhysics: 'Профил Физике', lblScoreLimit: 'Лимит Голова',
+    lblTimeLimit: 'Временски Лимит', lblFpsLimit: 'FPS Лимит', lblPowerupMode: 'Мод Моћи', lblMobileOnly: '📱 Само Мобилни Играчи'
+  },
+  hr: {
+    homeBtn: '🏠 Početna / Odjava', tabAll: '📋 Sve', tabRooms: '🌐 Sobe / Serveri', tabCreate: '➕ Nova Soba', tabChat: '💬 Globalni Chat',
+    colCountry: 'Država', colRoomName: 'Naziv', colHost: 'Domaćin', colStadium: 'Stadion', colPlayers: 'Igrači', colStatus: 'Status',
+    lblRoomName: 'Naziv Sobe', lblRoomType: 'Vrsta Sobe', lblRoomPass: 'Lozinka (Opcionalno)', lblStadium: 'Stadion', lblMaxPlayers: 'Maks. Igrača',
+    lblBotMode: 'Početni AI', lblBotDiff: 'Težina Bota', lblPhysics: 'Profil Fizike', lblScoreLimit: 'Limit Golova',
+    lblTimeLimit: 'Vremenski Limit', lblFpsLimit: 'FPS Limit', lblPowerupMode: 'Mod Moći', lblMobileOnly: '📱 Samo Mobilni Igrači'
+  },
+  ka: {
+    homeBtn: '🏠 მთავარი / გასვლა', tabAll: '📋 ყველა', tabRooms: '🌐 ოთახები', tabCreate: '➕ ახალი ოთახი', tabChat: '💬 საერთო ჩატი',
+    colCountry: 'ქვეყანა', colRoomName: 'სახელი', colHost: 'მასპინძელი', colStadium: 'სტადიონი', colPlayers: 'მოთამაშეები', colStatus: 'სტატუსი',
+    lblRoomName: 'ოთახის სახელი', lblRoomType: 'ოთახის ტიპი', lblRoomPass: 'პაროლი', lblStadium: 'სტადიონი', lblMaxPlayers: 'მაქს. მოთამაშე',
+    lblBotMode: 'საწყისი AI', lblBotDiff: 'ბოტის სირთულე', lblPhysics: 'ფიზიკის პროფილი', lblScoreLimit: 'გოლების ლიმიტი',
+    lblTimeLimit: 'დროის ლიმიტი', lblFpsLimit: 'FPS ლიმიტი', lblPowerupMode: 'ძალების რეჟიმი', lblMobileOnly: '📱 მხოლოდ მობილური'
+  },
+  kk: {
+    homeBtn: '🏠 Басты бет / Шығу', tabAll: '📋 Барлығы', tabRooms: '🌐 Бөлмелер', tabCreate: '➕ Бөлме Құру', tabChat: '💬 Жалпы Чат',
+    colCountry: 'Ел', colRoomName: 'Атауы', colHost: 'Иесі', colStadium: 'Стадион', colPlayers: 'Ойыншылар', colStatus: 'Күйі',
+    lblRoomName: 'Бөлме Атауы', lblRoomType: 'Бөлме Түрі', lblRoomPass: 'Құпия сөз', lblStadium: 'Стадион', lblMaxPlayers: 'Макс. Ойыншы',
+    lblBotMode: 'Бастапқы ЖИ', lblBotDiff: 'Бот Деңгейі', lblPhysics: 'Физика Профилі', lblScoreLimit: 'Гол Лимиті',
+    lblTimeLimit: 'Уақыт Лимиті', lblFpsLimit: 'FPS Лимиті', lblPowerupMode: 'Күш Режимі', lblMobileOnly: '📱 Тек Мобильді Ойыншылар'
+  },
+  uz: {
+    homeBtn: '🏠 Bosh sahifa / Chiqish', tabAll: '📋 Barchasi', tabRooms: '🌐 Xonalar', tabCreate: '➕ Xona Yaratish', tabChat: '💬 Umumiy Chat',
+    colCountry: 'Davlat', colRoomName: 'Xona Nomi', colHost: 'Mezbon', colStadium: 'Stadion', colPlayers: 'O\'yinchilar', colStatus: 'Holat',
+    lblRoomName: 'Xona Nomi', lblRoomType: 'Xona Turi', lblRoomPass: 'Parol (Ixtiyoriy)', lblStadium: 'Stadion', lblMaxPlayers: 'Maks. O\'yinchi',
+    lblBotMode: 'Boshlang\'ich AI', lblBotDiff: 'Bot Qiyinligi', lblPhysics: 'Fizika Profili', lblScoreLimit: 'Gol Limiti',
+    lblTimeLimit: 'Vaqt Limiti', lblFpsLimit: 'FPS Limiti', lblPowerupMode: 'Kuch Rejimi', lblMobileOnly: '📱 Faqat Mobil O\'yinchilar'
+  },
+  fa: {
+    homeBtn: '🏠 خانه / خروج', tabAll: '📋 همه', tabRooms: '🌐 اتاق‌ها / سرورها', tabCreate: '➕ ساخت اتاق', tabChat: '💬 چت عمومی',
+    colCountry: 'کشور', colRoomName: 'نام اتاق', colHost: 'میزبان', colStadium: 'ورزشگاه', colPlayers: 'بازیکنان', colStatus: 'وضعیت',
+    lblRoomName: 'نام اتاق', lblRoomType: 'نوع اتاق', lblRoomPass: 'رمز عبور (اختیاری)', lblStadium: 'ورزشگاه', lblMaxPlayers: 'حداکثر بازیکن',
+    lblBotMode: 'هوش مصنوعی', lblBotDiff: 'سختی ربات', lblPhysics: 'پروفایل فیزیک', lblScoreLimit: 'محدودیت گل',
+    lblTimeLimit: 'محدودیت زمان', lblFpsLimit: 'محدودیت FPS', lblPowerupMode: 'حالت قدرت', lblMobileOnly: '📱 فقط بازیکنان موبایل'
+  },
+  he: {
+    homeBtn: '🏠 בית / יציאה', tabAll: '📋 הכל', tabRooms: '🌐 חדרים / שרתים', tabCreate: '➕ צור חדר', tabChat: '💬 צ\'אט כללי',
+    colCountry: 'מדינה', colRoomName: 'שם חדר', colHost: 'מארח', colStadium: 'אצטדיון', colPlayers: 'שחקנים', colStatus: 'סטטוס',
+    lblRoomName: 'שם חדר', lblRoomType: 'סוג חדר', lblRoomPass: 'סיסמה (אופציונלי)', lblStadium: 'אצטדיון', lblMaxPlayers: 'מקס. שחקנים',
+    lblBotMode: 'AI התחלתי', lblBotDiff: 'רמת בוט', lblPhysics: 'פרופיל פיזיקה', lblScoreLimit: 'מגבלת שערים',
+    lblTimeLimit: 'מגבלת זמן', lblFpsLimit: 'מגבלת FPS', lblPowerupMode: 'מצב כוחות', lblMobileOnly: '📱 שחקני מובייל בלבד'
+  },
+  hi: {
+    homeBtn: '🏠 होम / लॉगआउट', tabAll: '📋 सभी', tabRooms: '🌐 कमरे / सर्वर', tabCreate: '➕ नया कमरा', tabChat: '💬 ग्लोबल चैट',
+    colCountry: 'देश', colRoomName: 'कमरे का नाम', colHost: 'होस्ट', colStadium: 'स्टेडियम', colPlayers: 'खिलाड़ी', colStatus: 'स्थिति',
+    lblRoomName: 'कमरे का नाम', lblRoomType: 'कमरे का प्रकार', lblRoomPass: 'पासवर्ड (वैकल्पिक)', lblStadium: 'स्टेडियम', lblMaxPlayers: 'अधिकतम खिलाड़ी',
+    lblBotMode: 'प्रारंभिक AI', lblBotDiff: 'बॉट कठिनाई', lblPhysics: 'भौतिकी प्रोफ़ाइल', lblScoreLimit: 'गोल सीमा',
+    lblTimeLimit: 'समय सीमा', lblFpsLimit: 'FPS सीमा', lblPowerupMode: 'पावरअप मोड', lblMobileOnly: '📱 केवल मोबाइल खिलाड़ी'
+  },
+  id: {
+    homeBtn: '🏠 Beranda / Keluar', tabAll: '📋 Semua', tabRooms: '🌐 Ruang / Server', tabCreate: '➕ Buat Ruang', tabChat: '💬 Obrolan Global',
+    colCountry: 'Negara', colRoomName: 'Nama Ruang', colHost: 'Host', colStadium: 'Stadion', colPlayers: 'Pemain', colStatus: 'Status',
+    lblRoomName: 'Nama Ruang', lblRoomType: 'Tipe Ruang', lblRoomPass: 'Kata Sandi (Opsional)', lblStadium: 'Stadion', lblMaxPlayers: 'Maks. Pemain',
+    lblBotMode: 'AI Awal', lblBotDiff: 'Kesulitan Bot', lblPhysics: 'Profil Fisika', lblScoreLimit: 'Batas Gol',
+    lblTimeLimit: 'Batas Waktu', lblFpsLimit: 'Batas FPS', lblPowerupMode: 'Mode Kekuatan', lblMobileOnly: '📱 Khusus Pemain Seluler'
+  },
+  vi: {
+    homeBtn: '🏠 Trang chủ / Thoát', tabAll: '📋 Tất cả', tabRooms: '🌐 Phòng / Máy chủ', tabCreate: '➕ Tạo Phòng', tabChat: '💬 Trò chuyện Chung',
+    colCountry: 'Quốc gia', colRoomName: 'Tên Phòng', colHost: 'Chủ phòng', colStadium: 'Sân vận động', colPlayers: 'Người chơi', colStatus: 'Trạng thái',
+    lblRoomName: 'Tên Phòng', lblRoomType: 'Loại Phòng', lblRoomPass: 'Mật khẩu (Tùy chọn)', lblStadium: 'Sân vận động', lblMaxPlayers: 'Tối đa người',
+    lblBotMode: 'AI Ban đầu', lblBotDiff: 'Độ khó Bot', lblPhysics: 'Hồ sơ Vật lý', lblScoreLimit: 'Giới hạn Bàn thắng',
+    lblTimeLimit: 'Giới hạn Thời gian', lblFpsLimit: 'Giới hạn FPS', lblPowerupMode: 'Chế độ Sức mạnh', lblMobileOnly: '📱 Chỉ Người chơi Di động'
+  },
+  th: {
+    homeBtn: '🏠 หน้าแรก / ออก', tabAll: '📋 ทั้งหมด', tabRooms: '🌐 ห้อง / เซิร์ฟเวอร์', tabCreate: '➕ สร้างห้อง', tabChat: '💬 แชทโลก',
+    colCountry: 'ประเทศ', colRoomName: 'ชื่อห้อง', colHost: 'โฮสต์', colStadium: 'สนาม', colPlayers: 'ผู้เล่น', colStatus: 'สถานะ',
+    lblRoomName: 'ชื่อห้อง', lblRoomType: 'ประเภทห้อง', lblRoomPass: 'รหัสผ่าน (ไม่บังคับ)', lblStadium: 'สนาม', lblMaxPlayers: 'ผู้เล่นสูงสุด',
+    lblBotMode: 'AI เริ่มต้น', lblBotDiff: 'ความยากบอท', lblPhysics: 'โปรไฟล์ฟิสิกส์', lblScoreLimit: 'จำกัดประตู',
+    lblTimeLimit: 'จำกัดเวลา', lblFpsLimit: 'จำกัด FPS', lblPowerupMode: 'โหมดพลัง', lblMobileOnly: '📱 เฉพาะผู้เล่นมือถือ'
+  },
+  ja: {
+    homeBtn: '🏠 ホーム / ログアウト', tabAll: '📋 すべて', tabRooms: '🌐 ルーム / サーバー', tabCreate: '➕ ルーム作成', tabChat: '💬 全体チャット',
+    colCountry: '国', colRoomName: 'ルーム名', colHost: 'ホスト', colStadium: 'スタジアム', colPlayers: 'プレイヤー', colStatus: '状態',
+    lblRoomName: 'ルーム名', lblRoomType: 'ルーム種別', lblRoomPass: 'パスワード (任意)', lblStadium: 'スタジアム', lblMaxPlayers: '最大人数',
+    lblBotMode: '初期AI', lblBotDiff: 'ボット難易度', lblPhysics: '物理プロファイル', lblScoreLimit: 'ゴール制限',
+    lblTimeLimit: '時間制限', lblFpsLimit: 'FPS制限', lblPowerupMode: 'パワーアップ', lblMobileOnly: '📱 モバイル専用'
+  },
+  ko: {
+    homeBtn: '🏠 홈 / 로그아웃', tabAll: '📋 전체', tabRooms: '🌐 방 / 서버', tabCreate: '➕ 방 만들기', tabChat: '💬 전체 채팅',
+    colCountry: '국가', colRoomName: '방 이름', colHost: '방장', colStadium: '경기장', colPlayers: '플레이어', colStatus: '상태',
+    lblRoomName: '방 이름', lblRoomType: '방 유형', lblRoomPass: '비밀번호 (선택)', lblStadium: '경기장', lblMaxPlayers: '최대 인원',
+    lblBotMode: '초기 AI', lblBotDiff: '봇 난이도', lblPhysics: '물리 프로필', lblScoreLimit: '골 제한',
+    lblTimeLimit: '시간 제한', lblFpsLimit: 'FPS 제한', lblPowerupMode: '파워업 모드', lblMobileOnly: '📱 모바일 전용'
+  },
+  zh: {
+    homeBtn: '🏠 首页 / 退出', tabAll: '📋 全部', tabRooms: '🌐 房间 / 服务器', tabCreate: '➕ 创建房间', tabChat: '💬 世界聊天',
+    colCountry: '国家', colRoomName: '房间名称', colHost: '房主', colStadium: '球场', colPlayers: '玩家', colStatus: '状态',
+    lblRoomName: '房间名称', lblRoomType: '房间类型', lblRoomPass: '密码 (可选)', lblStadium: '球场', lblMaxPlayers: '最大人数',
+    lblBotMode: '初始 AI', lblBotDiff: '机器人难度', lblPhysics: '物理配置', lblScoreLimit: '进球限制',
+    lblTimeLimit: '时间限制', lblFpsLimit: 'FPS 限制', lblPowerupMode: '道具模式', lblMobileOnly: '📱 仅限手机玩家'
+  },
+  sw: {
+    homeBtn: '🏠 Nyumbani / Toka', tabAll: '📋 Zote', tabRooms: '🌐 Vyumba / Seva', tabCreate: '➕ Unda Chumba', tabChat: '💬 Gumzo la Dunia',
+    colCountry: 'Nchi', colRoomName: 'Jina la Chumba', colHost: 'Mwenyeji', colStadium: 'Uwanja', colPlayers: 'Wachezaji', colStatus: 'Hali',
+    lblRoomName: 'Jina la Chumba', lblRoomType: 'Aina ya Chumba', lblRoomPass: 'Nenosiri (Hiari)', lblStadium: 'Uwanja', lblMaxPlayers: 'Wachezaji Max',
+    lblBotMode: 'AI ya Mwanzo', lblBotDiff: 'Ugumu wa Bot', lblPhysics: 'Fizikia', lblScoreLimit: 'Kikomo cha Mabao',
+    lblTimeLimit: 'Kikomo cha Muda', lblFpsLimit: 'Kikomo cha FPS', lblPowerupMode: 'Hali ya Nguvu', lblMobileOnly: '📱 Wachezaji wa Simu Pekee'
+  },
+  am: {
+    homeBtn: '🏠 መነሻ / ውጣ', tabAll: '📋 ሁሉም', tabRooms: '🌐 ክፍሎች', tabCreate: '➕ አዲስ ክፍል', tabChat: '💬 ዓለም አቀፍ ውይይት',
+    colCountry: 'ሀገር', colRoomName: 'የክፍል ስም', colHost: 'አስተናጋጅ', colStadium: 'ስታዲየም', colPlayers: 'ተጫዋቾች', colStatus: 'ሁኔታ',
+    lblRoomName: 'የክፍል ስም', lblRoomType: 'የክፍል አይነት', lblRoomPass: 'የይለፍ ቃል', lblStadium: 'ስታዲየም', lblMaxPlayers: 'ከፍተኛ ተጫዋቾች',
+    lblBotMode: 'መጀመሪያ AI', lblBotDiff: 'የቦት ችሎታ', lblPhysics: 'ፊዚክስ', lblScoreLimit: 'የግብ ገደብ',
+    lblTimeLimit: 'የጊዜ ገደብ', lblFpsLimit: 'FPS ገደብ', lblPowerupMode: 'ልዩ ኃይል', lblMobileOnly: '📱 ለሞባይል ብቻ'
+  },
+  ha: {
+    homeBtn: '🏠 Gida / Fita', tabAll: '📋 Duka', tabRooms: '🌐 Dakuna', tabCreate: '➕ Sabon Daki', tabChat: '💬 Taɗin Duniya',
+    colCountry: 'Ƙasa', colRoomName: 'Sunan Daki', colHost: 'Mai Gida', colStadium: 'Filin Wasa', colPlayers: 'Yan Wasa', colStatus: 'Matsayi',
+    lblRoomName: 'Sunan Daki', lblRoomType: 'Nau\'in Daki', lblRoomPass: 'Kalmar Sirri', lblStadium: 'Filin Wasa', lblMaxPlayers: 'Iyakar Yan Wasa',
+    lblBotMode: 'AI na Farko', lblBotDiff: 'Wahalar Bot', lblPhysics: 'Physics', lblScoreLimit: 'Iyakar Kwallo',
+    lblTimeLimit: 'Iyakar Lokaci', lblFpsLimit: 'Iyakar FPS', lblPowerupMode: 'Yanayin Ƙarfi', lblMobileOnly: '📱 Yan Wayar Hannu Kawai'
+  },
+  yo: {
+    homeBtn: '🏠 Ilé / Jáde', tabAll: '📋 Gbogbo', tabRooms: '🌐 Àwọn Yàrá', tabCreate: '➕ Yàrá Tuntun', tabChat: '💬 Ìjíròrò Àgbáyé',
+    colCountry: 'Orílẹ̀-èdè', colRoomName: 'Orúkọ Yàrá', colHost: 'Olùgbàlejò', colStadium: 'Pápá', colPlayers: 'Àwọn Agbábọ́ọ̀lù', colStatus: 'Ipò',
+    lblRoomName: 'Orúkọ Yàrá', lblRoomType: 'Irú Yàrá', lblRoomPass: 'Ọ̀rọ̀ Aṣínà', lblStadium: 'Pápá', lblMaxPlayers: 'Àwọn Agbábọ́ọ̀lù Max',
+    lblBotMode: 'AI Ìbẹ̀rẹ̀', lblBotDiff: 'Ìṣòro Bot', lblPhysics: 'Físíìsì', lblScoreLimit: 'Ààlà Goolu',
+    lblTimeLimit: 'Ààlà Àkókò', lblFpsLimit: 'Ààlà FPS', lblPowerupMode: 'Ipò Agbára', lblMobileOnly: '📱 Fóònù Nìkan'
+  },
+  ig: {
+    homeBtn: '🏠 Ụlọ / Pụọ', tabAll: '📋 Niile', tabRooms: '🌐 Ụlọ', tabCreate: '➕ Mepụta Ụlọ', tabChat: '💬 Mkparịta ụka',
+    colCountry: 'Mba', colRoomName: 'Aha Ụlọ', colHost: 'Onye Nnabata', colStadium: 'Ama Egwuregwu', colPlayers: 'Ndị Egwuregwu', colStatus: 'Ọnọdụ',
+    lblRoomName: 'Aha Ụlọ', lblRoomType: 'Ụdị Ụlọ', lblRoomPass: 'Okwuntughe', lblStadium: 'Ama Egwuregwu', lblMaxPlayers: 'Ndị Egwuregwu Max',
+    lblBotMode: 'AI Mbido', lblBotDiff: 'Ike Bot', lblPhysics: 'Fiziks', lblScoreLimit: 'Oke Goolu',
+    lblTimeLimit: 'Oke Oge', lblFpsLimit: 'Oke FPS', lblPowerupMode: 'Ụdị Ike', lblMobileOnly: '📱 Ekwentị Naanị'
+  },
+  zu: {
+    homeBtn: '🏠 Ikhaya / Phuma', tabAll: '📋 Konke', tabRooms: '🌐 Amagumbi', tabCreate: '➕ Dala Igumbi', tabChat: '💬 Ingxoxo Yomhlaba',
+    colCountry: 'Izwe', colRoomName: 'Igama Legumbi', colHost: 'Umphathi', colStadium: 'Inkundla', colPlayers: 'Abadlali', colStatus: 'Isimo',
+    lblRoomName: 'Igama Legumbi', lblRoomType: 'Uhlobo Lwegumbi', lblRoomPass: 'Iphasiwedi', lblStadium: 'Inkundla', lblMaxPlayers: 'Abadlali Max',
+    lblBotMode: 'I-AI Yokuqala', lblBotDiff: 'Ubunzima Be-Bot', lblPhysics: 'I-Physics', lblScoreLimit: 'Umkhawulo Wamagoli',
+    lblTimeLimit: 'Umkhawulo Wesikhathi', lblFpsLimit: 'Umkhawulo We-FPS', lblPowerupMode: 'Imodi Yamandla', lblMobileOnly: '📱 Abadlali Beselula Kuphela'
+  },
+  af: {
+    homeBtn: '🏠 Tuis / Teken uit', tabAll: '📋 Alles', tabRooms: '🌐 Kamers / Bedieners', tabCreate: '➕ Skep Kamer', tabChat: '💬 Wêreldklets',
+    colCountry: 'Land', colRoomName: 'Kamernaam', colHost: 'Gasheer', colStadium: 'Stadion', colPlayers: 'Spelers', colStatus: 'Status',
+    lblRoomName: 'Kamernaam', lblRoomType: 'Kamertipe', lblRoomPass: 'Wagwoord (Opsioneel)', lblStadium: 'Stadion', lblMaxPlayers: 'Maks. Spelers',
+    lblBotMode: 'Begin-KI', lblBotDiff: 'Bot Moeilikheid', lblPhysics: 'Fisika Profiel', lblScoreLimit: 'Doellimiet',
+    lblTimeLimit: 'Tydlimiet', lblFpsLimit: 'FPS Limiet', lblPowerupMode: 'Kragmodus', lblMobileOnly: '📱 Slegs Mobiele Spelers'
+  },
+  so: {
+    homeBtn: '🏠 Hoyga / Bax', tabAll: '📋 Dhammaan', tabRooms: '🌐 Qolalka', tabCreate: '➕ Samee Qol', tabChat: '💬 Sheekada Adduunka',
+    colCountry: 'Wadanka', colRoomName: 'Magaca Qolka', colHost: 'Martigeliye', colStadium: 'Garoonka', colPlayers: 'Ciyaartoyda', colStatus: 'Xaaladda',
+    lblRoomName: 'Magaca Qolka', lblRoomType: 'Nooca Qolka', lblRoomPass: 'Furaha Sirta', lblStadium: 'Garoonka', lblMaxPlayers: 'Ciyaartoyda Max',
+    lblBotMode: 'AI Bilowga', lblBotDiff: 'Adkaanta Bot', lblPhysics: 'Fiisigis', lblScoreLimit: 'Xadka Goolasha',
+    lblTimeLimit: 'Xadka Waqtiga', lblFpsLimit: 'Xadka FPS', lblPowerupMode: 'Habka Awoodda', lblMobileOnly: '📱 Ciyaartoyda Mobilka Kaliya'
+  }
+};
+
 export function t(lang: Lang, key: string): string {
-  return (TRANSLATIONS[lang] && TRANSLATIONS[lang][key]) || TRANSLATIONS.en[key] || TRANSLATIONS.tr[key] || key;
+  return (TRANSLATIONS[lang] && TRANSLATIONS[lang][key]) || (EXTRA_TRANSLATIONS[lang] && EXTRA_TRANSLATIONS[lang]![key]) || TRANSLATIONS.en[key] || EXTRA_TRANSLATIONS.en![key] || TRANSLATIONS.tr[key] || key;
 }
