@@ -1361,6 +1361,9 @@ class OpenHaxApp {
     el<HTMLButtonElement>('btn-toggle-roombars').addEventListener('click', () => {
       document.body.classList.toggle('show-roombars');
     });
+    el<HTMLButtonElement>('btn-close-roombars').addEventListener('click', () => {
+      document.body.classList.remove('show-roombars');
+    });
     el<HTMLButtonElement>('btn-teams-copy').addEventListener('click', () => {
       this.btnCopyLink.click();
     });
