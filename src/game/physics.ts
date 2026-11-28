@@ -884,8 +884,22 @@ export function stepPhysicsTick(
             }
           }
         } else {
-          // Kicking team can enter center circle, but outside circle cannot cross half-line
-          if (dist > kR - p.radius) {
+          // Kicking team can enter center circle (round edge touches circle), outside circle cannot cross half-line
+          const inOppHalf = p.team === 'red' ? p.x > kCx : p.x < kCx;
+          const maxR = kR - p.radius;
+          if (inOppHalf) {
+            if (dist > maxR && dist > 0.001) {
+              const nx = dx / dist;
+              const ny = dy / dist;
+              p.x = kCx + nx * maxR;
+              p.y = kCy + ny * maxR;
+              const vn = p.vx * nx + p.vy * ny;
+              if (vn > 0) {
+                p.vx -= vn * nx;
+                p.vy -= vn * ny;
+              }
+            }
+          } else if (dist > maxR) {
             if (p.team === 'red' && p.x + p.radius > kCx) {
               p.x = kCx - p.radius;
               if (p.vx > 0) p.vx = 0;
