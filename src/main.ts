@@ -3453,6 +3453,21 @@ class OpenHaxApp {
         '📱 Yalnız Mobil Oyunçular'
       );
     }
+
+    const setElText = (sel: string, tr: string, en: string, es: string, de?: string, fr?: string, pt?: string, ru?: string, az?: string) => {
+      const elNode = document.querySelector(sel);
+      if (elNode) elNode.textContent = pick(tr, en, es, de, fr, pt, ru, az);
+    };
+    const pauseBtn = document.querySelector('#btn-pause');
+    if (pauseBtn && !this.paused) pauseBtn.textContent = t(lang, 'pause');
+    setElText('#btn-topbar-actions-toggle', '⚙️ Araçlar ▾', '⚙️ Tools ▾', '⚙️ Herramientas ▾', '⚙️ Werkzeuge ▾', '⚙️ Outils ▾', '⚙️ Ferramentas ▾', '⚙️ Инструменты ▾', '⚙️ Alətlər ▾');
+    setElText('#btn-yt-auth', '📺 YT Bağla', '📺 Connect YT', '📺 Conectar YT', '📺 YT verbinden', '📺 Connecter YT', '📺 Conectar YT', '📺 Подключить YT', '📺 YT Qoş');
+    setElText('#btn-room-voice', '🎙️ Ses Menüsü', '🎙️ Voice Menu', '🎙️ Menú de Voz', '🎙️ Sprachmenü', '🎙️ Menu Vocal', '🎙️ Menu de Voz', '🎙️ Голос', '🎙️ Səs Menyusu');
+    setElText('#btn-voice-menu', '🎙️ Ses Menüsü', '🎙️ Voice Menu', '🎙️ Menú de Voz', '🎙️ Sprachmenü', '🎙️ Menu Vocal', '🎙️ Menu de Voz', '🎙️ Голос', '🎙️ Səs Menyusu');
+    setElText('#btn-toggle-sound', '🔊 Ses', '🔊 Sound', '🔊 Sonido', '🔊 Ton', '🔊 Son', '🔊 Som', '🔊 Звук', '🔊 Səs');
+    setElText('#btn-toggle-fullscreen', '⛶ Tam Ekran', '⛶ Fullscreen', '⛶ Pantalla Completa', '⛶ Vollbild', '⛶ Plein écran', '⛶ Tela Cheia', '⛶ Полный экран', '⛶ Tam Ekran');
+    setElText('#btn-toggle-focus', '👁️ Odak', '👁️ Focus', '👁️ Enfoque', '👁️ Fokus', '👁️ Focus', '👁️ Foco', '👁️ Фокус', '👁️ Fokus');
+    setElText('#btn-toggle-topmenu', '⬆️ Üst Bar', '⬆️ Top Bar', '⬆️ Barra Sup.', '⬆️ Obere Leiste', '⬆️ Barre sup.', '⬆️ Barra Sup.', '⬆️ Верхняя панель', '⬆️ Üst Panel');
   }
 
   private applyLanguage(): void {
