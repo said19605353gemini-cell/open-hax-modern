@@ -23,6 +23,7 @@ export interface StepResult {
   touchedById?: string;
   savedById?: string;
   powerKickType?: PowerupType | null;
+  kickoffCleared?: boolean;
 }
 
 interface PhysicsParams {
@@ -602,7 +603,8 @@ export function stepPhysicsTick(
     startAccelMul?: number;
     stopFriction?: number;
     surfaceFriction?: number;
-  }
+  },
+  kickoffTeam: Team | null = null
 ): StepResult {
   const hz = Math.max(30, Math.min(500, physicsHz || 60));
   const dtScale = 60 / hz;
@@ -850,7 +852,50 @@ export function stepPhysicsTick(
     }
 
     for (let i = 0; i < activePlayers.length; i++) {
-      clampArenaBounds(activePlayers[i], stadium.canvasWidth, stadium.canvasHeight, cfg.playerWorldRestitution);
+      const p = activePlayers[i];
+      clampArenaBounds(p, stadium.canvasWidth, stadium.canvasHeight, cfg.playerWorldRestitution);
+      if (kickoffTeam && !goalPending) {
+        const kCx = stadium.pitchX + stadium.pitchWidth / 2;
+        const kCy = stadium.pitchY + stadium.pitchHeight / 2;
+        const kR = stadium.centerCircleRadius || 70;
+        const isKickingTeam = p.team === kickoffTeam;
+        const dx = p.x - kCx;
+        const dy = p.y - kCy;
+        const dist = Math.hypot(dx, dy);
+        if (!isKickingTeam) {
+          // Defending team cannot cross half-line AND cannot enter center circle
+          if (p.team === 'red' && p.x + p.radius > kCx) {
+            p.x = kCx - p.radius;
+            if (p.vx > 0) p.vx = 0;
+          } else if (p.team === 'blue' && p.x - p.radius < kCx) {
+            p.x = kCx + p.radius;
+            if (p.vx < 0) p.vx = 0;
+          }
+          const minR = kR + p.radius;
+          if (dist < minR && dist > 0.001) {
+            const nx = dx / dist;
+            const ny = dy / dist;
+            p.x = kCx + nx * minR;
+            p.y = kCy + ny * minR;
+            const vn = p.vx * nx + p.vy * ny;
+            if (vn < 0) {
+              p.vx -= vn * nx;
+              p.vy -= vn * ny;
+            }
+          }
+        } else {
+          // Kicking team can enter center circle, but outside circle cannot cross half-line
+          if (dist > kR - p.radius) {
+            if (p.team === 'red' && p.x + p.radius > kCx) {
+              p.x = kCx - p.radius;
+              if (p.vx > 0) p.vx = 0;
+            } else if (p.team === 'blue' && p.x - p.radius < kCx) {
+              p.x = kCx + p.radius;
+              if (p.vx < 0) p.vx = 0;
+            }
+          }
+        }
+      }
     }
     clampArenaBounds(ball, stadium.canvasWidth, stadium.canvasHeight, cfg.ballWorldRestitution);
   }
@@ -882,7 +927,15 @@ export function stepPhysicsTick(
     }
   }
 
-  return { kicked, goalTeam, touchedById, savedById, powerKickType };
+  let kickoffCleared = false;
+  if (kickoffTeam && touchedById) {
+    const toucher = players.find((p) => p.id === touchedById);
+    if (toucher && toucher.team === kickoffTeam) {
+      kickoffCleared = true;
+    }
+  }
+
+  return { kicked, goalTeam, touchedById, savedById, powerKickType, kickoffCleared };
 }
 
 export function resetPositionsForKickoff(

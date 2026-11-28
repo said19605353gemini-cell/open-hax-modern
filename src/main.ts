@@ -106,6 +106,7 @@ class OpenHaxApp {
   private roomEntryLocked = false;
   private roomMobileOnly = false;
   private goalPending = false;
+  private kickoffTeam: Team | null = 'red';
   private goalBannerTeam: Team | null = null;
   private goalResetTicks = 0;
 
@@ -3560,6 +3561,7 @@ class OpenHaxApp {
     this.lastTouchTick = 0;
     this.saveCooldownTick = 0;
     this.particles = [];
+    this.kickoffTeam = 'red';
     resetPositionsForKickoff(this.players, this.ball, this.stadium);
     this.pendingNetEvents |= 4;
     this.audio.playStart();
@@ -3677,8 +3679,12 @@ class OpenHaxApp {
       this.botAvoidMemory,
       this.customTuningActive ? this.settings : undefined,
       physicsHz,
-      this.settings
+      this.settings,
+      this.kickoffTeam
     );
+    if (res.kickoffCleared) {
+      this.kickoffTeam = null;
+    }
 
     if (res.touchedById) {
       if (this.lastTouchId !== res.touchedById) {
@@ -3752,6 +3758,7 @@ class OpenHaxApp {
 
     if (res.goalTeam && !this.goalPending) {
       this.goalPending = true;
+      this.kickoffTeam = res.goalTeam === 'red' ? 'blue' : 'red';
       this.goalBannerTeam = res.goalTeam;
       if (res.goalTeam === 'red') this.scoreRed++;
       else this.scoreBlue++;
