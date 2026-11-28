@@ -3375,99 +3375,46 @@ class OpenHaxApp {
   }
 
   private translateExtraLobbyUi(lang: Lang): void {
-    const pick = (tr: string, en: string, es: string, de?: string, fr?: string, pt?: string, ru?: string, az?: string) => {
-      if (lang === 'tr') return tr;
-      if (lang === 'es') return es;
-      if (lang === 'de') return de || en;
-      if (lang === 'fr') return fr || en;
-      if (lang === 'pt') return pt || en;
-      if (lang === 'ru') return ru || en;
-      if (lang === 'az') return az || tr;
-      return en;
-    };
-
     const homeBtn = document.querySelector('#btn-logout-home');
-    if (homeBtn) {
-      homeBtn.textContent = pick(
-        '🏠 Ana Sayfa / Çıkış',
-        '🏠 Home / Logout',
-        '🏠 Inicio / Salir',
-        '🏠 Startseite / Abmelden',
-        '🏠 Accueil / Déconnexion',
-        '🏠 Início / Sair',
-        '🏠 Главная / Выход',
-        '🏠 Ana Səhifə / Çıxış'
-      );
-    }
+    if (homeBtn) homeBtn.textContent = t(lang, 'homeBtn');
 
     const tabs = document.querySelectorAll('.lobby-tab-btn');
-    if (tabs[0]) tabs[0].textContent = pick('📋 Tümü', '📋 All', '📋 Todo', '📋 Alle', '📋 Tout', '📋 Tudo', '📋 Все', '📋 Hamısı');
-    if (tabs[1]) tabs[1].textContent = pick('🌐 Odalar / Sunucular', '🌐 Rooms / Servers', '🌐 Salas / Servidores', '🌐 Räume / Server', '🌐 Salles / Serveurs', '🌐 Salas / Servidores', '🌐 Комнаты / Серверы', '🌐 Otaqlar / Serverlər');
-    if (tabs[2]) tabs[2].textContent = pick('➕ Yeni Oda Oluştur', '➕ Create New Room', '➕ Crear Nueva Sala', '➕ Neuen Raum erstellen', '➕ Créer une salle', '➕ Criar Nova Sala', '➕ Создать комнату', '➕ Yeni Otaq Yarat');
-    if (tabs[3]) tabs[3].textContent = pick('💬 Genel Sohbet', '💬 Global Chat', '💬 Chat Global', '💬 Globaler Chat', '💬 Chat Global', '💬 Chat Global', '💬 Общий чат', '💬 Ümumi Söhbət');
+    if (tabs[0]) tabs[0].textContent = t(lang, 'tabAll');
+    if (tabs[1]) tabs[1].textContent = t(lang, 'tabRooms');
+    if (tabs[2]) tabs[2].textContent = t(lang, 'tabCreate');
+    if (tabs[3]) tabs[3].textContent = t(lang, 'tabChat');
 
     const ths = document.querySelectorAll('.rooms-table thead th');
-    const thLabels = [
-      pick('Ülke', 'Country', 'País', 'Land', 'Pays', 'País', 'Страна', 'Ölkə'),
-      pick('Oda Adı', 'Room Name', 'Nombre de Sala', 'Raumname', 'Nom de la salle', 'Nome da Sala', 'Название', 'Otaq Adı'),
-      pick('Kurucu', 'Host', 'Anfitrión', 'Host', 'Hôte', 'Anfitrião', 'Хост', 'Qurucu'),
-      pick('Saha', 'Stadium', 'Estadio', 'Stadion', 'Stade', 'Estádio', 'Стадион', 'Meydança'),
-      pick('Oyuncu', 'Players', 'Jugadores', 'Spieler', 'Joueurs', 'Jogadores', 'Игроки', 'Oyunçu'),
-      'Ping',
-      pick('Durum', 'Status', 'Estado', 'Status', 'Statut', 'Status', 'Статус', 'Vəziyyət')
-    ];
+    const thKeys = ['colCountry', 'colRoomName', 'colHost', 'colStadium', 'colPlayers', '', 'colStatus'];
     ths.forEach((th, idx) => {
-      if (thLabels[idx]) th.textContent = thLabels[idx];
+      if (thKeys[idx]) th.textContent = t(lang, thKeys[idx]);
     });
 
-    const createLabels: Array<[string, string, string, string, string, string, string, string, string]> = [
-      ['#create-room-name', 'Oda Adı', 'Room Name', 'Nombre de la Sala', 'Raumname', 'Nom de la salle', 'Nome da Sala', 'Название комнаты', 'Otaq Adı'],
-      ['#create-room-type', 'Oda Türü', 'Room Type', 'Tipo de Sala', 'Raumtyp', 'Type de salle', 'Tipo de Sala', 'Тип комнаты', 'Otaq Növü'],
-      ['#create-room-pass', 'Şifre (İsteğe Bağlı)', 'Password (Optional)', 'Contraseña (Opcional)', 'Passwort (Optional)', 'Mot de passe (Optionnel)', 'Senha (Opcional)', 'Пароль (Необяз.)', 'Şifrə (İstəyə görə)'],
-      ['#create-stadium', 'Saha', 'Stadium', 'Estadio', 'Stadion', 'Stade', 'Estádio', 'Стадион', 'Meydança'],
-      ['#create-max-players', 'Maks. Oyuncu', 'Max Players', 'Máx. Jugadores', 'Max. Spieler', 'Joueurs max', 'Máx. Jogadores', 'Макс. игроков', 'Maks. Oyunçu'],
-      ['#create-bot-mode', 'Başlangıç Yapay Zeka', 'Starting AI', 'IA Inicial', 'Start-KI', 'IA de départ', 'IA Inicial', 'Стартовый ИИ', 'Başlanğıc Süni İntellekt'],
-      ['#create-bot-diff', 'Bot Zorluğu', 'Bot Difficulty', 'Dificultad Bot', 'Bot-Schwierigkeit', 'Difficulté des bots', 'Dificuldade do Bot', 'Сложность ботов', 'Bot Çətinliyi'],
-      ['#create-physics', 'Oda Fizik Profili', 'Room Physics Profile', 'Perfil de Física', 'Physik-Profil', 'Profil physique', 'Perfil de Física', 'Профиль физики', 'Otaq Fizika Profili'],
-      ['#create-score-limit', 'Skor Limiti', 'Score Limit', 'Límite de Goles', 'Torlimit', 'Limite de buts', 'Limite de Gols', 'Лимит голов', 'Hesab Limiti'],
-      ['#create-time-limit', 'Süre Limiti', 'Time Limit', 'Límite de Tiempo', 'Zeitlimit', 'Limite de temps', 'Limite de Tempo', 'Лимит времени', 'Vaxt Limiti'],
-      ['#create-fps-preset', 'Oda FPS Limiti (Hazır / Elle)', 'Room FPS Limit (Preset / Manual)', 'Límite FPS (Predefinido / Manual)', 'FPS-Limit (Voreinstellung / Manuell)', 'Limite FPS (Préréglage / Manuel)', 'Limite FPS (Predefinido / Manual)', 'Лимит FPS (Пресет / Вручную)', 'Otaq FPS Limiti'],
-      ['#create-powerup-mode', 'Özel Güç Modu', 'Powerup Mode', 'Modo Poderes', 'Powerup-Modus', 'Mode Pouvoirs', 'Modo Poderes', 'Режим усилений', 'Xüsusi Güc Rejimi']
+    const createLabels: Array<[string, string]> = [
+      ['#create-room-name', 'lblRoomName'],
+      ['#create-room-type', 'lblRoomType'],
+      ['#create-room-pass', 'lblRoomPass'],
+      ['#create-stadium', 'lblStadium'],
+      ['#create-max-players', 'lblMaxPlayers'],
+      ['#create-bot-mode', 'lblBotMode'],
+      ['#create-bot-diff', 'lblBotDiff'],
+      ['#create-physics', 'lblPhysics'],
+      ['#create-score-limit', 'lblScoreLimit'],
+      ['#create-time-limit', 'lblTimeLimit'],
+      ['#create-fps-preset', 'lblFpsLimit'],
+      ['#create-powerup-mode', 'lblPowerupMode']
     ];
-    for (const [sel, tr, en, es, de, fr, pt, ru, az] of createLabels) {
+    for (const [sel, key] of createLabels) {
       const input = document.querySelector(sel);
       const span = input?.closest('label, .field')?.querySelector('span, label') || input?.previousElementSibling;
-      if (span) span.textContent = pick(tr, en, es, de, fr, pt, ru, az);
+      if (span) span.textContent = t(lang, key);
     }
 
     const mobileOnlySpan = document.querySelector('#create-mobile-only')?.closest('label')?.querySelector('span');
-    if (mobileOnlySpan) {
-      mobileOnlySpan.textContent = pick(
-        '📱 Sadece Mobil Oyuncular Girebilsin',
-        '📱 Mobile Players Only',
-        '📱 Solo Jugadores Móviles',
-        '📱 Nur Mobilspieler',
-        '📱 Joueurs mobiles uniquement',
-        '📱 Apenas Jogadores Móveis',
-        '📱 Только мобильные игроки',
-        '📱 Yalnız Mobil Oyunçular'
-      );
-    }
+    if (mobileOnlySpan) mobileOnlySpan.textContent = t(lang, 'lblMobileOnly');
 
-    const setElText = (sel: string, tr: string, en: string, es: string, de?: string, fr?: string, pt?: string, ru?: string, az?: string) => {
-      const elNode = document.querySelector(sel);
-      if (elNode) elNode.textContent = pick(tr, en, es, de, fr, pt, ru, az);
-    };
     const pauseBtn = document.querySelector('#btn-pause');
     if (pauseBtn && !this.paused) pauseBtn.textContent = t(lang, 'pause');
-    setElText('#btn-topbar-actions-toggle', '⚙️ Araçlar ▾', '⚙️ Tools ▾', '⚙️ Herramientas ▾', '⚙️ Werkzeuge ▾', '⚙️ Outils ▾', '⚙️ Ferramentas ▾', '⚙️ Инструменты ▾', '⚙️ Alətlər ▾');
-    setElText('#btn-yt-auth', '📺 YT Bağla', '📺 Connect YT', '📺 Conectar YT', '📺 YT verbinden', '📺 Connecter YT', '📺 Conectar YT', '📺 Подключить YT', '📺 YT Qoş');
-    setElText('#btn-room-voice', '🎙️ Ses Menüsü', '🎙️ Voice Menu', '🎙️ Menú de Voz', '🎙️ Sprachmenü', '🎙️ Menu Vocal', '🎙️ Menu de Voz', '🎙️ Голос', '🎙️ Səs Menyusu');
-    setElText('#btn-voice-menu', '🎙️ Ses Menüsü', '🎙️ Voice Menu', '🎙️ Menú de Voz', '🎙️ Sprachmenü', '🎙️ Menu Vocal', '🎙️ Menu de Voz', '🎙️ Голос', '🎙️ Səs Menyusu');
-    setElText('#btn-toggle-sound', '🔊 Ses', '🔊 Sound', '🔊 Sonido', '🔊 Ton', '🔊 Son', '🔊 Som', '🔊 Звук', '🔊 Səs');
-    setElText('#btn-toggle-fullscreen', '⛶ Tam Ekran', '⛶ Fullscreen', '⛶ Pantalla Completa', '⛶ Vollbild', '⛶ Plein écran', '⛶ Tela Cheia', '⛶ Полный экран', '⛶ Tam Ekran');
-    setElText('#btn-toggle-focus', '👁️ Odak', '👁️ Focus', '👁️ Enfoque', '👁️ Fokus', '👁️ Focus', '👁️ Foco', '👁️ Фокус', '👁️ Fokus');
-    setElText('#btn-toggle-topmenu', '⬆️ Üst Bar', '⬆️ Top Bar', '⬆️ Barra Sup.', '⬆️ Obere Leiste', '⬆️ Barre sup.', '⬆️ Barra Sup.', '⬆️ Верхняя панель', '⬆️ Üst Panel');
   }
 
   private applyLanguage(): void {
