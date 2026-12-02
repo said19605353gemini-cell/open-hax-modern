@@ -9,6 +9,24 @@ import {
   WeatherType
 } from '../types';
 
+const POWERUP_ORB_STYLES: Record<PowerupType, { bg: string; ring: string; icon: string }> = {
+  hawk: { bg: 'rgba(250, 204, 21, 0.28)', ring: '#facc15', icon: '🦅' },
+  fire: { bg: 'rgba(249, 115, 22, 0.32)', ring: '#f97316', icon: '🔥' },
+  speed: { bg: 'rgba(56, 189, 248, 0.30)', ring: '#38bdf8', icon: '⚡' },
+  magnet: { bg: 'rgba(192, 132, 252, 0.30)', ring: '#c084fc', icon: '🧲' },
+  giant: { bg: 'rgba(74, 222, 128, 0.30)', ring: '#4ade80', icon: '🛡️' }
+};
+
+const POWERUP_AURA_COLORS: Record<PowerupType, string> = {
+  hawk: '#facc15',
+  fire: '#f97316',
+  speed: '#38bdf8',
+  magnet: '#c084fc',
+  giant: '#4ade80'
+};
+
+const BEACH_COLORS = ['#ef4444', '#facc15', '#3b82f6', '#ffffff', '#22c55e', '#f97316'];
+
 export class CanvasRenderer {
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
@@ -55,7 +73,8 @@ export class CanvasRenderer {
     stadium: StadiumConfig,
     players: PlayerEntity[],
     ball: BallEntity,
-    weather: 'rain' | 'snow' | 'sunny' | 'night'
+    weather: 'rain' | 'snow' | 'sunny' | 'night',
+    isLowEnd = false
   ): void {
     if (weather === 'sunny') {
       ctx.save();
@@ -93,88 +112,93 @@ export class CanvasRenderer {
       ctx.restore();
       return;
     }
-    // Subtle pitch tint for accumulated snow or wet rain
-    ctx.save();
-    ctx.fillStyle = weather === 'snow' ? 'rgba(226, 238, 255, 0.16)' : 'rgba(15, 23, 42, 0.14)';
-    ctx.fillRect(stadium.pitchX, stadium.pitchY, stadium.pitchWidth, stadium.pitchHeight);
+    const perfLight = weather === 'rain' || weather === 'snow';
+    if (perfLight) {
+      ctx.save();
+      ctx.fillStyle = weather === 'snow' ? 'rgba(226, 238, 255, 0.16)' : 'rgba(15, 23, 42, 0.14)';
+      ctx.fillRect(stadium.pitchX, stadium.pitchY, stadium.pitchWidth, stadium.pitchHeight);
 
-    // Record tracks for moving players & ball
-    for (let i = 0; i < players.length; i++) {
-      const p = players[i];
-      if (p.team !== 'red' && p.team !== 'blue') continue;
-      if (Math.hypot(p.vx, p.vy) > 0.35 && Math.random() < 0.45) {
-        this.weatherTracks.push({ x: p.x, y: p.y, r: p.radius * 0.45, alpha: 0.45, kind: weather });
+      for (let i = 0; i < players.length; i++) {
+        const p = players[i];
+        if (p.team !== 'red' && p.team !== 'blue') continue;
+        if (p.vx * p.vx + p.vy * p.vy > 0.12 && Math.random() < 0.4) {
+          this.weatherTracks.push({ x: p.x, y: p.y, r: p.radius * 0.45, alpha: 0.45, kind: weather });
+        }
       }
-    }
-    if (Math.hypot(ball.vx, ball.vy) > 0.5 && Math.random() < 0.55) {
-      this.weatherTracks.push({ x: ball.x, y: ball.y, r: ball.radius * 0.5, alpha: 0.4, kind: weather });
-    }
-    if (this.weatherTracks.length > 180) {
-      this.weatherTracks.splice(0, this.weatherTracks.length - 180);
-    }
+      if (ball.vx * ball.vx + ball.vy * ball.vy > 0.25 && Math.random() < 0.5) {
+        this.weatherTracks.push({ x: ball.x, y: ball.y, r: ball.radius * 0.5, alpha: 0.4, kind: weather });
+      }
+      const maxTracks = isLowEnd ? 80 : 160;
+      if (this.weatherTracks.length > maxTracks) {
+        this.weatherTracks.splice(0, this.weatherTracks.length - maxTracks);
+      }
 
-    for (let i = this.weatherTracks.length - 1; i >= 0; i--) {
-      const t = this.weatherTracks[i];
-      t.alpha -= 0.006;
-      if (t.alpha <= 0) {
-        this.weatherTracks.splice(i, 1);
-        continue;
-      }
-      ctx.fillStyle = t.kind === 'snow'
-        ? `rgba(255, 255, 255, ${t.alpha * 0.55})`
-        : `rgba(147, 197, 253, ${t.alpha * 0.45})`;
+      // Single batched path per alpha bucket or single path with median alpha for tracks -> drastic GPU speedup
+      ctx.fillStyle = weather === 'snow' ? 'rgba(255, 255, 255, 0.22)' : 'rgba(147, 197, 253, 0.18)';
       ctx.beginPath();
-      ctx.arc(t.x, t.y, t.r, 0, Math.PI * 2);
+      for (let i = this.weatherTracks.length - 1; i >= 0; i--) {
+        const t = this.weatherTracks[i];
+        t.alpha -= 0.007;
+        if (t.alpha <= 0) {
+          this.weatherTracks.splice(i, 1);
+          continue;
+        }
+        ctx.moveTo(t.x + t.r, t.y);
+        ctx.arc(t.x, t.y, t.r, 0, Math.PI * 2);
+      }
       ctx.fill();
-    }
 
-    // Falling rain/snow particles
-    const targetCount = weather === 'rain' ? 95 : 70;
-    while (this.weatherParticles.length < targetCount) {
-      this.weatherParticles.push({
-        x: Math.random() * stadium.canvasWidth,
-        y: Math.random() * stadium.canvasHeight,
-        vx: weather === 'rain' ? -2.2 : (Math.random() - 0.5) * 0.8,
-        vy: weather === 'rain' ? 9 + Math.random() * 4 : 1.2 + Math.random() * 1.4,
-        size: weather === 'rain' ? 10 : 2 + Math.random() * 2.2
-      });
-    }
-    if (weather === 'rain') {
-      ctx.strokeStyle = 'rgba(186, 230, 253, 0.42)';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      for (let i = 0; i < this.weatherParticles.length; i++) {
-        const pt = this.weatherParticles[i];
-        pt.x += pt.vx;
-        pt.y += pt.vy;
-        if (pt.y > stadium.canvasHeight || pt.x < 0) {
-          pt.x = Math.random() * stadium.canvasWidth;
-          pt.y = -10;
-        }
-        ctx.moveTo(pt.x, pt.y);
-        ctx.lineTo(pt.x + pt.vx * 1.2, pt.y + pt.size);
+      const targetCount = weather === 'rain' ? (isLowEnd ? 48 : 85) : (isLowEnd ? 36 : 64);
+      if (this.weatherParticles.length > targetCount) {
+        this.weatherParticles.length = targetCount;
       }
-      ctx.stroke();
-    } else {
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
-      for (let i = 0; i < this.weatherParticles.length; i++) {
-        const pt = this.weatherParticles[i];
-        pt.x += pt.vx + Math.sin(pt.y * 0.03) * 0.3;
-        pt.y += pt.vy;
-        if (pt.y > stadium.canvasHeight) {
-          pt.x = Math.random() * stadium.canvasWidth;
-          pt.y = -6;
-        }
+      while (this.weatherParticles.length < targetCount) {
+        this.weatherParticles.push({
+          x: Math.random() * stadium.canvasWidth,
+          y: Math.random() * stadium.canvasHeight,
+          vx: weather === 'rain' ? -2.2 : (Math.random() - 0.5) * 0.8,
+          vy: weather === 'rain' ? 9 + Math.random() * 4 : 1.2 + Math.random() * 1.4,
+          size: weather === 'rain' ? 10 : 2 + Math.random() * 2.2
+        });
+      }
+      if (weather === 'rain') {
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.42)';
+        ctx.lineWidth = 1.2;
         ctx.beginPath();
-        ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+        for (let i = 0; i < this.weatherParticles.length; i++) {
+          const pt = this.weatherParticles[i];
+          pt.x += pt.vx;
+          pt.y += pt.vy;
+          if (pt.y > stadium.canvasHeight || pt.x < 0) {
+            pt.x = Math.random() * stadium.canvasWidth;
+            pt.y = -10;
+          }
+          ctx.moveTo(pt.x, pt.y);
+          ctx.lineTo(pt.x + pt.vx * 1.2, pt.y + pt.size);
+        }
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+        ctx.beginPath();
+        for (let i = 0; i < this.weatherParticles.length; i++) {
+          const pt = this.weatherParticles[i];
+          pt.x += pt.vx + (isLowEnd ? 0 : Math.sin(pt.y * 0.03) * 0.3);
+          pt.y += pt.vy;
+          if (pt.y > stadium.canvasHeight) {
+            pt.x = Math.random() * stadium.canvasWidth;
+            pt.y = -6;
+          }
+          ctx.moveTo(pt.x + pt.size, pt.y);
+          ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+        }
         ctx.fill();
       }
+      ctx.restore();
     }
-    ctx.restore();
   }
 
   private ensureConfig(stadium: StadiumConfig, settings: GameSettings): void {
-    const dpr = Math.max(1, Number(settings.resolution) || 1);
+    const dpr = Math.max(0.5, Math.min(3, Number(settings.resolution) || 1));
     const key = [
       stadium.id,
       settings.grassDetail,
@@ -513,7 +537,8 @@ export class CanvasRenderer {
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
 
     if (weather !== 'clear') {
-      this.renderWeatherGround(ctx, stadium, players, ball, weather);
+      const lowEnd = settings.perfBoost || settings.resolution < 1;
+      this.renderWeatherGround(ctx, stadium, players, ball, weather, lowEnd);
     }
 
     // 2. Render particles (if enabled)
@@ -532,14 +557,7 @@ export class CanvasRenderer {
     // 2.5 Render Field Powerup Orb
     if (fieldPowerup) {
       const pulse = 1 + Math.sin(performance.now() * 0.008) * 0.14;
-      const colorMap: Record<PowerupType, { bg: string; ring: string; icon: string }> = {
-        hawk: { bg: 'rgba(250, 204, 21, 0.28)', ring: '#facc15', icon: '🦅' },
-        fire: { bg: 'rgba(249, 115, 22, 0.32)', ring: '#f97316', icon: '🔥' },
-        speed: { bg: 'rgba(56, 189, 248, 0.30)', ring: '#38bdf8', icon: '⚡' },
-        magnet: { bg: 'rgba(192, 132, 252, 0.30)', ring: '#c084fc', icon: '🧲' },
-        giant: { bg: 'rgba(74, 222, 128, 0.30)', ring: '#4ade80', icon: '🛡️' }
-      };
-      const st = colorMap[fieldPowerup.type];
+      const st = POWERUP_ORB_STYLES[fieldPowerup.type];
       ctx.save();
       ctx.fillStyle = st.bg;
       ctx.beginPath();
@@ -575,15 +593,8 @@ export class CanvasRenderer {
       }
 
       if (p.powerup) {
-        const auraColors: Record<PowerupType, string> = {
-          hawk: '#facc15',
-          fire: '#f97316',
-          speed: '#38bdf8',
-          magnet: '#c084fc',
-          giant: '#4ade80'
-        };
         ctx.save();
-        ctx.strokeStyle = auraColors[p.powerup];
+        ctx.strokeStyle = POWERUP_AURA_COLORS[p.powerup];
         ctx.lineWidth = 3.5;
         ctx.beginPath();
         ctx.arc(rx, ry, p.radius + 5, 0, Math.PI * 2);
@@ -744,9 +755,8 @@ export class CanvasRenderer {
       ctx.arc(bx, by, ball.radius, 0, Math.PI * 2);
       ctx.fill();
     } else if (style === 'beach') {
-      const colors = ['#ef4444', '#facc15', '#3b82f6', '#ffffff', '#22c55e', '#f97316'];
       for (let k = 0; k < 6; k++) {
-        ctx.fillStyle = colors[k];
+        ctx.fillStyle = BEACH_COLORS[k];
         ctx.beginPath();
         ctx.moveTo(bx, by);
         ctx.arc(bx, by, ball.radius, spinAngle + (k * Math.PI) / 3, spinAngle + ((k + 1) * Math.PI) / 3);

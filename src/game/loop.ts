@@ -7,6 +7,7 @@ export class GameLoop {
   private highResTimer: number | null = null;
   private msgChannel: MessageChannel | null = null;
   private bgTimer: number | null = null;
+  private visibilityHandler: (() => void) | null = null;
   private running = false;
   private lastTickTime = 0;
   private nextFrameTime = 0;
@@ -44,7 +45,20 @@ export class GameLoop {
     this.workMsAccum = 0;
     this.telemetryStart = 0;
     this.scheduleNext(0);
-    if (this.bgTimer !== null) clearInterval(this.bgTimer);
+    if (this.visibilityHandler) {
+      document.removeEventListener('visibilitychange', this.visibilityHandler);
+    }
+    this.visibilityHandler = () => this.syncBackgroundTimer();
+    document.addEventListener('visibilitychange', this.visibilityHandler);
+    this.syncBackgroundTimer();
+  }
+
+  private syncBackgroundTimer(): void {
+    if (this.bgTimer !== null) {
+      clearInterval(this.bgTimer);
+      this.bgTimer = null;
+    }
+    if (!this.running || !document.hidden) return;
     this.bgTimer = window.setInterval(() => {
       if (this.running && document.hidden) {
         const hz = Math.max(30, Math.min(500, Number(this.getSettings().physicsHz) || 60));
@@ -69,6 +83,10 @@ export class GameLoop {
       this.msgChannel.port1.close();
       this.msgChannel.port2.close();
       this.msgChannel = null;
+    }
+    if (this.visibilityHandler) {
+      document.removeEventListener('visibilitychange', this.visibilityHandler);
+      this.visibilityHandler = null;
     }
     if (this.bgTimer !== null) {
       clearInterval(this.bgTimer);

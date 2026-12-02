@@ -1,7 +1,51 @@
-import { UI_TRANSLATIONS_1 } from './i18n_ui_1';
-import { UI_TRANSLATIONS_2 } from './i18n_ui_2';
-import { UI_TRANSLATIONS_3 } from './i18n_ui_3';
-import { UI_TRANSLATIONS_4 } from './i18n_ui_4';
+type LangDictMap = Partial<Record<Lang, Record<string, string>>>;
+
+const UI_CACHE_1: LangDictMap = {};
+const UI_CACHE_2: LangDictMap = {};
+const UI_CACHE_3: LangDictMap = {};
+const UI_CACHE_4: LangDictMap = {};
+let packALoaded = false;
+let packBLoaded = false;
+let packAPromise: Promise<boolean> | null = null;
+let packBPromise: Promise<boolean> | null = null;
+
+const PACK_A_LANGS = new Set<Lang>([
+  'tr', 'en', 'az', 'de', 'fr', 'es', 'pt', 'it', 'nl', 'pl', 'ru', 'ar',
+  'uk', 'ro', 'el', 'cs', 'hu', 'sv', 'no', 'da', 'fi', 'bg'
+]);
+
+export async function ensureUiTranslations(lang: Lang): Promise<boolean> {
+  if (PACK_A_LANGS.has(lang)) {
+    if (packALoaded) return false;
+    if (!packAPromise) {
+      packAPromise = Promise.all([import('./i18n_ui_1'), import('./i18n_ui_3')]).then(([m1, m3]) => {
+        Object.assign(UI_CACHE_1, m1.UI_TRANSLATIONS_1);
+        Object.assign(UI_CACHE_3, m3.UI_TRANSLATIONS_3);
+        packALoaded = true;
+        return true;
+      });
+    }
+    return packAPromise;
+  }
+  if (packBLoaded) return false;
+  if (!packBPromise) {
+    packBPromise = Promise.all([
+      import('./i18n_ui_2'),
+      import('./i18n_ui_4'),
+      import('./i18n_ui_1'),
+      import('./i18n_ui_3')
+    ]).then(([m2, m4, m1, m3]) => {
+      Object.assign(UI_CACHE_2, m2.UI_TRANSLATIONS_2);
+      Object.assign(UI_CACHE_4, m4.UI_TRANSLATIONS_4);
+      Object.assign(UI_CACHE_1, m1.UI_TRANSLATIONS_1);
+      Object.assign(UI_CACHE_3, m3.UI_TRANSLATIONS_3);
+      packALoaded = true;
+      packBLoaded = true;
+      return true;
+    });
+  }
+  return packBPromise;
+}
 
 export type Lang =
   | 'tr' | 'en' | 'az' | 'de' | 'fr' | 'es' | 'pt' | 'it' | 'nl' | 'pl' | 'ru' | 'ar'
@@ -1619,14 +1663,14 @@ export function t(lang: Lang, key: string): string {
   return (
     (TRANSLATIONS[lang] && TRANSLATIONS[lang][key]) ||
     (EXTRA_TRANSLATIONS[lang] && EXTRA_TRANSLATIONS[lang]![key]) ||
-    (UI_TRANSLATIONS_1[lang] && UI_TRANSLATIONS_1[lang]![key]) ||
-    (UI_TRANSLATIONS_2[lang] && UI_TRANSLATIONS_2[lang]![key]) ||
-    (UI_TRANSLATIONS_3[lang] && UI_TRANSLATIONS_3[lang]![key]) ||
-    (UI_TRANSLATIONS_4[lang] && UI_TRANSLATIONS_4[lang]![key]) ||
+    (UI_CACHE_1[lang] && UI_CACHE_1[lang]![key]) ||
+    (UI_CACHE_2[lang] && UI_CACHE_2[lang]![key]) ||
+    (UI_CACHE_3[lang] && UI_CACHE_3[lang]![key]) ||
+    (UI_CACHE_4[lang] && UI_CACHE_4[lang]![key]) ||
     TRANSLATIONS.en[key] ||
     EXTRA_TRANSLATIONS.en?.[key] ||
-    UI_TRANSLATIONS_1.en?.[key] ||
-    UI_TRANSLATIONS_3.en?.[key] ||
+    UI_CACHE_1.en?.[key] ||
+    UI_CACHE_3.en?.[key] ||
     TRANSLATIONS.tr[key] ||
     key
   );

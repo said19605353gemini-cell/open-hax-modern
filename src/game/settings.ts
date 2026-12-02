@@ -170,6 +170,70 @@ export const DEFAULT_SETTINGS: GameSettings = Object.freeze({
 });
 
 export const PERFORMANCE_PRESETS: Record<string, Partial<GameSettings>> = {
+  webBalanced: {
+    fpsLimit: 0,
+    grassDetail: 'hd_stadium',
+    ballStyle: 'soccer',
+    ballTrail: true,
+    resolution: 1,
+    antialias: true,
+    shadows: true,
+    particles: true,
+    kickFlash: true,
+    perfBoost: false,
+    showGoalNets: true,
+    crowdEnabled: true,
+    lowLatencyCanvas: true,
+    pauseOnBlur: true
+  },
+  webCompetitive: {
+    fpsLimit: 0,
+    grassDetail: 'flat',
+    ballStyle: 'classic',
+    ballTrail: false,
+    resolution: 1,
+    antialias: false,
+    shadows: false,
+    particles: false,
+    kickFlash: true,
+    perfBoost: true,
+    showGoalNets: true,
+    crowdEnabled: false,
+    lowLatencyCanvas: true,
+    pauseOnBlur: false
+  },
+  mobileBalanced: {
+    fpsLimit: 60,
+    grassDetail: 'hd_stadium',
+    ballStyle: 'soccer',
+    ballTrail: true,
+    resolution: 1,
+    antialias: true,
+    shadows: false,
+    particles: false,
+    kickFlash: true,
+    perfBoost: false,
+    showGoalNets: true,
+    crowdEnabled: false,
+    lowLatencyCanvas: true,
+    pauseOnBlur: true
+  },
+  mobileBattery: {
+    fpsLimit: 60,
+    grassDetail: 'flat',
+    ballStyle: 'classic',
+    ballTrail: false,
+    resolution: 0.75,
+    antialias: false,
+    shadows: false,
+    particles: false,
+    kickFlash: false,
+    perfBoost: true,
+    showGoalNets: false,
+    crowdEnabled: false,
+    lowLatencyCanvas: true,
+    pauseOnBlur: true
+  },
   balanced: {
     fpsLimit: 0,
     grassDetail: 'hd_stadium',
@@ -192,7 +256,8 @@ export const PERFORMANCE_PRESETS: Record<string, Partial<GameSettings>> = {
     particles: true,
     kickFlash: true,
     perfBoost: false,
-    showGoalNets: true
+    showGoalNets: true,
+    crowdEnabled: true
   },
   ultraPerformance: {
     fpsLimit: 0,
@@ -206,16 +271,21 @@ export const PERFORMANCE_PRESETS: Record<string, Partial<GameSettings>> = {
     kickFlash: false,
     perfBoost: true,
     showGoalNets: false,
+    crowdEnabled: false,
     pauseOnBlur: true
   },
   powerSaver: {
     fpsLimit: 30,
     grassDetail: 'flat',
-    resolution: 1,
+    ballTrail: false,
+    resolution: 0.75,
     antialias: false,
     shadows: false,
     particles: false,
     kickFlash: false,
+    perfBoost: true,
+    showGoalNets: false,
+    crowdEnabled: false,
     pauseOnBlur: true
   },
   proControl: {
@@ -228,16 +298,24 @@ export const PERFORMANCE_PRESETS: Record<string, Partial<GameSettings>> = {
   }
 };
 
+export function isLikelyMobileDevice(): boolean {
+  if (typeof window === 'undefined') return false;
+  return 'ontouchstart' in window || navigator.maxTouchPoints > 0 || window.innerWidth <= 900;
+}
+
 export function loadSettings(): GameSettings {
+  const baseDefaults = isLikelyMobileDevice()
+    ? { ...DEFAULT_SETTINGS, ...PERFORMANCE_PRESETS.mobileBalanced }
+    : { ...DEFAULT_SETTINGS };
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) {
-      return { ...DEFAULT_SETTINGS };
+      return baseDefaults;
     }
     const parsed = JSON.parse(raw) as Partial<GameSettings>;
-    return { ...DEFAULT_SETTINGS, ...parsed };
+    return { ...baseDefaults, ...parsed };
   } catch {
-    return { ...DEFAULT_SETTINGS };
+    return baseDefaults;
   }
 }
 

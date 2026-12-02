@@ -726,6 +726,10 @@
             <span>Grafik &amp; Performans Kalitesi:</span>
             <select id="set-gfx-quality">
               <option value="custom">Özel</option>
+              <option value="web_balanced">🌐 Web Dengeli (Masaüstü)</option>
+              <option value="web_pro">🚀 Web Pro (Max FPS · Düşük Gecikme)</option>
+              <option value="mobile_balanced">📱 Mobil Akıcı (60 FPS · Hafif)</option>
+              <option value="mobile_battery">🔋 Mobil Tasarruf & Hız (75% · Pil)</option>
               <option value="ultra_perf">Ultra Performans (Max FPS)</option>
               <option value="low">Düşük (Hızlı)</option>
               <option value="medium" selected>Orta (Dengeli)</option>
@@ -894,11 +898,12 @@
         <div class="hax-tab-pane hidden" data-pane="misc">
           <div class="presets-bar">
             <span>Hızlı Profil:</span>
-            <button type="button" data-preset="ultraHD" class="btn primary">Ultra HD (200%)</button>
-            <button type="button" data-preset="balanced" class="btn primary">Dengeli</button>
-            <button type="button" data-preset="proControl" class="btn primary">Çok Kontrollü (Pro)</button>
-            <button type="button" data-preset="ultraPerformance" class="btn">Maksimum Performans</button>
-            <button type="button" data-preset="powerSaver" class="btn">Güç Tasarrufu (30 FPS)</button>
+            <button type="button" data-preset="webBalanced" class="btn primary">🌐 Web Dengeli</button>
+            <button type="button" data-preset="webCompetitive" class="btn primary">🚀 Web Pro (Max FPS)</button>
+            <button type="button" data-preset="mobileBalanced" class="btn primary">📱 Mobil Akıcı</button>
+            <button type="button" data-preset="mobileBattery" class="btn">🔋 Mobil Tasarruf</button>
+            <button type="button" data-preset="ultraHD" class="btn">Ultra HD (200%)</button>
+            <button type="button" data-preset="proControl" class="btn">Çok Kontrollü (Pro)</button>
             <button type="button" id="btn-settings-reset" class="btn">Varsayılan</button>
           </div>
           <label class="row">

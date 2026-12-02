@@ -36,7 +36,7 @@ import { InputController } from './game/input';
 import { CanvasRenderer } from './game/renderer';
 import { GameLoop } from './game/loop';
 import { AudioEngine } from './game/audio';
-import { Lang, t } from './i18n';
+import { ensureUiTranslations, Lang, t } from './i18n';
 import { extractRoomCode, PeerManager, PeerRole } from './net/PeerManager';
 import { PublicRoomInfo, RoomDirectory } from './net/RoomDirectory';
 import {
@@ -1929,7 +1929,15 @@ class OpenHaxApp {
     bindSelect('set-viewport', (v) => this.updateSettings({ viewportMode: v as GameSettings['viewportMode'] }));
     bindSelect('set-grass', (v) => this.updateSettings({ grassDetail: v as GameSettings['grassDetail'] }));
     bindSelect('set-gfx-quality', (v) => {
-      if (v === 'ultra_perf') {
+      if (v === 'web_balanced') {
+        this.updateSettings(PERFORMANCE_PRESETS.webBalanced);
+      } else if (v === 'web_pro') {
+        this.updateSettings(PERFORMANCE_PRESETS.webCompetitive);
+      } else if (v === 'mobile_balanced') {
+        this.updateSettings(PERFORMANCE_PRESETS.mobileBalanced);
+      } else if (v === 'mobile_battery') {
+        this.updateSettings(PERFORMANCE_PRESETS.mobileBattery);
+      } else if (v === 'ultra_perf') {
         this.updateSettings(PERFORMANCE_PRESETS.ultraPerformance);
       } else if (v === 'low') {
         this.updateSettings({ grassDetail: 'flat', resolution: 1, antialias: false, shadows: false, particles: false, kickFlash: false, perfBoost: true, showGoalNets: false });
@@ -3577,6 +3585,10 @@ class OpenHaxApp {
     setOpt('#create-powerup', 'all', 'pwOptAll');
 
     setOpt('#set-gfx-quality', 'custom', 'gfxCustom');
+    setOpt('#set-gfx-quality', 'web_balanced', 'gfxWebBal');
+    setOpt('#set-gfx-quality', 'web_pro', 'gfxWebPro');
+    setOpt('#set-gfx-quality', 'mobile_balanced', 'gfxMobBal');
+    setOpt('#set-gfx-quality', 'mobile_battery', 'gfxMobBat');
     setOpt('#set-gfx-quality', 'ultra_perf', 'gfxUltraPerf');
     setOpt('#set-gfx-quality', 'low', 'gfxLow');
     setOpt('#set-gfx-quality', 'medium', 'gfxMed');
@@ -3628,6 +3640,10 @@ class OpenHaxApp {
     setOpt('#set-yt-privacy', 'unlisted', 'ytUnl');
     setOpt('#set-yt-privacy', 'private', 'ytPriv');
 
+    setText('[data-preset="webBalanced"]', 'prsWebBal');
+    setText('[data-preset="webCompetitive"]', 'prsWebPro');
+    setText('[data-preset="mobileBalanced"]', 'prsMobBal');
+    setText('[data-preset="mobileBattery"]', 'prsMobBat');
     setText('[data-preset="ultraHD"]', 'prsUltraHd');
     setText('[data-preset="balanced"]', 'prsBal');
     setText('[data-preset="proControl"]', 'prsPro');
@@ -3796,6 +3812,11 @@ class OpenHaxApp {
 
   private applyLanguage(): void {
     const l = this.settings.lang || 'tr';
+    void ensureUiTranslations(l).then((newlyLoaded) => {
+      if (newlyLoaded && (this.settings.lang || 'tr') === l) {
+        this.applyLanguage();
+      }
+    });
     this.populateCountrySelect(l);
     this.syncLangSelectUi?.();
     this.syncCountrySelectUi?.();
