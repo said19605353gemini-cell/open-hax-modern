@@ -1460,18 +1460,22 @@ class OpenHaxApp {
     el<HTMLButtonElement>('btn-weather-close').addEventListener('click', () => {
       el<HTMLElement>('weather-modal').classList.add('hidden');
     });
-    document.querySelectorAll<HTMLInputElement>('input[name="weather-mode"]').forEach((radio) => {
-      radio.addEventListener('change', () => {
+    document.querySelectorAll<HTMLInputElement>('.weather-chk').forEach((chk) => {
+      chk.addEventListener('change', () => {
         if (!this.isMeAdmin() || this.peerMgr.getRole() === 'guest') return;
-        const val = radio.value;
-        if (val === 'random') {
-          this.weatherEnabled = true;
-          const modes: WeatherType[] = ['sunny', 'rain', 'snow', 'night', 'clear'];
-          this.currentWeather = modes[Math.floor(Math.random() * modes.length)];
-          this.weatherChangeAt = performance.now() + 25000 + Math.random() * 20000;
-        } else {
+        const selected = Array.from(document.querySelectorAll<HTMLInputElement>('.weather-chk:checked')).map(
+          (c) => c.value as WeatherType
+        );
+        if (selected.length === 0) {
           this.weatherEnabled = false;
-          this.currentWeather = val as WeatherType;
+          this.currentWeather = 'clear';
+        } else if (selected.length === 1) {
+          this.weatherEnabled = false;
+          this.currentWeather = selected[0];
+        } else {
+          this.weatherEnabled = true;
+          this.currentWeather = selected[Math.floor(Math.random() * selected.length)];
+          this.weatherChangeAt = performance.now() + 25000 + Math.random() * 20000;
         }
       });
     });

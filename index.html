@@ -1134,33 +1134,25 @@
   <div id="weather-modal" class="modal-backdrop hidden">
     <div class="modal-card hax-settings-card" style="width:360px;">
       <div class="hax-modal-header">
-        <h2>🌦️ Hava Durumu Modları</h2>
+        <h2>🌦️ Hava Durumu (Aç / Kapat)</h2>
         <button type="button" id="btn-weather-close" class="btn hax-close-btn">Kapat</button>
       </div>
       <div class="hax-settings-body" style="padding:16px; display:flex; flex-direction:column; gap:10px;">
         <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
-          <input type="radio" name="weather-mode" value="clear" checked />
-          <span>🌤️ Normal (Açık)</span>
+          <input type="checkbox" class="weather-chk" value="sunny" />
+          <span>☀️ Güneşli (+8% Hız, +5% Şut)</span>
         </label>
         <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
-          <input type="radio" name="weather-mode" value="sunny" />
-          <span>☀️ Güneşli</span>
-        </label>
-        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
-          <input type="radio" name="weather-mode" value="rain" />
+          <input type="checkbox" class="weather-chk" value="rain" />
           <span>🌧️ Yağmurlu (Kaygan Zemin &amp; Su İzleri)</span>
         </label>
         <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
-          <input type="radio" name="weather-mode" value="snow" />
-          <span>❄️ Karlı (Kar Örtüsü &amp; İzler)</span>
+          <input type="checkbox" class="weather-chk" value="snow" />
+          <span>❄️ Karlı (Kar Örtüsü, İzler &amp; Kaygan)</span>
         </label>
         <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
-          <input type="radio" name="weather-mode" value="night" />
-          <span>🌙 Gece (Stadyum Işıkları)</span>
-        </label>
-        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;border-top:1px solid rgba(255,255,255,0.12);padding-top:8px;">
-          <input type="radio" name="weather-mode" value="random" />
-          <span>🎲 Rastgele Döngü (Hepsi)</span>
+          <input type="checkbox" class="weather-chk" value="night" />
+          <span>🌙 Gece (Stadyum Işıkları, +3% Şut)</span>
         </label>
       </div>
     </div>
