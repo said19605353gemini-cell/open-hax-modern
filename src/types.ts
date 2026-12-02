@@ -10,6 +10,8 @@ export type BallStyle = 'classic' | 'soccer' | 'champions' | 'fire' | 'neon' | '
 export type GoalNetStyle = 'classic' | 'diamond' | 'team' | 'neon' | 'gold';
 export type GoalPostStyle = 'classic' | 'white' | 'team' | 'neon' | 'gold' | 'carbon';
 export type PowerupMode = 'none' | 'hawk' | 'fire' | 'speed' | 'magnet' | 'giant' | 'all';
+export type WeatherType = 'clear' | 'rain' | 'snow';
+
 export type PowerupType = 'hawk' | 'fire' | 'speed' | 'magnet' | 'giant';
 
 export interface FieldPowerup {

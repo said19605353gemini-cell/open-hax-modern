@@ -15,7 +15,8 @@ import {
   PowerupType,
   StadiumConfig,
   StadiumId,
-  Team
+  Team,
+  WeatherType
 } from './types';
 import {
   ALL_COUNTRY_CODES,
@@ -107,6 +108,9 @@ class OpenHaxApp {
   private roomMobileOnly = false;
   private goalPending = false;
   private kickoffTeam: Team | null = 'red';
+  private weatherEnabled = false;
+  private currentWeather: WeatherType = 'clear';
+  private weatherChangeAt = 0;
   private goalBannerTeam: Team | null = null;
   private goalResetTicks = 0;
 
@@ -1449,6 +1453,19 @@ class OpenHaxApp {
       if (this.isMeAdmin()) this.dispatchAdminAction('set_botdiff', undefined, (e.target as HTMLSelectElement).value);
     });
     const pwModal = el<HTMLDivElement>('powerups-modal');
+    el<HTMLButtonElement>('btn-weather-toggle').addEventListener('click', () => {
+      if (!this.isMeAdmin() || this.peerMgr.getRole() === 'guest') return;
+      this.weatherEnabled = !this.weatherEnabled;
+      if (!this.weatherEnabled) {
+        this.currentWeather = 'clear';
+      } else {
+        this.currentWeather = Math.random() < 0.5 ? 'rain' : 'snow';
+        this.weatherChangeAt = performance.now() + 25000 + Math.random() * 20000;
+      }
+      el<HTMLButtonElement>('btn-weather-toggle').textContent =
+        this.weatherEnabled ? '🌦️ Hava Durumu: Açık' : '🌦️ Hava Durumu: Kapalı';
+    });
+
     el<HTMLButtonElement>('btn-powerups-modal').addEventListener('click', () => {
       pwModal.querySelectorAll<HTMLInputElement>('.pw-chk').forEach((chk) => {
         chk.checked = this.enabledPowerups.includes(chk.value as PowerupType);
@@ -3743,9 +3760,15 @@ class OpenHaxApp {
       this.customTuningActive ? this.settings : undefined,
       physicsHz,
       this.settings,
-      this.kickoffTeam
+      this.kickoffTeam,
+      this.currentWeather
     );
     if (res.kickoffCleared) {
+      if (this.weatherEnabled && performance.now() > this.weatherChangeAt) {
+        const modes: WeatherType[] = ['rain', 'snow', 'clear'];
+        this.currentWeather = modes[Math.floor(Math.random() * modes.length)];
+        this.weatherChangeAt = performance.now() + 25000 + Math.random() * 20000;
+      }
       this.kickoffTeam = null;
     }
 
@@ -3821,6 +3844,11 @@ class OpenHaxApp {
 
     if (res.goalTeam && !this.goalPending) {
       this.goalPending = true;
+      if (this.weatherEnabled && performance.now() > this.weatherChangeAt) {
+        const modes: WeatherType[] = ['rain', 'snow', 'clear'];
+        this.currentWeather = modes[Math.floor(Math.random() * modes.length)];
+        this.weatherChangeAt = performance.now() + 25000 + Math.random() * 20000;
+      }
       this.kickoffTeam = res.goalTeam === 'red' ? 'blue' : 'red';
       this.goalBannerTeam = res.goalTeam;
       if (res.goalTeam === 'red') this.scoreRed++;
@@ -4424,7 +4452,8 @@ class OpenHaxApp {
       this.settings,
       alpha,
       this.fieldPowerup,
-      this.ballFireType
+      this.ballFireType,
+      this.currentWeather
     );
   }
 

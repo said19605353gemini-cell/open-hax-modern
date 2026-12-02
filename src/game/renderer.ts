@@ -5,7 +5,8 @@ import {
   GoalParticle,
   PlayerEntity,
   PowerupType,
-  StadiumConfig
+  StadiumConfig,
+  WeatherType
 } from '../types';
 
 export class CanvasRenderer {
@@ -18,6 +19,8 @@ export class CanvasRenderer {
   private cachedBgKey = '';
   private currentScale = 1;
   private trailPoints: Array<{ x: number; y: number }> = [];
+  private weatherParticles: Array<{ x: number; y: number; vx: number; vy: number; size: number }> = [];
+  private weatherTracks: Array<{ x: number; y: number; r: number; alpha: number; kind: 'rain' | 'snow' }> = [];
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -45,6 +48,93 @@ export class CanvasRenderer {
       this.cachedBgKey = ''; // Force cache rebuild with texture
     };
     img.src = './img/grass.png';
+  }
+
+  private renderWeatherGround(
+    ctx: CanvasRenderingContext2D,
+    stadium: StadiumConfig,
+    players: PlayerEntity[],
+    ball: BallEntity,
+    weather: 'rain' | 'snow'
+  ): void {
+    // Subtle pitch tint for accumulated snow or wet rain
+    ctx.save();
+    ctx.fillStyle = weather === 'snow' ? 'rgba(226, 238, 255, 0.16)' : 'rgba(15, 23, 42, 0.14)';
+    ctx.fillRect(stadium.pitchX, stadium.pitchY, stadium.pitchWidth, stadium.pitchHeight);
+
+    // Record tracks for moving players & ball
+    for (let i = 0; i < players.length; i++) {
+      const p = players[i];
+      if (p.team !== 'red' && p.team !== 'blue') continue;
+      if (Math.hypot(p.vx, p.vy) > 0.35 && Math.random() < 0.45) {
+        this.weatherTracks.push({ x: p.x, y: p.y, r: p.radius * 0.45, alpha: 0.45, kind: weather });
+      }
+    }
+    if (Math.hypot(ball.vx, ball.vy) > 0.5 && Math.random() < 0.55) {
+      this.weatherTracks.push({ x: ball.x, y: ball.y, r: ball.radius * 0.5, alpha: 0.4, kind: weather });
+    }
+    if (this.weatherTracks.length > 180) {
+      this.weatherTracks.splice(0, this.weatherTracks.length - 180);
+    }
+
+    for (let i = this.weatherTracks.length - 1; i >= 0; i--) {
+      const t = this.weatherTracks[i];
+      t.alpha -= 0.006;
+      if (t.alpha <= 0) {
+        this.weatherTracks.splice(i, 1);
+        continue;
+      }
+      ctx.fillStyle = t.kind === 'snow'
+        ? `rgba(255, 255, 255, ${t.alpha * 0.55})`
+        : `rgba(147, 197, 253, ${t.alpha * 0.45})`;
+      ctx.beginPath();
+      ctx.arc(t.x, t.y, t.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Falling rain/snow particles
+    const targetCount = weather === 'rain' ? 95 : 70;
+    while (this.weatherParticles.length < targetCount) {
+      this.weatherParticles.push({
+        x: Math.random() * stadium.canvasWidth,
+        y: Math.random() * stadium.canvasHeight,
+        vx: weather === 'rain' ? -2.2 : (Math.random() - 0.5) * 0.8,
+        vy: weather === 'rain' ? 9 + Math.random() * 4 : 1.2 + Math.random() * 1.4,
+        size: weather === 'rain' ? 10 : 2 + Math.random() * 2.2
+      });
+    }
+    if (weather === 'rain') {
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.42)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      for (let i = 0; i < this.weatherParticles.length; i++) {
+        const pt = this.weatherParticles[i];
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+        if (pt.y > stadium.canvasHeight || pt.x < 0) {
+          pt.x = Math.random() * stadium.canvasWidth;
+          pt.y = -10;
+        }
+        ctx.moveTo(pt.x, pt.y);
+        ctx.lineTo(pt.x + pt.vx * 1.2, pt.y + pt.size);
+      }
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+      for (let i = 0; i < this.weatherParticles.length; i++) {
+        const pt = this.weatherParticles[i];
+        pt.x += pt.vx + Math.sin(pt.y * 0.03) * 0.3;
+        pt.y += pt.vy;
+        if (pt.y > stadium.canvasHeight) {
+          pt.x = Math.random() * stadium.canvasWidth;
+          pt.y = -6;
+        }
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
   }
 
   private ensureConfig(stadium: StadiumConfig, settings: GameSettings): void {
@@ -372,7 +462,8 @@ export class CanvasRenderer {
     settings: GameSettings,
     alpha: number,
     fieldPowerup?: FieldPowerup | null,
-    ballFire?: PowerupType | null
+    ballFire?: PowerupType | null,
+    weather: WeatherType = 'clear'
   ): void {
     this.ensureConfig(stadium, settings);
 
@@ -384,6 +475,10 @@ export class CanvasRenderer {
     ctx.drawImage(this.bgCanvas, 0, 0);
 
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
+
+    if (weather !== 'clear') {
+      this.renderWeatherGround(ctx, stadium, players, ball, weather);
+    }
 
     // 2. Render particles (if enabled)
     if (settings.particles && !settings.perfBoost && particles.length > 0) {

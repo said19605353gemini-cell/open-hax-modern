@@ -13,7 +13,8 @@ import {
   PowerupType,
   StadiumConfig,
   StadiumSegment,
-  Team
+  Team,
+  WeatherType
 } from '../types';
 import { computeBotInput } from './bot';
 
@@ -604,7 +605,8 @@ export function stepPhysicsTick(
     stopFriction?: number;
     surfaceFriction?: number;
   },
-  kickoffTeam: Team | null = null
+  kickoffTeam: Team | null = null,
+  weather: WeatherType = 'clear'
 ): StepResult {
   const hz = Math.max(30, Math.min(500, physicsHz || 60));
   const dtScale = 60 / hz;
@@ -619,6 +621,16 @@ export function stepPhysicsTick(
     cfg.accel = cfg.maxPlayerSpeed * 0.038;
     cfg.kickAccel = cfg.accel * 0.76;
     cfg.ballWorldRestitution = Math.max(0.35, Math.min(0.95, tuning.wallBounce));
+  }
+  if (weather === 'snow') {
+    cfg.playerDamping = Math.min(0.985, cfg.playerDamping + 0.015);
+    cfg.ballDamping = Math.min(0.996, cfg.ballDamping + 0.004);
+    cfg.accel *= 0.85;
+    cfg.kickAccel *= 0.85;
+  } else if (weather === 'rain') {
+    cfg.playerDamping = Math.min(0.98, cfg.playerDamping + 0.01);
+    cfg.ballDamping = Math.min(0.994, cfg.ballDamping + 0.002);
+    cfg.accel *= 0.92;
   }
 
   ball.prevX = ball.x;
