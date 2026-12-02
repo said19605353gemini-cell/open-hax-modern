@@ -1288,11 +1288,12 @@ class OpenHaxApp {
         });
       }
       el<HTMLSelectElement>('teams-botdiff').value = this.settings.botDifficulty;
-      el<HTMLButtonElement>('btn-teams-lock').textContent = this.teamsLocked ? '🔒 Takım Kilitli' : '🔓 Takım Kilitle';
-      el<HTMLButtonElement>('btn-teams-roomlock').textContent = this.roomEntryLocked ? '🔒 Oda Giriş: Kilitli' : '🚪 Oda Giriş: Açık';
+      const lang = this.settings.lang || 'tr';
+      el<HTMLButtonElement>('btn-teams-lock').textContent = t(lang, this.teamsLocked ? 'teamsLockClosed' : 'teamsLockOpen');
+      el<HTMLButtonElement>('btn-teams-roomlock').textContent = t(lang, this.roomEntryLocked ? 'roomLockClosed' : 'roomLockOpen');
       const mobLockBtn = document.getElementById('btn-teams-mobilelock') as HTMLButtonElement | null;
-      if (mobLockBtn) mobLockBtn.textContent = this.roomMobileOnly ? '📱 Sadece Mobil: Açık' : '📱 Sadece Mobil: Kapalı';
-      el<HTMLButtonElement>('btn-teams-password').textContent = this.currentRoomPassword ? '🔑 Şifre: Var' : '🔑 Şifre: Yok';
+      if (mobLockBtn) mobLockBtn.textContent = t(lang, this.roomMobileOnly ? 'mobileOnlyOn' : 'mobileOnlyOff');
+      el<HTMLButtonElement>('btn-teams-password').textContent = t(lang, this.currentRoomPassword ? 'passSet' : 'passNone');
       for (const p of this.players) {
         const row = document.createElement('div');
         row.className = 'team-player-row';
@@ -1408,11 +1409,12 @@ class OpenHaxApp {
     });
     el<HTMLButtonElement>('btn-teams-password').addEventListener('click', () => {
       if (!this.isMeAdmin() || this.peerMgr.getRole() === 'guest') return;
-      const next = window.prompt('Oda şifresi girin (şifreyi kaldırmak için boş bırakın):', this.currentRoomPassword);
+      const lang = this.settings.lang || 'tr';
+      const next = window.prompt(t(lang, 'promptRoomPass'), this.currentRoomPassword);
       if (next === null) return;
       this.currentRoomPassword = next.trim();
       this.roomHasPassword = Boolean(this.currentRoomPassword);
-      el<HTMLButtonElement>('btn-teams-password').textContent = this.currentRoomPassword ? '🔑 Şifre: Var' : '🔑 Şifre: Yok';
+      el<HTMLButtonElement>('btn-teams-password').textContent = t(lang, this.currentRoomPassword ? 'passSet' : 'passNone');
       this.addChat('Sistem', this.currentRoomPassword ? '🔑 Oda şifresi güncellendi.' : '🔓 Oda şifresi kaldırıldı.', true);
     });
     el<HTMLButtonElement>('btn-teams-reset').addEventListener('click', () => {
@@ -2422,7 +2424,8 @@ class OpenHaxApp {
       }
     });
 
-    this.lobbyRoomCount.textContent = filtered.length + ' / ' + this.roomsCache.length + ' oda';
+    const lang = this.settings.lang || 'tr';
+    this.lobbyRoomCount.textContent = filtered.length + ' / ' + this.roomsCache.length + ' ' + t(lang, 'roomsSuffix');
     this.roomsTbody.innerHTML = '';
     this.roomsEmpty.classList.toggle('hidden', filtered.length > 0);
 
@@ -2465,17 +2468,17 @@ class OpenHaxApp {
       }
 
       const tdLock = document.createElement('td');
-      tdLock.textContent = r.hasPassword ? 'Şifreli' : 'Açık';
+      tdLock.textContent = t(lang, r.hasPassword ? 'lockedRoomStatus' : 'openRoomStatus');
 
       const tdAct = document.createElement('td');
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'btn primary';
-      btn.textContent = 'Katıl';
+      btn.textContent = t(lang, 'joinBtn');
       btn.addEventListener('click', () => {
         let pass = this.joinPassInput.value;
         if (r.hasPassword && !pass) {
-          pass = window.prompt('Oda şifresini girin:') || '';
+          pass = window.prompt(t(lang, 'promptRoomPass')) || '';
         }
         this.joinRemoteRoom(r.code, pass);
       });
@@ -3406,43 +3409,352 @@ class OpenHaxApp {
   }
 
   private translateExtraLobbyUi(lang: Lang): void {
-    const homeBtn = document.querySelector('#btn-logout-home');
-    if (homeBtn) homeBtn.textContent = t(lang, 'homeBtn');
+    const setText = (sel: string, key: string) => {
+      const node = document.querySelector(sel);
+      if (node) node.textContent = t(lang, key);
+    };
+    const setPh = (sel: string, key: string) => {
+      const node = document.querySelector(sel) as HTMLInputElement | null;
+      if (node) node.placeholder = t(lang, key);
+    };
+    const setOpt = (sel: string, val: string, key: string) => {
+      const opt = document.querySelector(`${sel} option[value="${val}"]`);
+      if (opt) opt.textContent = t(lang, key);
+    };
+    const setFieldSpan = (inputSel: string, key: string) => {
+      const input = document.querySelector(inputSel);
+      const span =
+        input?.closest('label, .field, .hax-opt-row, .hax-check-row, .hax-setting-row')?.querySelector('span, label') ||
+        input?.previousElementSibling;
+      if (span) span.textContent = t(lang, key);
+    };
 
-    const tabs = document.querySelectorAll('.lobby-tab-btn');
+    setText('#btn-logout-home', 'homeBtn');
+    setText('#btn-topbar-actions-toggle', 'toolsBtn');
+    setText('#btn-room-yt-connect', 'ytConnectBtn');
+
+    const tabs = document.querySelectorAll('#lobby-tab-bar button');
     if (tabs[0]) tabs[0].textContent = t(lang, 'tabAll');
     if (tabs[1]) tabs[1].textContent = t(lang, 'tabRooms');
     if (tabs[2]) tabs[2].textContent = t(lang, 'tabCreate');
     if (tabs[3]) tabs[3].textContent = t(lang, 'tabChat');
 
-    const ths = document.querySelectorAll('.rooms-table thead th');
+    // Auth leaderboard tables & placeholders
+    const authSubHeads = document.querySelectorAll('.auth-leaders-card h3');
+    if (authSubHeads[0]) authSubHeads[0].textContent = t(lang, 'topGoalsTitle');
+    if (authSubHeads[1]) authSubHeads[1].textContent = t(lang, 'topTimeTitle');
+    const authTables = document.querySelectorAll('.auth-leaders-card .rooms-table');
+    if (authTables[0]) {
+      const ths = authTables[0].querySelectorAll('thead th');
+      if (ths[1]) ths[1].textContent = t(lang, 'colPlayer');
+      if (ths[2]) ths[2].textContent = t(lang, 'colGoals');
+      if (ths[3]) ths[3].textContent = t(lang, 'colSaves');
+    }
+    if (authTables[1]) {
+      const ths = authTables[1].querySelectorAll('thead th');
+      if (ths[1]) ths[1].textContent = t(lang, 'colPlayer');
+      if (ths[2]) ths[2].textContent = t(lang, 'colBadge');
+      if (ths[3]) ths[3].textContent = t(lang, 'colTime');
+    }
+    setPh('#auth-nick', 'authNickPh');
+    setPh('#auth-pass', 'authPassPh');
+    setPh('#create-name', 'createNamePh');
+    setPh('#create-pass', 'createPassPh');
+    setPh('#create-roommaxfps-custom', 'manualFpsPh');
+    setPh('#set-fps-custom', 'manualFpsPh');
+    setPh('#set-roommaxfps-custom', 'manualFpsPh');
+    setPh('#profile-search-input', 'profileSearchPh');
+
+    // Lobby room list table headers
+    const lobbyThs = document.querySelectorAll('.lobby-list-card .rooms-table thead th');
     const thKeys = ['colCountry', 'colRoomName', 'colHost', 'colStadium', 'colPlayers', '', 'colStatus'];
-    ths.forEach((th, idx) => {
+    lobbyThs.forEach((th, idx) => {
       if (thKeys[idx]) th.textContent = t(lang, thKeys[idx]);
     });
 
+    // Room creation labels (exact IDs from index.html)
     const createLabels: Array<[string, string]> = [
-      ['#create-room-name', 'lblRoomName'],
-      ['#create-room-type', 'lblRoomType'],
-      ['#create-room-pass', 'lblRoomPass'],
+      ['#create-name', 'lblRoomName'],
+      ['#create-type', 'lblRoomType'],
+      ['#create-pass', 'lblRoomPass'],
       ['#create-stadium', 'lblStadium'],
-      ['#create-max-players', 'lblMaxPlayers'],
-      ['#create-bot-mode', 'lblBotMode'],
-      ['#create-bot-diff', 'lblBotDiff'],
+      ['#create-max', 'lblMaxPlayers'],
+      ['#create-bots', 'lblBotMode'],
+      ['#create-botdiff', 'lblBotDiff'],
       ['#create-physics', 'lblPhysics'],
-      ['#create-score-limit', 'lblScoreLimit'],
-      ['#create-time-limit', 'lblTimeLimit'],
-      ['#create-fps-preset', 'lblFpsLimit'],
-      ['#create-powerup-mode', 'lblPowerupMode']
+      ['#create-scorelimit', 'lblScoreLimit'],
+      ['#create-timelimit', 'lblTimeLimit'],
+      ['#create-roommaxfps', 'lblFpsLimit'],
+      ['#create-powerup', 'lblPowerupMode']
     ];
     for (const [sel, key] of createLabels) {
-      const input = document.querySelector(sel);
-      const span = input?.closest('label, .field')?.querySelector('span, label') || input?.previousElementSibling;
-      if (span) span.textContent = t(lang, key);
+      setFieldSpan(sel, key);
     }
-
     const mobileOnlySpan = document.querySelector('#create-mobile-only')?.closest('label')?.querySelector('span');
     if (mobileOnlySpan) mobileOnlySpan.textContent = t(lang, 'lblMobileOnly');
+    setText('#btn-create-upload-hbs', 'btnCreateUploadHbs');
+    setText('#btn-create-download-hbs', 'btnCreateDownloadHbs');
+
+    // Dropdown option labels
+    setOpt('#create-type', 'public', 'roomTypePublic');
+    setOpt('#create-type', 'private', 'roomTypePrivate');
+    setOpt('#create-type', 'offline', 'roomTypeOffline');
+    setOpt('#create-type', 'local2p', 'roomTypeLocal2p');
+    setOpt('#create-bots', '1blue', 'bot1Blue');
+    setOpt('#create-bots', '2v2', 'bot2v2');
+    setOpt('#create-bots', 'none', 'botNone');
+    for (const sId of ['#create-botdiff', '#set-botdiff']) {
+      setOpt(sId, 'very_easy', 'diffVeryEasy');
+      setOpt(sId, 'easy', 'diffEasy');
+      setOpt(sId, 'medium', 'diffMedium');
+      setOpt(sId, 'hard', 'diffHard');
+      setOpt(sId, 'pro', 'diffPro');
+    }
+    setOpt('#create-scorelimit', '0', 'limitUnlimited');
+    setOpt('#create-timelimit', '0', 'limitUnlimited');
+    setOpt('#create-roommaxfps', '0', 'fpsUnlimited');
+    setOpt('#set-roommaxfps', '0', 'fpsUnlimited');
+    setOpt('#set-fps', '0', 'fpsUnlimited');
+    setOpt('#room-fps-select', '0', 'fpsUnlimited');
+    setOpt('#lobby-refresh-rate', '0', 'optOff');
+    setOpt('#lobby-filter-stadium', 'all', 'optAllRooms');
+
+    setOpt('#lobby-sort', 'most_players', 'sortMost');
+    setOpt('#lobby-sort', 'least_players', 'sortLeast');
+    setOpt('#lobby-sort', 'available_slots', 'sortSlots');
+    setOpt('#lobby-sort', 'best_ping', 'sortPing');
+    setOpt('#lobby-sort', 'newest', 'sortNew');
+    setOpt('#lobby-sort', 'name_az', 'sortAZ');
+
+    setOpt('#lobby-filter-access', 'all', 'fltAll');
+    setOpt('#lobby-filter-access', 'open', 'fltOpen');
+    setOpt('#lobby-filter-access', 'locked', 'fltLocked');
+    setOpt('#lobby-filter-access', 'mobile_only', 'fltMobile');
+    setOpt('#lobby-filter-access', 'pc_only', 'fltPc');
+    setOpt('#lobby-filter-access', 'has_players', 'fltHasPlayers');
+    setOpt('#lobby-filter-access', 'not_full', 'fltNotFull');
+
+    setOpt('#create-powerup', 'none', 'pwOptNone');
+    setOpt('#create-powerup', 'hawk', 'pwHawk');
+    setOpt('#create-powerup', 'fire', 'pwFire');
+    setOpt('#create-powerup', 'speed', 'pwSpeed');
+    setOpt('#create-powerup', 'magnet', 'pwMagnet');
+    setOpt('#create-powerup', 'giant', 'pwGiant');
+    setOpt('#create-powerup', 'all', 'pwOptAll');
+
+    setOpt('#set-gfx-quality', 'custom', 'gfxCustom');
+    setOpt('#set-gfx-quality', 'ultra_perf', 'gfxUltraPerf');
+    setOpt('#set-gfx-quality', 'low', 'gfxLow');
+    setOpt('#set-gfx-quality', 'medium', 'gfxMed');
+    setOpt('#set-gfx-quality', 'high', 'gfxHigh');
+    setOpt('#set-gfx-quality', 'ultra', 'gfxUltra');
+
+    setOpt('#set-viewport', 'dynamic', 'vpDyn');
+    setOpt('#set-viewport', 'restricted', 'vpFixed');
+    setOpt('#set-viewport', 'full', 'vpFull');
+    setOpt('#set-viewport', 'fullscreen', 'vpFs');
+
+    setOpt('#set-compute-mode', 'auto', 'cmpAuto');
+    setOpt('#set-compute-mode', 'cpu', 'cmpCpu');
+    setOpt('#set-compute-mode', 'gpu', 'cmpGpu');
+
+    setOpt('#set-chatwidth', 'compact', 'cwCompact');
+    setOpt('#set-chatwidth', 'full', 'cwFull');
+
+    setOpt('#set-grass', 'hd_stadium', 'grHd');
+    setOpt('#set-grass', 'arena_pro', 'grArena');
+    setOpt('#set-grass', 'night_neon', 'grNight');
+    setOpt('#set-grass', 'retro_arcade', 'grRetro');
+    setOpt('#set-grass', 'standard', 'grStd');
+    setOpt('#set-grass', 'flat', 'grFlat');
+
+    setOpt('#set-ballstyle', 'soccer', 'blSoccer');
+    setOpt('#set-ballstyle', 'classic', 'blClassic');
+    setOpt('#set-ballstyle', 'champions', 'blChamp');
+    setOpt('#set-ballstyle', 'fire', 'blFire');
+    setOpt('#set-ballstyle', 'neon', 'blNeon');
+    setOpt('#set-ballstyle', 'gold', 'blGold');
+    setOpt('#set-ballstyle', 'beach', 'blBeach');
+    setOpt('#set-ballstyle', 'tennis', 'blTennis');
+
+    setOpt('#set-goalnetstyle', 'classic', 'netClassic');
+    setOpt('#set-goalnetstyle', 'diamond', 'netDiamond');
+    setOpt('#set-goalnetstyle', 'team', 'netTeam');
+    setOpt('#set-goalnetstyle', 'neon', 'netNeon');
+    setOpt('#set-goalnetstyle', 'gold', 'netGold');
+
+    setOpt('#set-goalpoststyle', 'classic', 'postClassic');
+    setOpt('#set-goalpoststyle', 'white', 'postWhite');
+    setOpt('#set-goalpoststyle', 'team', 'netTeam');
+    setOpt('#set-goalpoststyle', 'neon', 'netNeon');
+    setOpt('#set-goalpoststyle', 'gold', 'netGold');
+    setOpt('#set-goalpoststyle', 'carbon', 'postCarbon');
+
+    setOpt('#set-yt-privacy', 'public', 'ytPub');
+    setOpt('#set-yt-privacy', 'unlisted', 'ytUnl');
+    setOpt('#set-yt-privacy', 'private', 'ytPriv');
+
+    setText('[data-preset="ultraHD"]', 'prsUltraHd');
+    setText('[data-preset="balanced"]', 'prsBal');
+    setText('[data-preset="proControl"]', 'prsPro');
+    setText('[data-preset="ultraPerformance"]', 'prsMax');
+    setText('[data-preset="powerSaver"]', 'prsSave');
+
+    const helpBox = document.querySelector('[data-pane="input"] .help-box');
+    if (helpBox) helpBox.innerHTML = t(lang, 'inputHelpHtml');
+    const voiceInfoBox = document.querySelector('#voice-modal .modal-body > div');
+    if (voiceInfoBox) voiceInfoBox.innerHTML = t(lang, 'voiceInfoHtml');
+
+    // Room bar & stage UI
+    if (this.netStatusEl.textContent === 'Yerel' || this.netStatusEl.textContent === 'Local') {
+      this.netStatusEl.textContent = t(lang, 'localStatus');
+    }
+    setText('#btn-close-roombars', 'closeRoomBar');
+    setText('.room-team-controls > span', 'teamLabel');
+    setText('.room-team-controls [data-team="red"]', 'teamRed');
+    setText('.room-team-controls [data-team="blue"]', 'teamBlue');
+    setText('.room-team-controls [data-team="spec"]', 'teamSpec');
+    setText('#btn-teams-modal', 'teamsBtn');
+    setText('#host-bot-bar .bar-label', 'aiLabel');
+    setText('#btn-add-red-bot', 'addRedBot');
+    setText('#btn-add-blue-bot', 'addBlueBot');
+    setText('#btn-remove-bot', 'remLastBot');
+    setText('#btn-clear-bots', 'clearBots');
+    setText('#btn-room-upload-hbs', 'hbsUpload');
+    setText('#btn-room-download-hbs', 'hbsDownload');
+    setText('#btn-room-voice', 'voiceMenuBtn');
+    setText('#btn-open-voice-modal', 'voiceMenuBtn');
+    setText('#mobile-kick-btn', 'kickMobileBtn');
+    setText('#controls-hint', 'controlsHint');
+    const stripSpans = document.querySelectorAll('.controls-strip span');
+    if (stripSpans[1]) stripSpans[1].textContent = t(lang, 'shortcutsHint');
+
+    // Stage toggles & pause menu
+    setText('#btn-stage-menu-dropdown', 'menuBtn');
+    setText('#btn-toggle-fullscreen', 'stageFullscreen');
+    setText('#btn-toggle-focus', 'stageFocus');
+    setText('#btn-toggle-topmenu', 'stageTopBar');
+    setText('#btn-toggle-chat', 'stageChat');
+    setText('#btn-toggle-sound', 'stageSound');
+    setText('#btn-pause-resume', 'resume');
+    setText('#btn-pause-reset', 'reset');
+    setText('#btn-pause-settings', 'settingsTitle');
+    setText('#btn-pause-leave', 'leaveRoom');
+
+    // Teams modal & Weather/Powerups modals
+    setText('#btn-teams-auto', 'btnAuto');
+    setText('#btn-teams-rand', 'btnRand');
+    setText('#btn-teams-reset', 'btnReset');
+    setText('#btn-teams-addredbot', 'addRedBotShort');
+    setText('#btn-teams-remredbot', 'remRedBotShort');
+    setText('#btn-teams-addbluebot', 'addBlueBotShort');
+    setText('#btn-teams-rembluebot', 'remBlueBotShort');
+    setText('#btn-powerups-modal', 'btnPowerups');
+    setText('#btn-weather-toggle', 'btnWeather');
+    setText('#teams-kick-dropzone', 'kickDropzone');
+    setText('#btn-join-red', 'redTeamCol');
+    setText('#btn-join-spec', 'specTeamCol');
+    setText('#btn-join-blue', 'blueTeamCol');
+    setText('#btn-teams-copy', 'inviteLinkBtn');
+    setText('#btn-teams-leave', 'leaveRoom');
+    setText('#btn-teams-lock', this.teamsLocked ? 'teamsLockClosed' : 'teamsLockOpen');
+    setText('#btn-teams-roomlock', this.roomEntryLocked ? 'roomLockClosed' : 'roomLockOpen');
+    setText('#btn-teams-mobilelock', this.roomMobileOnly ? 'mobileOnlyOn' : 'mobileOnlyOff');
+    setText('#btn-teams-password', this.currentRoomPassword ? 'passSet' : 'passNone');
+
+    setText('#weather-modal h2', 'weatherModalTitle');
+    setText('#btn-weather-close', 'close');
+    const wSpans = document.querySelectorAll('#weather-modal label span');
+    if (wSpans[0]) wSpans[0].textContent = t(lang, 'weatherSunny');
+    if (wSpans[1]) wSpans[1].textContent = t(lang, 'weatherRain');
+    if (wSpans[2]) wSpans[2].textContent = t(lang, 'weatherSnow');
+    if (wSpans[3]) wSpans[3].textContent = t(lang, 'weatherNight');
+
+    setText('#powerups-modal h2', 'powerupsModalTitle');
+    setText('#btn-powerups-close', 'close');
+    const pwSpans = document.querySelectorAll('#powerups-modal label span');
+    if (pwSpans[0]) pwSpans[0].textContent = t(lang, 'pwHawk');
+    if (pwSpans[1]) pwSpans[1].textContent = t(lang, 'pwFire');
+    if (pwSpans[2]) pwSpans[2].textContent = t(lang, 'pwSpeed');
+    if (pwSpans[3]) pwSpans[3].textContent = t(lang, 'pwMagnet');
+    if (pwSpans[4]) pwSpans[4].textContent = t(lang, 'pwGiant');
+
+    // Settings tabs fields
+    const settingsFields: Array<[string, string]> = [
+      ['#set-sound', 'soundEffects'],
+      ['#set-volume', 'soundVolume'],
+      ['#set-gfx-quality', 'gfxQuality'],
+      ['#set-viewport', 'viewportMode'],
+      ['#set-fps', 'fpsLimit'],
+      ['#set-res', 'resScale'],
+      ['#set-lowlatency', 'lowLatency'],
+      ['#set-compute-mode', 'computeMode'],
+      ['#set-customcolors', 'customColors'],
+      ['#set-chatind', 'chatInd'],
+      ['#set-avatars', 'showAvatars'],
+      ['#set-chatopacity', 'chatOpacity'],
+      ['#set-chatheight', 'chatHeight'],
+      ['#set-chatwidth', 'chatWidth'],
+      ['#set-grass', 'grassStyle'],
+      ['#set-ballstyle', 'ballStyle'],
+      ['#set-balltrail', 'ballTrail'],
+      ['#set-goalnets', 'goalNets'],
+      ['#set-goalnetstyle', 'goalNetStyle'],
+      ['#set-goalpoststyle', 'goalPostStyle'],
+      ['#set-crowd', 'crowdEnabled'],
+      ['#set-perfboost', 'perfBoost'],
+      ['#set-aa', 'antialias'],
+      ['#set-shadows', 'shadows'],
+      ['#set-particles', 'particles'],
+      ['#set-kickflash', 'kickFlash'],
+      ['#set-hud', 'hudLabel'],
+      ['#set-blurpause', 'blurPause'],
+      ['#set-botdiff', 'defaultBotDiff'],
+      ['#set-yt-clientid', 'ytClientLabel'],
+      ['#set-yt-privacy', 'ytPrivacyLabel'],
+      ['#set-goalgif', 'goalGifLabel'],
+      ['#set-concedegif', 'concedeGifLabel'],
+      ['#set-chantgif', 'chantGifLabel'],
+      ['#set-physics', 'physicsProfile'],
+      ['#set-physicshz', 'physicsHz'],
+      ['#set-roommaxfps', 'roomFpsLimit']
+    ];
+    for (const [sel, key] of settingsFields) {
+      setFieldSpan(sel, key);
+    }
+    setText('.presets-bar > span', 'quickPreset');
+    setText('#btn-settings-reset', 'settingsReset');
+    setText('#btn-yt-connect', 'ytConnectFull');
+    setText('#physics-admin-note', 'physicsAdminNote');
+    setText('#btn-reset-physics-defaults', 'resetPhysicsDefaults');
+
+    // Voice, Profile & Debug modals
+    setText('#voice-modal h2', 'voiceModalTitle');
+    setText('#btn-voice-close', 'close');
+    setFieldSpan('#btn-modal-mic-toggle', 'micStatusLabel');
+    setFieldSpan('#modal-mic-scope', 'micScopeLabel');
+    setOpt('#modal-mic-scope', 'all', 'micScopeAll');
+    setOpt('#modal-mic-scope', 'team', 'micScopeTeam');
+    setOpt('#modal-mic-scope', 'off', 'micScopeOff');
+    setFieldSpan('#modal-mic-vol', 'micVolLabel');
+
+    setText('#profile-modal h2', 'profileModalTitle');
+    setText('#btn-profile-close', 'close');
+    setText('#btn-profile-search', 'profileSearchBtn');
+    setText('#btn-profile-mine', 'myProfileBtn');
+    setText('#profile-modal h3', 'liveLeadersTitle');
+    const profThs = document.querySelectorAll('#profile-modal .rooms-table thead th');
+    if (profThs[1]) profThs[1].textContent = t(lang, 'colBadge');
+    if (profThs[2]) profThs[2].textContent = t(lang, 'colPlayer');
+    if (profThs[3]) profThs[3].textContent = t(lang, 'colGoals');
+    if (profThs[4]) profThs[4].textContent = t(lang, 'colSaves');
+    if (profThs[5]) profThs[5].textContent = t(lang, 'colTime');
+    if (profThs[6]) profThs[6].textContent = t(lang, 'colFavMode');
+
+    setText('#debug-modal h2', 'debugModalTitle');
+    setText('#btn-debug-copy', 'btnCopy');
+    setText('#btn-debug-clear', 'btnClear');
+    setText('#btn-debug-close', 'close');
 
     const pauseBtn = document.querySelector('#btn-pause');
     if (pauseBtn && !this.paused) pauseBtn.textContent = t(lang, 'pause');

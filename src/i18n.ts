@@ -1,3 +1,8 @@
+import { UI_TRANSLATIONS_1 } from './i18n_ui_1';
+import { UI_TRANSLATIONS_2 } from './i18n_ui_2';
+import { UI_TRANSLATIONS_3 } from './i18n_ui_3';
+import { UI_TRANSLATIONS_4 } from './i18n_ui_4';
+
 export type Lang =
   | 'tr' | 'en' | 'az' | 'de' | 'fr' | 'es' | 'pt' | 'it' | 'nl' | 'pl' | 'ru' | 'ar'
   | 'uk' | 'ro' | 'el' | 'cs' | 'hu' | 'sv' | 'no' | 'da' | 'fi' | 'bg' | 'sr' | 'hr'
@@ -614,8 +619,8 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     leaveRoom: 'Otaqdan Çıx',
     copyLink: 'Dəvət Linkini Kopyala',
     copied: 'Kopyalandı!',
-    settingsTitle: 'Ayarlar',
-    settingsShort: 'Performans & Ayarlar',
+    settingsTitle: 'Parametrlər',
+    settingsShort: 'Performans & Parametrlər',
     tabSound: 'Səs',
     tabVideo: 'Video',
     tabInput: 'İdarəetmə',
@@ -1611,5 +1616,18 @@ export const EXTRA_TRANSLATIONS: Partial<Record<Lang, Record<string, string>>> =
 };
 
 export function t(lang: Lang, key: string): string {
-  return (TRANSLATIONS[lang] && TRANSLATIONS[lang][key]) || (EXTRA_TRANSLATIONS[lang] && EXTRA_TRANSLATIONS[lang]![key]) || TRANSLATIONS.en[key] || EXTRA_TRANSLATIONS.en![key] || TRANSLATIONS.tr[key] || key;
+  return (
+    (TRANSLATIONS[lang] && TRANSLATIONS[lang][key]) ||
+    (EXTRA_TRANSLATIONS[lang] && EXTRA_TRANSLATIONS[lang]![key]) ||
+    (UI_TRANSLATIONS_1[lang] && UI_TRANSLATIONS_1[lang]![key]) ||
+    (UI_TRANSLATIONS_2[lang] && UI_TRANSLATIONS_2[lang]![key]) ||
+    (UI_TRANSLATIONS_3[lang] && UI_TRANSLATIONS_3[lang]![key]) ||
+    (UI_TRANSLATIONS_4[lang] && UI_TRANSLATIONS_4[lang]![key]) ||
+    TRANSLATIONS.en[key] ||
+    EXTRA_TRANSLATIONS.en?.[key] ||
+    UI_TRANSLATIONS_1.en?.[key] ||
+    UI_TRANSLATIONS_3.en?.[key] ||
+    TRANSLATIONS.tr[key] ||
+    key
+  );
 }
