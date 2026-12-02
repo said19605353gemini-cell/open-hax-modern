@@ -623,14 +623,27 @@ export function stepPhysicsTick(
     cfg.ballWorldRestitution = Math.max(0.35, Math.min(0.95, tuning.wallBounce));
   }
   if (weather === 'snow') {
-    cfg.playerDamping = Math.min(0.985, cfg.playerDamping + 0.015);
+    cfg.playerDamping = Math.min(0.985, cfg.playerDamping + 0.018);
     cfg.ballDamping = Math.min(0.996, cfg.ballDamping + 0.004);
-    cfg.accel *= 0.85;
-    cfg.kickAccel *= 0.85;
+    cfg.accel *= 0.78;
+    cfg.kickAccel *= 0.78;
+    cfg.maxPlayerSpeed *= 0.86;
+    cfg.maxBallSpeed *= 0.88;
+    cfg.kickImpulse *= 0.9;
   } else if (weather === 'rain') {
-    cfg.playerDamping = Math.min(0.98, cfg.playerDamping + 0.01);
+    cfg.playerDamping = Math.min(0.98, cfg.playerDamping + 0.012);
     cfg.ballDamping = Math.min(0.994, cfg.ballDamping + 0.002);
-    cfg.accel *= 0.92;
+    cfg.accel *= 0.9;
+    cfg.maxPlayerSpeed *= 0.94;
+    cfg.maxBallSpeed *= 0.92;
+    cfg.kickImpulse *= 0.92;
+  } else if (weather === 'sunny') {
+    cfg.accel *= 1.08;
+    cfg.kickAccel *= 1.08;
+    cfg.maxPlayerSpeed *= 1.08;
+    cfg.kickImpulse *= 1.05;
+  } else if (weather === 'night') {
+    cfg.kickImpulse *= 1.03;
   }
 
   ball.prevX = ball.x;
