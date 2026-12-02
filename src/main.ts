@@ -714,6 +714,27 @@ class OpenHaxApp {
     };
     syncMobileClass();
     window.addEventListener('resize', syncMobileClass);
+    window.addEventListener('orientationchange', () => setTimeout(syncMobileClass, 120));
+
+    document.getElementById('btn-mob-pause')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.togglePause();
+    });
+    document.getElementById('btn-mob-teams')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.renderTeamsModalFn?.();
+      document.getElementById('teams-modal')?.classList.toggle('hidden');
+    });
+    document.getElementById('btn-mob-focus')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const active = document.body.classList.toggle('focus-mode');
+      document.getElementById('btn-toggle-focus')?.classList.toggle('off', active);
+    });
+    document.getElementById('btn-mob-chat')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const hidden = document.body.classList.toggle('hide-room-chat');
+      document.getElementById('btn-toggle-chat')?.classList.toggle('off', hidden);
+    });
 
     const joy = document.getElementById('mobile-joystick');
     const knob = document.getElementById('mobile-joystick-knob');
@@ -815,10 +836,14 @@ class OpenHaxApp {
     const topbarActionsToggle = document.getElementById('btn-topbar-actions-toggle');
     const topbarActionsEl = document.querySelector<HTMLElement>('.topbar-actions');
     if (topbarActionsToggle && topbarActionsEl) {
+      const syncToolsArrow = (open: boolean) => {
+        const base = t(this.settings.lang || 'tr', 'toolsBtn').replace(/[▾▴]\s*$/, '').trim();
+        topbarActionsToggle.textContent = base + (open ? ' ▴' : ' ▾');
+      };
       topbarActionsToggle.addEventListener('click', (e) => {
         e.stopPropagation();
         const isOpen = document.body.classList.toggle('topbar-actions-open');
-        topbarActionsToggle.textContent = isOpen ? '⚙️ Araçlar ▴' : '⚙️ Araçlar ▾';
+        syncToolsArrow(isOpen);
       });
       document.addEventListener('click', (e) => {
         if (
@@ -827,7 +852,7 @@ class OpenHaxApp {
           e.target !== topbarActionsToggle
         ) {
           document.body.classList.remove('topbar-actions-open');
-          topbarActionsToggle.textContent = '⚙️ Araçlar ▾';
+          syncToolsArrow(false);
         }
       });
     }
@@ -835,15 +860,19 @@ class OpenHaxApp {
     const stageMenuBtn = document.getElementById('btn-stage-menu-dropdown');
     const stageMenuList = document.getElementById('stage-menu-list');
     if (stageMenuBtn && stageMenuList) {
+      const syncStageArrow = (hidden: boolean) => {
+        const base = t(this.settings.lang || 'tr', 'menuBtn').replace(/[▾▴]\s*$/, '').trim();
+        stageMenuBtn.textContent = base + (hidden ? ' ▾' : ' ▴');
+      };
       stageMenuBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         const isHidden = stageMenuList.classList.toggle('hidden');
-        stageMenuBtn.textContent = isHidden ? '☰ Menü ▾' : '☰ Menü ▴';
+        syncStageArrow(isHidden);
       });
       document.addEventListener('click', (e) => {
         if (!stageMenuList.classList.contains('hidden') && !stageMenuList.contains(e.target as Node) && e.target !== stageMenuBtn) {
           stageMenuList.classList.add('hidden');
-          stageMenuBtn.textContent = '☰ Menü ▾';
+          syncStageArrow(true);
         }
       });
     }
@@ -913,8 +942,8 @@ class OpenHaxApp {
     let joyTouchId: number | null = null;
     let cachedJoyCx = 0;
     let cachedJoyCy = 0;
-    const maxRadius = 36;
-    const deadZone = 10;
+    let maxRadius = 36;
+    const deadZone = 9;
 
     const updateJoystick = (clientX: number, clientY: number) => {
       let dx = clientX - cachedJoyCx;
@@ -947,6 +976,7 @@ class OpenHaxApp {
         const rect = joy.getBoundingClientRect();
         cachedJoyCx = rect.left + rect.width / 2;
         cachedJoyCy = rect.top + rect.height / 2;
+        maxRadius = Math.max(24, (rect.width - knob.offsetWidth) / 2);
         const t = e.changedTouches[0];
         joyTouchId = t.identifier;
         updateJoystick(t.clientX, t.clientY);
@@ -3004,10 +3034,14 @@ class OpenHaxApp {
         chip.append(createFlagEl(p.country), ' ' + restText);
       }
       if (isAdmin && p.id !== 'host') {
-        chip.title = 'Sağ tıkla: Admin / Takım / At';
-        chip.style.cursor = 'context-menu';
+        chip.title = 'Tıkla / Sağ tıkla: Admin / Takım / At';
+        chip.style.cursor = 'pointer';
         chip.addEventListener('contextmenu', (e) => {
           e.preventDefault();
+          e.stopPropagation();
+          this.openPlayerContextMenu(e.clientX, e.clientY, p);
+        });
+        chip.addEventListener('click', (e) => {
           e.stopPropagation();
           this.openPlayerContextMenu(e.clientX, e.clientY, p);
         });
@@ -3051,8 +3085,8 @@ class OpenHaxApp {
       addItem('Odadan At (Kick)', () => this.dispatchAdminAction('kick', target.id));
     }
 
-    this.ctxMenu.style.left = Math.min(window.innerWidth - 190, x) + 'px';
-    this.ctxMenu.style.top = Math.min(window.innerHeight - 180, y) + 'px';
+    this.ctxMenu.style.left = Math.max(8, Math.min(window.innerWidth - 196, x)) + 'px';
+    this.ctxMenu.style.top = Math.max(8, Math.min(window.innerHeight - 210, y)) + 'px';
     this.ctxMenu.classList.remove('hidden');
   }
 

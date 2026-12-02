@@ -1000,7 +1000,7 @@ body.in-room #view-room {
   margin: 0;
   max-width: 100vw;
   width: 100vw;
-  height: 100vh;
+  height: 100dvh;
   padding: 40px 8px 8px 8px;
   justify-content: center;
 }
@@ -1023,7 +1023,7 @@ body.in-room .stage-wrap {
 
 body.in-room #game-canvas {
   max-width: 98vw;
-  max-height: calc(100vh - 54px);
+  max-height: calc(100dvh - 54px);
   width: auto !important;
   height: auto !important;
   border-radius: 2px;
@@ -1471,13 +1471,13 @@ body:not(.in-room) {
 
 .mobile-joystick {
   position: absolute;
-  left: 20px;
-  bottom: 20px;
-  width: 118px;
-  height: 118px;
+  left: max(18px, env(safe-area-inset-left));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  width: 112px;
+  height: 112px;
   border-radius: 50%;
-  background: rgba(15, 23, 42, 0.25);
-  border: 2px solid rgba(255, 255, 255, 0.2);
+  background: rgba(15, 23, 42, 0.3);
+  border: 2px solid rgba(255, 255, 255, 0.24);
   pointer-events: auto;
   touch-action: none;
   display: flex;
@@ -1486,30 +1486,65 @@ body:not(.in-room) {
 }
 
 .mobile-joystick-knob {
-  width: 48px;
-  height: 48px;
+  width: 46px;
+  height: 46px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.55);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  background: rgba(255, 255, 255, 0.62);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
   transform: translate3d(0px, 0px, 0);
   will-change: transform;
   pointer-events: none;
 }
 
+.mobile-quick-bar {
+  position: absolute;
+  left: 50%;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: row;
+  gap: 8px;
+  pointer-events: auto;
+  z-index: 26;
+}
+
+.mob-mini-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(15, 23, 42, 0.65);
+  color: #f8fafc;
+  font-size: 16px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.mob-mini-btn:active {
+  transform: scale(0.92);
+  background: rgba(30, 41, 59, 0.9);
+}
+
 .mobile-kick-btn {
   position: absolute;
-  right: 22px;
-  bottom: 26px;
-  width: 88px;
-  height: 88px;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: max(22px, env(safe-area-inset-bottom));
+  width: 86px;
+  height: 86px;
   border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.25);
-  background: radial-gradient(circle at 35% 35%, rgba(239, 68, 68, 0.48), rgba(185, 28, 28, 0.42));
-  color: rgba(255, 255, 255, 0.9);
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  background: radial-gradient(circle at 35% 35%, rgba(239, 68, 68, 0.54), rgba(185, 28, 28, 0.48));
+  color: rgba(255, 255, 255, 0.95);
   font-weight: 800;
-  font-size: 16px;
+  font-size: 15px;
   letter-spacing: 0.5px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
   pointer-events: auto;
   touch-action: none;
   user-select: none;
@@ -1723,13 +1758,13 @@ body.in-room.topbar-actions-open .topbar-actions select {
 @media (max-width: 768px),
 (pointer: coarse) {
 
-  body.in-room.show-roombars .room-controls,
-  body.in-room.show-roombars .host-bot-bar {
+  body.in-room.show-roombars .room-info-bar,
+  body.in-room.show-roombars .bot-bar {
     position: fixed !important;
     left: 50% !important;
     transform: translateX(-50%) !important;
-    width: 92vw !important;
-    max-width: 420px !important;
+    width: 94vw !important;
+    max-width: 460px !important;
     background: rgba(15, 23, 42, 0.96) !important;
     border: 1px solid rgba(255, 255, 255, 0.22) !important;
     border-radius: 12px !important;
@@ -1738,13 +1773,13 @@ body.in-room.topbar-actions-open .topbar-actions select {
     box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65) !important;
   }
 
-  body.in-room.show-roombars .room-controls {
-    top: 14dvh !important;
+  body.in-room.show-roombars .room-info-bar {
+    top: 48px !important;
   }
 
-  body.in-room.show-roombars .host-bot-bar {
-    top: 30dvh !important;
-    max-height: 56dvh !important;
+  body.in-room.show-roombars .bot-bar {
+    top: 156px !important;
+    max-height: calc(100dvh - 170px) !important;
     overflow-y: auto !important;
   }
 
@@ -1853,20 +1888,41 @@ body.in-room.topbar-actions-open .topbar-actions select {
     box-sizing: border-box;
   }
 
-  .room-header,
+  .room-info-bar,
   .room-meta,
-  .room-controls,
-  .host-bot-bar {
+  .room-team-controls,
+  .bot-bar,
+  .bot-controls {
     flex-wrap: wrap !important;
     gap: 5px !important;
   }
 
-  .room-header .btn,
-  .room-controls .btn,
-  .host-bot-bar .btn,
-  .host-bot-bar select {
-    padding: 5px 8px;
-    font-size: 11px;
+  .room-info-bar .btn,
+  .room-team-controls .btn,
+  .bot-bar .btn,
+  .bot-bar select {
+    padding: 6px 9px;
+    font-size: 11.5px;
+    min-height: 32px;
+  }
+
+  .hax-tabs {
+    flex-wrap: wrap !important;
+    gap: 4px !important;
+  }
+
+  .hax-tab {
+    flex: 1 1 auto !important;
+    padding: 7px 8px !important;
+    font-size: 11.5px !important;
+  }
+
+  #teams-kick-dropzone {
+    display: none !important;
+  }
+
+  body.is-mobile .controls-strip {
+    display: none !important;
   }
 
   #teams-modal .modal-card {
@@ -1928,9 +1984,8 @@ body.in-room.topbar-actions-open .topbar-actions select {
 }
 
 body.hide-room-top header.topbar,
-body.hide-room-top .room-top,
-body.hide-room-top .room-header,
-body.hide-room-top .room-controls,
+body.hide-room-top .room-info-bar,
+body.hide-room-top .bot-bar,
 body.hide-room-top #roster-strip {
   display: none !important;
 }
@@ -1942,9 +1997,8 @@ body.hide-room-chat .controls-strip {
 
 
 body.focus-mode header.topbar,
-body.focus-mode .room-top,
-body.focus-mode .room-header,
-body.focus-mode .room-controls,
+body.focus-mode .room-info-bar,
+body.focus-mode .bot-bar,
 body.focus-mode #roster-strip,
 body.focus-mode .chat-panel,
 body.focus-mode .controls-strip,
@@ -1966,8 +2020,8 @@ body.focus-mode .stage-wrap {
 
 body.focus-mode .stage-quick-toggles {
   position: fixed;
-  top: 6px;
-  right: 6px;
+  top: 42px !important;
+  right: 8px !important;
   gap: 3px;
   max-width: calc(100vw - 12px);
   z-index: 60;
@@ -2081,5 +2135,141 @@ body.focus-mode #game-canvas {
   .hax-opt-row {
     flex-direction: column;
     align-items: stretch;
+  }
+}
+
+/* Portrait Mobile: place joystick & kick button cleanly BELOW pitch so goals are never covered */
+@media (max-width: 768px) and (orientation: portrait) {
+  body.in-room:not(.focus-mode) #view-room {
+    justify-content: flex-start;
+    padding: 42px 6px 6px;
+    gap: 6px;
+  }
+
+  body.in-room:not(.focus-mode) .stage-wrap {
+    flex: 0 0 auto !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 6px;
+  }
+
+  body.in-room:not(.focus-mode) #game-canvas {
+    max-width: 100% !important;
+    max-height: 45dvh !important;
+    width: 100% !important;
+    height: auto !important;
+  }
+
+  body.in-room:not(.focus-mode).is-mobile .mobile-controls {
+    position: relative !important;
+    inset: auto !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    width: 100% !important;
+    padding: 6px 10px !important;
+    background: rgba(15, 23, 42, 0.45);
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-sizing: border-box;
+  }
+
+  body.in-room:not(.focus-mode).is-mobile .mobile-joystick {
+    position: relative !important;
+    left: auto !important;
+    bottom: auto !important;
+    width: 96px !important;
+    height: 96px !important;
+  }
+
+  body.in-room:not(.focus-mode).is-mobile .mobile-joystick-knob {
+    width: 40px !important;
+    height: 40px !important;
+  }
+
+  body.in-room:not(.focus-mode).is-mobile .mobile-quick-bar {
+    position: relative !important;
+    left: auto !important;
+    bottom: auto !important;
+    transform: none !important;
+    display: grid !important;
+    grid-template-columns: repeat(2, 40px) !important;
+    gap: 6px !important;
+  }
+
+  body.in-room:not(.focus-mode).is-mobile .mobile-kick-btn {
+    position: relative !important;
+    right: auto !important;
+    bottom: auto !important;
+    width: 82px !important;
+    height: 82px !important;
+    font-size: 14px !important;
+  }
+
+  body.in-room:not(.focus-mode) .chat-panel {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  body.in-room:not(.focus-mode) .chat-box {
+    flex: 1 1 auto;
+    min-height: 54px;
+    max-height: 110px;
+  }
+}
+
+@media (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {
+  body.in-room #view-room {
+    padding: 36px 4px 4px;
+  }
+
+  body.in-room #game-canvas {
+    max-height: calc(100dvh - 42px) !important;
+  }
+
+  body.in-room .mobile-joystick {
+    width: 92px;
+    height: 92px;
+    left: max(10px, env(safe-area-inset-left));
+    bottom: max(10px, env(safe-area-inset-bottom));
+  }
+
+  body.in-room .mobile-joystick-knob {
+    width: 38px;
+    height: 38px;
+  }
+
+  body.in-room .mobile-kick-btn {
+    width: 74px;
+    height: 74px;
+    right: max(10px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    font-size: 13px;
+  }
+
+  body.in-room .mobile-quick-bar {
+    bottom: max(8px, env(safe-area-inset-bottom));
+    gap: 6px;
+  }
+
+  body.in-room .mob-mini-btn {
+    width: 34px;
+    height: 34px;
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 1024px),
+(pointer: coarse) {
+  body.in-room.is-mobile .fps-hud {
+    top: 7px;
+    left: 50%;
+    bottom: auto;
+    transform: translateX(-50%);
+    font-size: 10px;
+    padding: 2px 5px;
+    pointer-events: none;
   }
 }
