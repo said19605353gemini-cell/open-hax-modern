@@ -4142,7 +4142,8 @@ class OpenHaxApp {
       physicsHz,
       this.settings,
       this.kickoffTeam,
-      this.currentWeather
+      this.currentWeather,
+      this.fieldPowerup
     );
     if (res.kickoffCleared) {
       if (this.weatherEnabled && performance.now() > this.weatherChangeAt) {

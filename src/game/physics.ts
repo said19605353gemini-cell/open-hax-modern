@@ -1,6 +1,7 @@
 import {
   BallEntity,
   BotDifficulty,
+  FieldPowerup,
   GameSettings,
   INPUT_DOWN,
   INPUT_KICK,
@@ -606,7 +607,8 @@ export function stepPhysicsTick(
     surfaceFriction?: number;
   },
   kickoffTeam: Team | null = null,
-  weather: WeatherType = 'clear'
+  weather: WeatherType = 'clear',
+  fieldPowerup: FieldPowerup | null = null
 ): StepResult {
   const hz = Math.max(30, Math.min(500, physicsHz || 60));
   const dtScale = 60 / hz;
@@ -693,7 +695,11 @@ export function stepPhysicsTick(
         stadium,
         botDifficulty,
         currentTick,
-        botAvoidMemory
+        botAvoidMemory,
+        dtScale,
+        kickoffTeam,
+        weather,
+        fieldPowerup
       );
       bits = botDecision.bits;
       botSpeedScale = botDecision.speedScale;
