@@ -1102,7 +1102,7 @@
             <option value="pro">Bot: Pro</option>
           </select>
           <button type="button" id="btn-powerups-modal" class="btn primary">⚡ Süper Güçler</button>
-          <button type="button" id="btn-weather-toggle" class="btn">🌦️ Hava Durumu: Kapalı</button>
+          <button type="button" id="btn-weather-toggle" class="btn primary">🌦️ Hava Durumu</button>
           <div id="teams-kick-dropzone"
             style="border:1px dashed #ef4444;color:#fca5a5;border-radius:5px;padding:6px;text-align:center;font-size:11px;margin-top:4px;">
             🗑️ Atmak İçin Buraya Sürükle</div>
@@ -1126,6 +1126,42 @@
         <button type="button" id="btn-teams-copy" class="btn">🔗 Davet Linki</button>
         <button type="button" id="btn-teams-start" class="btn primary">▶ Oyunu Başlat / Devam Et</button>
         <button type="button" id="btn-teams-leave" class="btn danger">🚪 Odadan Çık</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Weather Modes Checklist Modal -->
+  <div id="weather-modal" class="modal-backdrop hidden">
+    <div class="modal-card hax-settings-card" style="width:360px;">
+      <div class="hax-modal-header">
+        <h2>🌦️ Hava Durumu Modları</h2>
+        <button type="button" id="btn-weather-close" class="btn hax-close-btn">Kapat</button>
+      </div>
+      <div class="hax-settings-body" style="padding:16px; display:flex; flex-direction:column; gap:10px;">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+          <input type="radio" name="weather-mode" value="clear" checked />
+          <span>🌤️ Normal (Açık)</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+          <input type="radio" name="weather-mode" value="sunny" />
+          <span>☀️ Güneşli</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+          <input type="radio" name="weather-mode" value="rain" />
+          <span>🌧️ Yağmurlu (Kaygan Zemin &amp; Su İzleri)</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+          <input type="radio" name="weather-mode" value="snow" />
+          <span>❄️ Karlı (Kar Örtüsü &amp; İzler)</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+          <input type="radio" name="weather-mode" value="night" />
+          <span>🌙 Gece (Stadyum Işıkları)</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;border-top:1px solid rgba(255,255,255,0.12);padding-top:8px;">
+          <input type="radio" name="weather-mode" value="random" />
+          <span>🎲 Rastgele Döngü (Hepsi)</span>
+        </label>
       </div>
     </div>
   </div>

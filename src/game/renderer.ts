@@ -55,8 +55,44 @@ export class CanvasRenderer {
     stadium: StadiumConfig,
     players: PlayerEntity[],
     ball: BallEntity,
-    weather: 'rain' | 'snow'
+    weather: 'rain' | 'snow' | 'sunny' | 'night'
   ): void {
+    if (weather === 'sunny') {
+      ctx.save();
+      const grad = ctx.createRadialGradient(
+        stadium.pitchX + stadium.pitchWidth * 0.25,
+        stadium.pitchY + stadium.pitchHeight * 0.2,
+        40,
+        stadium.pitchX + stadium.pitchWidth * 0.5,
+        stadium.pitchY + stadium.pitchHeight * 0.5,
+        stadium.pitchWidth * 0.85
+      );
+      grad.addColorStop(0, 'rgba(254, 240, 138, 0.22)');
+      grad.addColorStop(1, 'rgba(251, 191, 36, 0.04)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, stadium.canvasWidth, stadium.canvasHeight);
+      ctx.restore();
+      return;
+    }
+    if (weather === 'night') {
+      ctx.save();
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.42)';
+      ctx.fillRect(0, 0, stadium.canvasWidth, stadium.canvasHeight);
+      const glow = ctx.createRadialGradient(
+        stadium.pitchX + stadium.pitchWidth * 0.5,
+        stadium.pitchY + stadium.pitchHeight * 0.5,
+        60,
+        stadium.pitchX + stadium.pitchWidth * 0.5,
+        stadium.pitchY + stadium.pitchHeight * 0.5,
+        stadium.pitchWidth * 0.65
+      );
+      glow.addColorStop(0, 'rgba(226, 232, 240, 0.14)');
+      glow.addColorStop(1, 'rgba(2, 6, 23, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(stadium.pitchX, stadium.pitchY, stadium.pitchWidth, stadium.pitchHeight);
+      ctx.restore();
+      return;
+    }
     // Subtle pitch tint for accumulated snow or wet rain
     ctx.save();
     ctx.fillStyle = weather === 'snow' ? 'rgba(226, 238, 255, 0.16)' : 'rgba(15, 23, 42, 0.14)';

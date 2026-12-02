@@ -1455,15 +1455,25 @@ class OpenHaxApp {
     const pwModal = el<HTMLDivElement>('powerups-modal');
     el<HTMLButtonElement>('btn-weather-toggle').addEventListener('click', () => {
       if (!this.isMeAdmin() || this.peerMgr.getRole() === 'guest') return;
-      this.weatherEnabled = !this.weatherEnabled;
-      if (!this.weatherEnabled) {
-        this.currentWeather = 'clear';
-      } else {
-        this.currentWeather = Math.random() < 0.5 ? 'rain' : 'snow';
-        this.weatherChangeAt = performance.now() + 25000 + Math.random() * 20000;
-      }
-      el<HTMLButtonElement>('btn-weather-toggle').textContent =
-        this.weatherEnabled ? '🌦️ Hava Durumu: Açık' : '🌦️ Hava Durumu: Kapalı';
+      el<HTMLElement>('weather-modal').classList.remove('hidden');
+    });
+    el<HTMLButtonElement>('btn-weather-close').addEventListener('click', () => {
+      el<HTMLElement>('weather-modal').classList.add('hidden');
+    });
+    document.querySelectorAll<HTMLInputElement>('input[name="weather-mode"]').forEach((radio) => {
+      radio.addEventListener('change', () => {
+        if (!this.isMeAdmin() || this.peerMgr.getRole() === 'guest') return;
+        const val = radio.value;
+        if (val === 'random') {
+          this.weatherEnabled = true;
+          const modes: WeatherType[] = ['sunny', 'rain', 'snow', 'night', 'clear'];
+          this.currentWeather = modes[Math.floor(Math.random() * modes.length)];
+          this.weatherChangeAt = performance.now() + 25000 + Math.random() * 20000;
+        } else {
+          this.weatherEnabled = false;
+          this.currentWeather = val as WeatherType;
+        }
+      });
     });
 
     el<HTMLButtonElement>('btn-powerups-modal').addEventListener('click', () => {
