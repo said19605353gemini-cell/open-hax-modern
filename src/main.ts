@@ -4096,7 +4096,7 @@ class OpenHaxApp {
     fillLangSelect(document.getElementById('stage-commentator-lang') as HTMLSelectElement | null);
 
     const actorSel = document.getElementById('set-commentator-actor') as HTMLSelectElement | null;
-    if (actorSel) {
+    if (actorSel && this.commentator) {
       const effLang: Lang = this.settings.commentatorLang && this.settings.commentatorLang !== 'auto'
         ? this.settings.commentatorLang
         : l;

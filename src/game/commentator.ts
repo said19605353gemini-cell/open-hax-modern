@@ -236,17 +236,17 @@ export class LiveCommentator {
   private bindVoices(): void {
     if (this.voicesBound || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     this.voicesBound = true;
-    const refresh = () => {
+    const refresh = (notify: boolean) => {
       try {
         this.voicesCache = window.speechSynthesis.getVoices() || [];
       } catch {
         this.voicesCache = [];
       }
-      this.onVoicesUpdated?.();
+      if (notify) this.onVoicesUpdated?.();
     };
-    refresh();
+    refresh(false);
     try {
-      window.speechSynthesis.addEventListener('voiceschanged', refresh);
+      window.speechSynthesis.addEventListener('voiceschanged', () => refresh(true));
     } catch {
       // Safari / older fallback
     }
