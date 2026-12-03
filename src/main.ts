@@ -259,7 +259,10 @@ class OpenHaxApp {
 
   constructor() {
     this.installErrorTraps();
-    this.commentator = new TurkishCommentator((text, kind) => this.showSpikerCaption(text, kind));
+    this.commentator = new TurkishCommentator(
+      (text, kind) => this.showSpikerCaption(text, kind),
+      (speaking) => this.soundtrack.setSpeechDucking(speaking)
+    );
 
     this.directory = new RoomDirectory(() => {
       if (this.activeScreen === 'lobby') {
@@ -683,10 +686,12 @@ class OpenHaxApp {
     if (!inRoom) {
       el<HTMLButtonElement>('btn-record-pause').classList.add('hidden');
       this.soundtrack.setCrowdActive(false);
+      this.soundtrack.setWeatherAmbience('clear', false);
       this.soundtrack.startMenuMusic();
     } else {
       this.soundtrack.stopMenuMusic();
       this.soundtrack.setCrowdActive(!this.paused);
+      this.soundtrack.setWeatherAmbience(this.currentWeather, !this.paused);
     }
 
     const hasNick = Boolean(this.settings.nickname.trim());
@@ -1074,7 +1079,7 @@ class OpenHaxApp {
   private bindUI(): void {
     const unlockAudio = () => {
       this.audio.unlockAndPreload();
-      this.soundtrack.ensureUnlocked(this.activeScreen === 'room', this.paused);
+      this.soundtrack.ensureUnlocked(this.activeScreen === 'room', this.paused, this.currentWeather);
     };
     window.addEventListener('pointerdown', unlockAudio, { once: true });
     window.addEventListener('keydown', unlockAudio, { once: true });
@@ -1574,6 +1579,8 @@ class OpenHaxApp {
           this.currentWeather = selected[Math.floor(Math.random() * selected.length)];
           this.weatherChangeAt = performance.now() + 25000 + Math.random() * 20000;
         }
+        this.soundtrack.setWeatherAmbience(this.currentWeather, this.activeScreen === 'room' && !this.paused);
+        this.soundtrack.playWeatherCue(this.currentWeather);
         this.emitCommentary({ k: 'weather', s: this.currentWeather });
       });
     });
@@ -4168,6 +4175,7 @@ class OpenHaxApp {
     if (this.peerMgr.getRole() === 'guest') return;
     this.paused = !this.paused;
     this.soundtrack.setCrowdActive(this.activeScreen === 'room' && !this.paused);
+    this.soundtrack.setWeatherAmbience(this.currentWeather, this.activeScreen === 'room' && !this.paused);
     this.syncScoreboardUI();
   }
 
@@ -4200,8 +4208,13 @@ class OpenHaxApp {
     this.audio.playStart();
     this.soundtrack.stopMenuMusic();
     this.soundtrack.setCrowdActive(true);
+    this.soundtrack.setWeatherAmbience(this.currentWeather, true);
     this.soundtrack.playChant('entrance');
-    this.emitCommentary({ k: 'start' });
+    window.setTimeout(() => {
+      if (this.activeScreen === 'room' && !this.paused) {
+        this.emitCommentary({ k: 'start' });
+      }
+    }, 650);
     this.syncScoreboardUI();
   }
 
@@ -4279,9 +4292,16 @@ class OpenHaxApp {
 
     this.tick++;
     this.updateParticles();
-    const autoChant = this.soundtrack.tickAmbientTribune(true, this.paused || this.goalPending);
-    if (autoChant && role === 'host') {
-      this.peerMgr.sendChant(autoChant, 'Tribün');
+    this.soundtrack.tickWeatherDrops(true, this.paused);
+    if (this.tick % 10 === 0) {
+      const distGoal = Math.min(
+        Math.abs(this.ball.x - this.stadium.pitchX),
+        Math.abs(this.stadium.pitchX + this.stadium.pitchWidth - this.ball.x)
+      );
+      const prox = Math.max(0, 1 - distGoal / Math.max(80, this.stadium.pitchWidth * 0.42));
+      const spd = Math.min(1, Math.hypot(this.ball.vx, this.ball.vy) / 6.5);
+      const exc = Math.max(0.12, Math.min(1, 0.16 + prox * 0.56 + spd * 0.28));
+      this.soundtrack.setMatchExcitement(this.offsidePending ? 0.12 : exc);
     }
 
     if (this.roomKind === 'local2p') {
@@ -4351,6 +4371,8 @@ class OpenHaxApp {
         const modes: WeatherType[] = ['rain', 'snow', 'clear'];
         this.currentWeather = modes[Math.floor(Math.random() * modes.length)];
         this.weatherChangeAt = performance.now() + 25000 + Math.random() * 20000;
+        this.soundtrack.setWeatherAmbience(this.currentWeather, !this.paused);
+        this.soundtrack.playWeatherCue(this.currentWeather);
         this.emitCommentary({ k: 'weather', s: this.currentWeather });
       }
       this.kickoffTeam = null;
@@ -4377,6 +4399,7 @@ class OpenHaxApp {
       this.assistTouchId = '';
       this.lastTouchKicked = false;
       this.teamPassStreak = 0;
+      this.soundtrack.setMatchExcitement(0.12);
       this.audio.playWhistle();
       this.pendingNetEvents |= 16;
       this.emitCommentary({ k: 'offside', p: offsideCall.offender.name, tm: offsideCall.offender.team });
@@ -4395,6 +4418,10 @@ class OpenHaxApp {
             this.teamPassStreak++;
             if (this.teamPassStreak >= 3) {
               this.emitCommentary({ k: 'pass_chain', tm: toucher.team });
+              const ctxChant = this.soundtrack.tryContextualChant(this.teamPassStreak >= 4 ? 'ole' : 'clap');
+              if (ctxChant && role === 'host') {
+                this.peerMgr.sendChant(ctxChant, 'Tribün');
+              }
             } else if (!this.goalPending) {
               this.emitCommentary({ k: 'pass', p: prevToucher.name, a: toucher.name, tm: toucher.team });
             }
@@ -4492,6 +4519,8 @@ class OpenHaxApp {
         const modes: WeatherType[] = ['rain', 'snow', 'clear'];
         this.currentWeather = modes[Math.floor(Math.random() * modes.length)];
         this.weatherChangeAt = performance.now() + 25000 + Math.random() * 20000;
+        this.soundtrack.setWeatherAmbience(this.currentWeather, !this.paused);
+        this.soundtrack.playWeatherCue(this.currentWeather);
         this.emitCommentary({ k: 'weather', s: this.currentWeather });
       }
       this.kickoffTeam = res.goalTeam === 'red' ? 'blue' : 'red';
@@ -4599,6 +4628,7 @@ class OpenHaxApp {
       of: this.offsideEnabled,
       ofv: this.offsideVisual,
       cm: this.pendingCommentary,
+      wt: this.currentWeather,
       gt: this.goalBannerTeam,
       pu: this.fieldPowerup,
       bf: this.ballFireType,
@@ -4689,6 +4719,11 @@ class OpenHaxApp {
       this.offsideEnabled = snap.of;
       this.syncOffsideUI();
     }
+    if (snap.wt && snap.wt !== this.currentWeather) {
+      this.currentWeather = snap.wt;
+      this.soundtrack.setWeatherAmbience(this.currentWeather, this.activeScreen === 'room' && !this.paused);
+      this.soundtrack.playWeatherCue(this.currentWeather);
+    }
     this.offsideVisual = snap.ofv || null;
     if (this.roomMobileBadge) {
       this.roomMobileBadge.classList.toggle('hidden', !this.roomMobileOnly);
@@ -4764,6 +4799,7 @@ class OpenHaxApp {
 
     if (scoreOrGoalChanged) {
       this.soundtrack.setCrowdActive(this.activeScreen === 'room' && !this.paused);
+      this.soundtrack.setWeatherAmbience(this.currentWeather, this.activeScreen === 'room' && !this.paused);
       this.syncScoreboardUI();
     }
     if (rosterChanged) this.updateRoomUI();

@@ -1,10 +1,9 @@
-import { ChantKind, MenuMusicTrack } from '../types';
+import { ChantKind, MenuMusicTrack, WeatherType } from '../types';
 
 function midiToHz(midi: number): number {
   return 440 * Math.pow(2, (midi - 69) / 12);
 }
 
-// MIDI note shortcuts for readable musical patterns
 const N: Record<string, number> = {
   E2: 40, F2: 41, G2: 43, A2: 45, B2: 47,
   C3: 48, D3: 50, E3: 52, F3: 53, Fs3: 54, G3: 55, A3: 57, B3: 59,
@@ -13,8 +12,8 @@ const N: Record<string, number> = {
 };
 
 /**
- * Procedural Web Audio soundtrack, match entrance anthem, live crowd murmur bed,
- * and interactive Turkish stadium chant engine (zero external audio dependencies).
+ * Unified Web Audio soundtrack, match atmosphere, weather soundscape (rain, snow wind,
+ * night ambience), stadium crowd dynamics, and interactive chant mixer with speech ducking.
  */
 export class StadiumSoundtrackEngine {
   private getCtx: () => AudioContext | null;
@@ -29,17 +28,31 @@ export class StadiumSoundtrackEngine {
   private crowdSource: AudioBufferSourceNode | null = null;
   private crowdActive = false;
 
+  private weatherBus: GainNode | null = null;
+  private weatherSource: AudioBufferSourceNode | null = null;
+  private weatherFilterMain: BiquadFilterNode | null = null;
+  private weatherFilterAir: BiquadFilterNode | null = null;
+  private weatherLfoGain: GainNode | null = null;
+  private weatherActive = false;
+  private currentWeather: WeatherType = 'clear';
+  private lastDropAt = 0;
+
   private musicEnabled = true;
   private crowdEnabled = true;
   private masterSound = true;
   private volume = 0.45;
   private menuTrack: MenuMusicTrack = 'pes_anthem';
 
+  private speechDucked = false;
+  private matchExcitement = 0.25; // 0..1
+
   private menuTimer: number | null = null;
   private menuPlaying = false;
   private nextStepTime = 0;
   private stepIdx = 0;
-  private autoChantNextAt = 0;
+
+  private chantBusyUntil = 0;
+  private lastContextChantAt = 0;
 
   constructor(getCtx: () => AudioContext | null) {
     this.getCtx = getCtx;
@@ -58,16 +71,16 @@ export class StadiumSoundtrackEngine {
     this.initializedCtx = ctx;
 
     const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -14;
+    comp.threshold.value = -16;
     comp.knee.value = 14;
-    comp.ratio.value = 4;
+    comp.ratio.value = 4.5;
     comp.attack.value = 0.005;
-    comp.release.value = 0.16;
+    comp.release.value = 0.18;
     comp.connect(ctx.destination);
     this.masterComp = comp;
 
     const mBus = ctx.createGain();
-    mBus.gain.value = this.effectiveMusicGain();
+    mBus.gain.value = 0;
     mBus.connect(comp);
     this.musicBus = mBus;
 
@@ -76,7 +89,12 @@ export class StadiumSoundtrackEngine {
     cBus.connect(comp);
     this.crowdBus = cBus;
 
-    // Generate shared pink-blended stereo noise buffer (2.5s)
+    const wBus = ctx.createGain();
+    wBus.gain.value = 0;
+    wBus.connect(comp);
+    this.weatherBus = wBus;
+
+    // Shared 2.5s pink-blended stereo noise buffer for drums, crowd, and weather
     const len = Math.floor(ctx.sampleRate * 2.5);
     const nb = ctx.createBuffer(2, len, ctx.sampleRate);
     for (let ch = 0; ch < 2; ch++) {
@@ -92,7 +110,7 @@ export class StadiumSoundtrackEngine {
     }
     this.noiseBuffer = nb;
 
-    // Generate lush 1.7s stadium reverb IR
+    // 1.7s stereo stadium reverb impulse
     const irLen = Math.floor(ctx.sampleRate * 1.7);
     const ir = ctx.createBuffer(2, irLen, ctx.sampleRate);
     for (let ch = 0; ch < 2; ch++) {
@@ -107,27 +125,62 @@ export class StadiumSoundtrackEngine {
     const conv = ctx.createConvolver();
     conv.buffer = ir;
     const revOut = ctx.createGain();
-    revOut.gain.value = 0.34;
+    revOut.gain.value = 0.32;
     conv.connect(revOut);
     revOut.connect(comp);
 
     const revSend = ctx.createGain();
-    revSend.gain.value = 0.5;
+    revSend.gain.value = 0.48;
     revSend.connect(conv);
     this.reverbSend = revSend;
 
-    // Stop any previous crowd loop before creating fresh nodes on new ctx
     this.crowdSource = null;
-    if (this.crowdActive) {
-      this.startCrowdLoop(ctx);
-    }
+    this.weatherSource = null;
+    if (this.crowdActive) this.startCrowdLoop(ctx);
+    if (this.weatherActive && this.currentWeather !== 'clear') this.startWeatherLoop(ctx);
+    this.applyBusMix(ctx);
 
     return ctx;
   }
 
   private effectiveMusicGain(): number {
     if (!this.masterSound) return 0;
-    return Math.max(0, Math.min(0.85, this.volume));
+    return Math.max(0, Math.min(0.8, this.volume));
+  }
+
+  private applyBusMix(ctx: AudioContext): void {
+    const now = ctx.currentTime;
+    const base = this.effectiveMusicGain();
+    const speechMusicMul = this.speechDucked ? 0.42 : 1.0;
+    const speechCrowdMul = this.speechDucked ? 0.48 : 1.0;
+    const speechWeatherMul = this.speechDucked ? 0.62 : 1.0;
+
+    if (this.musicBus) {
+      const mg = this.musicEnabled ? base * speechMusicMul : 0;
+      this.musicBus.gain.setTargetAtTime(mg, now, this.speechDucked ? 0.08 : 0.3);
+    }
+
+    if (this.crowdBus) {
+      // Smooth dynamic stadium murmur breathing with match excitement (0.19 .. 0.44)
+      const excitementMul = 0.19 + this.matchExcitement * 0.25;
+      const cg = this.crowdActive && this.crowdEnabled && this.masterSound
+        ? base * excitementMul * speechCrowdMul
+        : 0;
+      this.crowdBus.gain.setTargetAtTime(cg, now, this.speechDucked ? 0.09 : 0.32);
+    }
+
+    if (this.weatherBus) {
+      const weatherLevel =
+        this.currentWeather === 'rain' ? 0.28 :
+        this.currentWeather === 'snow' ? 0.25 :
+        this.currentWeather === 'night' ? 0.13 :
+        this.currentWeather === 'sunny' ? 0.08 :
+        0;
+      const wg = this.weatherActive && this.masterSound && (this.crowdEnabled || this.musicEnabled)
+        ? Math.max(0.04, base) * weatherLevel * speechWeatherMul
+        : 0;
+      this.weatherBus.gain.setTargetAtTime(wg, now, 0.28);
+    }
   }
 
   setConfig(opts: {
@@ -143,42 +196,51 @@ export class StadiumSoundtrackEngine {
     this.volume = Math.max(0, Math.min(1, opts.musicVolume));
     this.menuTrack = opts.menuTrack;
 
-    const ctx = this.initializedCtx;
-    if (ctx && this.musicBus) {
-      const g = this.musicEnabled ? this.effectiveMusicGain() : 0;
-      this.musicBus.gain.setTargetAtTime(g, ctx.currentTime, 0.08);
-    }
-    if (ctx && this.crowdBus) {
-      const cg = this.crowdActive && this.crowdEnabled && this.masterSound
-        ? this.effectiveMusicGain() * 0.34
-        : 0;
-      this.crowdBus.gain.setTargetAtTime(cg, ctx.currentTime, 0.2);
+    if (this.initializedCtx) {
+      this.applyBusMix(this.initializedCtx);
     }
     if (!this.musicEnabled || !this.masterSound || this.menuTrack === 'off') {
       this.stopMenuMusic();
     }
   }
 
-  /** Called after any user gesture so menu music / crowd ambience seamlessly wakes up. */
-  ensureUnlocked(inRoom: boolean, paused: boolean): void {
+  setSpeechDucking(ducking: boolean): void {
+    if (this.speechDucked === ducking) return;
+    this.speechDucked = ducking;
+    if (this.initializedCtx) {
+      this.applyBusMix(this.initializedCtx);
+    }
+  }
+
+  setMatchExcitement(level: number): void {
+    const clamped = Math.max(0, Math.min(1, level));
+    if (Math.abs(clamped - this.matchExcitement) < 0.03) return;
+    this.matchExcitement = clamped;
+    if (this.initializedCtx && this.crowdActive) {
+      this.applyBusMix(this.initializedCtx);
+    }
+  }
+
+  ensureUnlocked(inRoom: boolean, paused: boolean, weather: WeatherType): void {
     const ctx = this.ensureGraph();
     if (!ctx) return;
     if (!inRoom) {
       this.setCrowdActive(false);
+      this.setWeatherAmbience('clear', false);
       if (this.musicEnabled && this.masterSound && this.menuTrack !== 'off') {
         this.startMenuMusic();
       }
     } else {
       this.stopMenuMusic();
       this.setCrowdActive(!paused);
+      this.setWeatherAmbience(weather, !paused);
     }
   }
 
   startMenuMusic(): void {
     if (!this.musicEnabled || !this.masterSound || this.menuTrack === 'off') return;
     const ctx = this.ensureGraph();
-    if (!ctx) return;
-    if (this.menuPlaying) return;
+    if (!ctx || this.menuPlaying) return;
 
     this.menuPlaying = true;
     this.stepIdx = 0;
@@ -191,7 +253,7 @@ export class StadiumSoundtrackEngine {
       }
       const c = this.getCtx();
       if (!c || c.state !== 'running' || document.hidden) return;
-      const stepSec = (60 / (this.menuTrack === 'pes_electro' ? 128 : 122)) / 4; // 16th notes
+      const stepSec = (60 / (this.menuTrack === 'pes_electro' ? 128 : 122)) / 4;
       while (this.nextStepTime < c.currentTime + 0.14) {
         this.scheduleMenuStep(c, this.stepIdx, this.nextStepTime, stepSec);
         this.nextStepTime += stepSec;
@@ -209,47 +271,125 @@ export class StadiumSoundtrackEngine {
   }
 
   setCrowdActive(active: boolean): void {
+    if (this.crowdActive === active && (!active || this.crowdSource)) return;
     this.crowdActive = active;
     const ctx = this.ensureGraph();
-    if (!ctx || !this.crowdBus) return;
+    if (!ctx) return;
     if (active && !this.crowdSource) {
       this.startCrowdLoop(ctx);
     }
-    const targetGain = active && this.crowdEnabled && this.masterSound
-      ? this.effectiveMusicGain() * 0.34
-      : 0;
-    this.crowdBus.gain.setTargetAtTime(targetGain, ctx.currentTime, 0.25);
-    if (active && this.autoChantNextAt === 0) {
-      this.autoChantNextAt = performance.now() + 18000 + Math.random() * 14000;
+    this.applyBusMix(ctx);
+  }
+
+  setWeatherAmbience(weather: WeatherType, active: boolean): void {
+    const changed = this.currentWeather !== weather || this.weatherActive !== active;
+    this.currentWeather = weather;
+    this.weatherActive = active && weather !== 'clear';
+    const ctx = this.ensureGraph();
+    if (!ctx) return;
+    if (this.weatherActive && !this.weatherSource) {
+      this.startWeatherLoop(ctx);
+    }
+    if (changed) {
+      this.tuneWeatherFilters(ctx, weather);
+      this.applyBusMix(ctx);
     }
   }
 
-  /** Checks during gameplay whether spontaneous tribune chants should fire organically. */
-  tickAmbientTribune(inRoom: boolean, paused: boolean): ChantKind | null {
-    if (!inRoom || paused || !this.crowdEnabled || !this.masterSound) return null;
+  /** Plays a soft atmospheric transition cue when weather changes (thunder, icy gust, breeze). */
+  playWeatherCue(weather: WeatherType): void {
+    if (!this.masterSound || (!this.crowdEnabled && !this.musicEnabled)) return;
+    const ctx = this.ensureGraph();
+    if (!ctx || !this.weatherBus || !this.noiseBuffer) return;
+    const t0 = ctx.currentTime + 0.04;
+
+    if (weather === 'rain') {
+      // Soft distant stadium thunder roll
+      const src = ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(145, t0);
+      lp.frequency.exponentialRampToValueAtTime(52, t0 + 1.8);
+      const g = ctx.createGain();
+      const peak = Math.max(0.08, this.effectiveMusicGain() * 0.42);
+      g.gain.setValueAtTime(0.001, t0);
+      g.gain.linearRampToValueAtTime(peak, t0 + 0.16);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + 1.85);
+      src.connect(lp);
+      lp.connect(g);
+      g.connect(this.masterComp || ctx.destination);
+      src.start(t0, 0, 1.9);
+    } else if (weather === 'snow') {
+      // Sweeping icy winter gust
+      const src = ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.Q.value = 2.4;
+      bp.frequency.setValueAtTime(360, t0);
+      bp.frequency.linearRampToValueAtTime(920, t0 + 0.65);
+      bp.frequency.exponentialRampToValueAtTime(320, t0 + 1.55);
+      const g = ctx.createGain();
+      const peak = Math.max(0.06, this.effectiveMusicGain() * 0.24);
+      g.gain.setValueAtTime(0.001, t0);
+      g.gain.linearRampToValueAtTime(peak, t0 + 0.35);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + 1.6);
+      src.connect(bp);
+      bp.connect(g);
+      g.connect(this.masterComp || ctx.destination);
+      src.start(t0, 0.2, 1.65);
+    }
+  }
+
+  /** Triggers delicate rain droplet micro-splashes during active rain matches. */
+  tickWeatherDrops(inRoom: boolean, paused: boolean): void {
+    if (!inRoom || paused || this.currentWeather !== 'rain' || !this.masterSound) return;
+    if (!this.crowdEnabled && !this.musicEnabled) return;
+    const nowMs = performance.now();
+    if (nowMs - this.lastDropAt < 110 + Math.random() * 140) return;
+    this.lastDropAt = nowMs;
+
+    const ctx = this.getCtx();
+    if (!ctx || !this.noiseBuffer || !this.weatherBus || ctx.state !== 'running') return;
+    const t = ctx.currentTime + 0.01;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 2800 + Math.random() * 2400;
+    bp.Q.value = 3.2;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(0.18, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.042);
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(this.weatherBus);
+    src.start(t, Math.random() * 1.4, 0.05);
+  }
+
+  /** Context-aware chant trigger (e.g. tiki-taka passes); avoids clashing with speech or other chants. */
+  tryContextualChant(kind: 'clap' | 'ole'): ChantKind | null {
+    if (!this.crowdEnabled || !this.masterSound || this.speechDucked) return null;
     const now = performance.now();
-    if (this.autoChantNextAt <= 0) {
-      this.autoChantNextAt = now + 20000 + Math.random() * 14000;
-      return null;
-    }
-    if (now >= this.autoChantNextAt) {
-      this.autoChantNextAt = now + 26000 + Math.random() * 18000;
-      const pool: ChantKind[] = ['uclu', 'ole', 'clap'];
-      const chosen = pool[Math.floor(Math.random() * pool.length)];
-      this.playChant(chosen);
-      return chosen;
-    }
-    return null;
+    if (now < this.chantBusyUntil || now - this.lastContextChantAt < 34000) return null;
+    this.lastContextChantAt = now;
+    this.playChant(kind);
+    return kind;
   }
 
-  swellCrowd(multiplier = 1.9, durationSec = 1.6): void {
+  swellCrowd(multiplier = 1.85, durationSec = 1.5): void {
     if (!this.crowdEnabled || !this.masterSound) return;
     const ctx = this.ensureGraph();
     if (!ctx || !this.crowdBus) return;
     if (!this.crowdSource) this.startCrowdLoop(ctx);
     const now = ctx.currentTime;
-    const base = this.crowdActive ? this.effectiveMusicGain() * 0.34 : 0;
-    const peak = Math.min(0.75, this.effectiveMusicGain() * 0.36 * multiplier);
+    const speechMul = this.speechDucked ? 0.55 : 1.0;
+    const base = this.crowdActive
+      ? this.effectiveMusicGain() * (0.19 + this.matchExcitement * 0.25) * speechMul
+      : 0;
+    const peak = Math.min(0.68, this.effectiveMusicGain() * 0.34 * multiplier * speechMul);
     this.crowdBus.gain.cancelScheduledValues(now);
     this.crowdBus.gain.setTargetAtTime(peak, now, 0.08);
     this.crowdBus.gain.setTargetAtTime(base, now + durationSec, 0.55);
@@ -266,6 +406,8 @@ export class StadiumSoundtrackEngine {
 
     const ctx = this.ensureGraph();
     if (!ctx) return;
+    const nowMs = performance.now();
+    this.chantBusyUntil = Math.max(this.chantBusyUntil, nowMs + 4800);
     const t0 = ctx.currentTime + 0.04;
 
     if (kind === 'entrance') {
@@ -290,31 +432,31 @@ export class StadiumSoundtrackEngine {
 
     const lowRumble = ctx.createBiquadFilter();
     lowRumble.type = 'lowpass';
-    lowRumble.frequency.value = 240;
+    lowRumble.frequency.value = 230;
 
     const midChatter = ctx.createBiquadFilter();
     midChatter.type = 'bandpass';
-    midChatter.frequency.value = 620;
+    midChatter.frequency.value = 600;
     midChatter.Q.value = 1.1;
 
     const highWash = ctx.createBiquadFilter();
     highWash.type = 'bandpass';
-    highWash.frequency.value = 1550;
+    highWash.frequency.value = 1480;
     highWash.Q.value = 0.75;
 
     const lfo = ctx.createOscillator();
     lfo.frequency.value = 0.22;
     const lfoGain = ctx.createGain();
-    lfoGain.gain.value = 140;
+    lfoGain.gain.value = 130;
     lfo.connect(lfoGain);
     lfoGain.connect(midChatter.frequency);
 
     const gLow = ctx.createGain();
-    gLow.gain.value = 0.55;
+    gLow.gain.value = 0.52;
     const gMid = ctx.createGain();
-    gMid.gain.value = 0.42;
+    gMid.gain.value = 0.4;
     const gHigh = ctx.createGain();
-    gHigh.gain.value = 0.18;
+    gHigh.gain.value = 0.16;
 
     src.connect(lowRumble);
     src.connect(midChatter);
@@ -326,13 +468,90 @@ export class StadiumSoundtrackEngine {
     gLow.connect(this.crowdBus);
     gMid.connect(this.crowdBus);
     gHigh.connect(this.crowdBus);
-    if (this.reverbSend) {
-      gMid.connect(this.reverbSend);
-    }
+    if (this.reverbSend) gMid.connect(this.reverbSend);
 
     src.start();
     lfo.start();
     this.crowdSource = src;
+  }
+
+  private startWeatherLoop(ctx: AudioContext): void {
+    if (!this.noiseBuffer || !this.weatherBus || this.weatherSource) return;
+
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    src.loop = true;
+
+    const fMain = ctx.createBiquadFilter();
+    fMain.type = 'bandpass';
+    fMain.frequency.value = 1200;
+    fMain.Q.value = 0.7;
+
+    const fAir = ctx.createBiquadFilter();
+    fAir.type = 'highpass';
+    fAir.frequency.value = 3400;
+
+    const gMain = ctx.createGain();
+    gMain.gain.value = 0.72;
+    const gAir = ctx.createGain();
+    gAir.gain.value = 0.34;
+
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = 0.16;
+    const lfoG = ctx.createGain();
+    lfoG.gain.value = 120;
+    lfo.connect(lfoG);
+    lfoG.connect(fMain.frequency);
+
+    src.connect(fMain);
+    src.connect(fAir);
+    fMain.connect(gMain);
+    fAir.connect(gAir);
+    gMain.connect(this.weatherBus);
+    gAir.connect(this.weatherBus);
+
+    src.start();
+    lfo.start();
+
+    this.weatherSource = src;
+    this.weatherFilterMain = fMain;
+    this.weatherFilterAir = fAir;
+    this.weatherLfoGain = lfoG;
+    this.tuneWeatherFilters(ctx, this.currentWeather);
+  }
+
+  private tuneWeatherFilters(ctx: AudioContext, weather: WeatherType): void {
+    if (!this.weatherFilterMain || !this.weatherFilterAir || !this.weatherLfoGain) return;
+    const now = ctx.currentTime;
+    if (weather === 'rain') {
+      this.weatherFilterMain.type = 'bandpass';
+      this.weatherFilterMain.frequency.setTargetAtTime(1450, now, 0.2);
+      this.weatherFilterMain.Q.setTargetAtTime(0.65, now, 0.2);
+      this.weatherFilterAir.type = 'highpass';
+      this.weatherFilterAir.frequency.setTargetAtTime(3600, now, 0.2);
+      this.weatherLfoGain.gain.setTargetAtTime(90, now, 0.2);
+    } else if (weather === 'snow') {
+      this.weatherFilterMain.type = 'bandpass';
+      this.weatherFilterMain.frequency.setTargetAtTime(440, now, 0.25);
+      this.weatherFilterMain.Q.setTargetAtTime(1.8, now, 0.25);
+      this.weatherFilterAir.type = 'bandpass';
+      this.weatherFilterAir.frequency.setTargetAtTime(2800, now, 0.25);
+      this.weatherLfoGain.gain.setTargetAtTime(190, now, 0.25);
+    } else if (weather === 'night') {
+      this.weatherFilterMain.type = 'lowpass';
+      this.weatherFilterMain.frequency.setTargetAtTime(260, now, 0.25);
+      this.weatherFilterMain.Q.setTargetAtTime(0.7, now, 0.25);
+      this.weatherFilterAir.type = 'bandpass';
+      this.weatherFilterAir.frequency.setTargetAtTime(2100, now, 0.25);
+      this.weatherLfoGain.gain.setTargetAtTime(45, now, 0.25);
+    } else {
+      this.weatherFilterMain.type = 'bandpass';
+      this.weatherFilterMain.frequency.setTargetAtTime(680, now, 0.25);
+      this.weatherFilterMain.Q.setTargetAtTime(0.75, now, 0.25);
+      this.weatherFilterAir.type = 'highpass';
+      this.weatherFilterAir.frequency.setTargetAtTime(4500, now, 0.25);
+      this.weatherLfoGain.gain.setTargetAtTime(60, now, 0.25);
+    }
   }
 
   // ---- Synthesis Instruments ----
@@ -419,7 +638,7 @@ export class StadiumSoundtrackEngine {
     o1.type = warm ? 'triangle' : 'sawtooth';
     o2.type = 'sawtooth';
     o1.frequency.setValueAtTime(freq, t);
-    o2.frequency.setValueAtTime(freq * 1.0045, t); // rich chorus detune
+    o2.frequency.setValueAtTime(freq * 1.0045, t);
 
     const lp = ctx.createBiquadFilter();
     lp.type = 'lowpass';
@@ -452,18 +671,17 @@ export class StadiumSoundtrackEngine {
   }
 
   private trigStadiumHorn(ctx: AudioContext, t: number, dur = 0.55): void {
-    this.trigLeadBrass(ctx, N.E4, t, dur, 0.18, false);
-    this.trigLeadBrass(ctx, N.B4, t, dur, 0.14, false);
+    this.trigLeadBrass(ctx, N.E4, t, dur, 0.16, false);
+    this.trigLeadBrass(ctx, N.B4, t, dur, 0.12, false);
   }
 
   // ---- Menu / PES Track Sequencers ----
 
   private scheduleMenuStep(ctx: AudioContext, step: number, t: number, stepSec: number): void {
-    const bar = Math.floor(step / 16); // 0..3
+    const bar = Math.floor(step / 16);
     const inBar = step % 16;
 
     if (this.menuTrack === 'pes_electro') {
-      // 128 BPM Em - C - G - D PES Turnuva Electro Beat
       const roots = [N.E2, N.C3, N.G2, N.D3];
       const pads = [
         [N.E3, N.G3, N.B3],
@@ -505,34 +723,16 @@ export class StadiumSoundtrackEngine {
       [N.G3, N.B3, N.D4]
     ];
     const leadHook: Record<number, { m: number; d: number }> = {
-      0: { m: N.E5, d: 2.5 },
-      4: { m: N.C5, d: 2 },
-      6: { m: N.D5, d: 2 },
-      8: { m: N.E5, d: 4 },
-      14: { m: N.G5, d: 2 },
-      16: { m: N.F5, d: 3 },
-      20: { m: N.E5, d: 2 },
-      22: { m: N.C5, d: 2 },
-      24: { m: N.A4, d: 5 },
-      32: { m: N.E5, d: 2.5 },
-      36: { m: N.G5, d: 2 },
-      38: { m: N.E5, d: 2 },
-      40: { m: N.D5, d: 3.5 },
-      44: { m: N.C5, d: 3 },
-      48: { m: N.D5, d: 3 },
-      52: { m: N.B4, d: 2 },
-      54: { m: N.G4, d: 2 },
-      56: { m: N.B4, d: 3 },
-      60: { m: N.E5, d: 3.5 }
+      0: { m: N.E5, d: 2.5 }, 4: { m: N.C5, d: 2 }, 6: { m: N.D5, d: 2 }, 8: { m: N.E5, d: 4 }, 14: { m: N.G5, d: 2 },
+      16: { m: N.F5, d: 3 }, 20: { m: N.E5, d: 2 }, 22: { m: N.C5, d: 2 }, 24: { m: N.A4, d: 5 },
+      32: { m: N.E5, d: 2.5 }, 36: { m: N.G5, d: 2 }, 38: { m: N.E5, d: 2 }, 40: { m: N.D5, d: 3.5 }, 44: { m: N.C5, d: 3 },
+      48: { m: N.D5, d: 3 }, 52: { m: N.B4, d: 2 }, 54: { m: N.G4, d: 2 }, 56: { m: N.B4, d: 3 }, 60: { m: N.E5, d: 3.5 }
     };
 
     if (inBar % 4 === 0) this.trigKick(ctx, t, 0.34);
     if (inBar === 4 || inBar === 12) this.trigSnareOrClap(ctx, t, true, 0.16);
     if (inBar % 4 === 2) this.trigHat(ctx, t, 0.05);
-
-    if (inBar === 0) {
-      this.trigPadChord(ctx, chords[bar], t, stepSec * 15, 0.06);
-    }
+    if (inBar === 0) this.trigPadChord(ctx, chords[bar], t, stepSec * 15, 0.06);
     if (inBar === 0 || inBar === 3 || inBar === 6 || inBar === 8 || inBar === 11 || inBar === 14) {
       const oct = inBar === 6 || inBar === 14 ? 12 : 0;
       this.trigBass(ctx, roots[bar] + oct, t, stepSec * 1.8, 0.21);
@@ -546,88 +746,84 @@ export class StadiumSoundtrackEngine {
   // ---- Ceremonial Entrance & Stadium Chants ----
 
   private scheduleEntranceAnthem(ctx: AudioContext, t0: number): void {
-    this.swellCrowd(2.0, 4.5);
-    // Majestic Champions / PES Tunnel Entrance (D Major)
-    const timpaniTimes = [0, 0.22, 0.44, 0.66, 0.85, 1.0, 1.15, 2.2, 3.4, 4.6];
+    this.swellCrowd(1.9, 4.2);
+    const timpaniTimes = [0.25, 0.47, 0.69, 0.9, 1.08, 2.15, 3.35, 4.55];
     for (const dt of timpaniTimes) {
-      this.trigKick(ctx, t0 + dt, 0.44);
+      this.trigKick(ctx, t0 + dt, 0.38);
     }
-    this.trigPadChord(ctx, [N.D3, N.Fs3, N.A3, N.D4], t0 + 0.2, 1.9, 0.085);
-    this.trigPadChord(ctx, [N.A3, N.Cs4, N.E4, N.A4], t0 + 2.1, 1.3, 0.085);
-    this.trigPadChord(ctx, [N.B3, N.D4, N.Fs4, N.B4], t0 + 3.4, 1.2, 0.085);
-    this.trigPadChord(ctx, [N.G3, N.B3, N.D4, N.G4], t0 + 4.6, 0.9, 0.09);
-    this.trigPadChord(ctx, [N.D4, N.Fs4, N.A4, N.D5], t0 + 5.4, 1.5, 0.1);
+    this.trigPadChord(ctx, [N.D3, N.Fs3, N.A3, N.D4], t0 + 0.2, 1.9, 0.078);
+    this.trigPadChord(ctx, [N.A3, N.Cs4, N.E4, N.A4], t0 + 2.1, 1.3, 0.078);
+    this.trigPadChord(ctx, [N.B3, N.D4, N.Fs4, N.B4], t0 + 3.4, 1.2, 0.078);
+    this.trigPadChord(ctx, [N.G3, N.B3, N.D4, N.G4], t0 + 4.6, 0.9, 0.082);
+    this.trigPadChord(ctx, [N.D4, N.Fs4, N.A4, N.D5], t0 + 5.4, 1.5, 0.092);
 
     const brassFanfare: Array<[number, number, number]> = [
-      [0.3, N.D4, 0.8], [1.1, N.A4, 0.9], [2.1, N.A4, 0.55], [2.65, N.G4, 0.5],
+      [0.35, N.D4, 0.8], [1.15, N.A4, 0.9], [2.1, N.A4, 0.55], [2.65, N.G4, 0.5],
       [3.2, N.Fs4, 0.9], [4.1, N.E4, 0.45], [4.55, N.G4, 0.55], [5.15, N.A4, 0.4],
       [5.55, N.D5, 1.4]
     ];
     for (const [dt, m, dur] of brassFanfare) {
-      this.trigLeadBrass(ctx, m, t0 + dt, dur, 0.19, false);
+      this.trigLeadBrass(ctx, m, t0 + dt, dur, 0.16, false);
     }
   }
 
   private scheduleUcluChant(ctx: AudioContext, t0: number): void {
-    // Iconic Turkish Stadium "3'lü Çekme": Boom.. Boom.. Clap-Clap-Clap -> OLEY!
-    this.swellCrowd(2.3, 3.8);
+    this.swellCrowd(2.1, 3.6);
     const drums = [0.0, 0.65, 1.25, 1.5, 1.75, 2.25, 2.5, 2.75, 3.15];
     for (const dt of drums) {
-      this.trigKick(ctx, t0 + dt, 0.55);
-      this.trigSnareOrClap(ctx, t0 + dt + 0.01, true, 0.32);
+      this.trigKick(ctx, t0 + dt, 0.48);
+      this.trigSnareOrClap(ctx, t0 + dt + 0.01, true, 0.28);
     }
-    // Triple clap burst
     for (const dt of [1.95, 2.08, 2.21, 2.95, 3.08, 3.21]) {
-      this.trigSnareOrClap(ctx, t0 + dt, true, 0.34);
+      this.trigSnareOrClap(ctx, t0 + dt, true, 0.3);
     }
-    this.trigStadiumHorn(ctx, t0 + 3.25, 0.9);
+    this.trigStadiumHorn(ctx, t0 + 3.25, 0.85);
   }
 
   private scheduleOleChant(ctx: AudioContext, t0: number): void {
-    this.swellCrowd(2.1, 4.2);
-    // Classic melodic "Ole Ole Ole!" stadium horn/choir hook
+    this.swellCrowd(1.9, 4.0);
     const steps: Array<[number, number, number]> = [
       [0.0, N.G4, 0.34], [0.38, N.A4, 0.34], [0.76, N.B4, 0.65],
       [1.48, N.G4, 0.34], [1.86, N.A4, 0.34], [2.24, N.B4, 0.68],
       [3.0, N.C5, 0.36], [3.38, N.B4, 0.36], [3.76, N.A4, 0.4], [4.2, N.G4, 0.85]
     ];
     for (const [dt, m, dur] of steps) {
-      this.trigLeadBrass(ctx, m, t0 + dt, dur, 0.16, false);
-      this.trigLeadBrass(ctx, m - 12, t0 + dt, dur, 0.08, true);
+      this.trigLeadBrass(ctx, m, t0 + dt, dur, 0.14, false);
+      this.trigLeadBrass(ctx, m - 12, t0 + dt, dur, 0.07, true);
     }
     for (let i = 0; i < 9; i++) {
-      this.trigKick(ctx, t0 + i * 0.52, 0.42);
-      this.trigSnareOrClap(ctx, t0 + i * 0.52 + 0.26, true, 0.24);
+      this.trigKick(ctx, t0 + i * 0.52, 0.38);
+      this.trigSnareOrClap(ctx, t0 + i * 0.52 + 0.26, true, 0.22);
     }
   }
 
   private scheduleClapChant(ctx: AudioContext, t0: number): void {
-    this.swellCrowd(2.0, 3.5);
-    // Accelerating Viking stadium thunderclap
+    this.swellCrowd(1.9, 3.4);
     const beats = [0.0, 0.72, 1.38, 1.98, 2.52, 2.98, 3.38, 3.72, 4.02];
     for (const dt of beats) {
-      this.trigKick(ctx, t0 + dt, 0.52);
-      this.trigSnareOrClap(ctx, t0 + dt + 0.015, true, 0.36);
+      this.trigKick(ctx, t0 + dt, 0.46);
+      this.trigSnareOrClap(ctx, t0 + dt + 0.015, true, 0.32);
     }
     this.trigStadiumHorn(ctx, t0 + 4.05, 0.65);
   }
 
   private scheduleGoalAnthem(ctx: AudioContext, t0: number): void {
-    this.swellCrowd(2.5, 4.0);
-    // Iconic stadium goal brass riff + double airhorn
-    this.trigStadiumHorn(ctx, t0, 0.45);
+    // Immediate crowd roar, followed 0.65s later by brass Goal Anthem so "GOOOOL!" commentary cuts cleanly
+    this.swellCrowd(2.3, 4.2);
+    const start = t0 + 0.65;
+    this.trigStadiumHorn(ctx, start, 0.42);
     const riff: Array<[number, number, number]> = [
-      [0.35, N.E4, 0.42], [0.82, N.E4, 0.22], [1.08, N.G4, 0.3],
-      [1.42, N.E4, 0.28], [1.74, N.D4, 0.28], [2.06, N.C4, 0.65], [2.75, N.B3, 0.7],
-      [3.55, N.E4, 0.42], [4.02, N.G4, 0.3], [4.36, N.B4, 0.75]
+      [0.32, N.E4, 0.42], [0.78, N.E4, 0.22], [1.04, N.G4, 0.3],
+      [1.38, N.E4, 0.28], [1.7, N.D4, 0.28], [2.02, N.C4, 0.65], [2.72, N.B3, 0.7],
+      [3.52, N.E4, 0.42], [3.98, N.G4, 0.3], [4.32, N.B4, 0.75]
     ];
     for (const [dt, m, dur] of riff) {
-      this.trigLeadBrass(ctx, m, t0 + dt, dur, 0.19, false);
-      this.trigBass(ctx, m - 12, t0 + dt, dur, 0.22);
+      this.trigLeadBrass(ctx, m, start + dt, dur, 0.17, false);
+      this.trigBass(ctx, m - 12, start + dt, dur, 0.2);
     }
     for (let i = 0; i < 8; i++) {
-      this.trigKick(ctx, t0 + 0.35 + i * 0.5, 0.46);
-      if (i % 2 === 1) this.trigSnareOrClap(ctx, t0 + 0.35 + i * 0.5, true, 0.28);
+      this.trigKick(ctx, start + 0.32 + i * 0.5, 0.42);
+      if (i % 2 === 1) this.trigSnareOrClap(ctx, start + 0.32 + i * 0.5, true, 0.25);
     }
   }
 }

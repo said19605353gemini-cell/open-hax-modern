@@ -226,6 +226,7 @@ export interface MatchSnapshot {
   of?: boolean; // offside rule enabled
   ofv?: OffsideVisual | null;
   cm?: CommentaryPacket | null;
+  wt?: WeatherType;
   gt: Team | null;
   pu?: FieldPowerup | null;
   bf?: PowerupType | null;

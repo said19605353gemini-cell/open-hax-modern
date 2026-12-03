@@ -220,9 +220,15 @@ export class TurkishCommentator {
   private lastVariantMap = new Map<string, number>();
   private currentPriority: Priority = 1;
   private onCaption: (text: string, kind: CommentaryPacket['k']) => void;
+  private onSpeaking?: (speaking: boolean) => void;
+  private speakSafetyTimer: number | null = null;
 
-  constructor(onCaption: (text: string, kind: CommentaryPacket['k']) => void) {
+  constructor(
+    onCaption: (text: string, kind: CommentaryPacket['k']) => void,
+    onSpeaking?: (speaking: boolean) => void
+  ) {
     this.onCaption = onCaption;
+    this.onSpeaking = onSpeaking;
     this.bindVoices();
   }
 
@@ -259,6 +265,11 @@ export class TurkishCommentator {
   }
 
   stopSpeech(): void {
+    if (this.speakSafetyTimer !== null) {
+      clearTimeout(this.speakSafetyTimer);
+      this.speakSafetyTimer = null;
+    }
+    this.onSpeaking?.(false);
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       try {
         window.speechSynthesis.cancel();
@@ -307,12 +318,24 @@ export class TurkishCommentator {
       utter.rate = rate;
       utter.pitch = pitch;
       utter.volume = Math.max(0.15, Math.min(1, this.volume));
-      utter.onend = () => {
+      const finishSpeak = () => {
+        if (this.speakSafetyTimer !== null) {
+          clearTimeout(this.speakSafetyTimer);
+          this.speakSafetyTimer = null;
+        }
         this.currentPriority = 1;
+        this.onSpeaking?.(false);
       };
-      utter.onerror = () => {
-        this.currentPriority = 1;
+      utter.onstart = () => {
+        this.onSpeaking?.(true);
+        if (this.speakSafetyTimer !== null) clearTimeout(this.speakSafetyTimer);
+        this.speakSafetyTimer = window.setTimeout(finishSpeak, 4800);
       };
+      utter.onend = finishSpeak;
+      utter.onerror = finishSpeak;
+      this.onSpeaking?.(true);
+      if (this.speakSafetyTimer !== null) clearTimeout(this.speakSafetyTimer);
+      this.speakSafetyTimer = window.setTimeout(finishSpeak, 4800);
       synth.speak(utter);
     } catch {
       // Ignore Web Speech API restrictions prior to gesture
