@@ -56,6 +56,7 @@ export interface GameSettings {
   goalNetStyle?: GoalNetStyle;
   goalPostStyle?: GoalPostStyle;
   crowdEnabled?: boolean;
+  goalChoreography?: boolean;
   stadium: StadiumId;
   physicsProfile: PhysicsProfile;
   physicsFeel?: PhysicsFeelMode;

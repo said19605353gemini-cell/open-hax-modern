@@ -2068,6 +2068,7 @@ class OpenHaxApp {
     bindCheck('set-aa', (v) => this.updateSettings({ antialias: v }));
     bindCheck('set-shadows', (v) => this.updateSettings({ shadows: v }));
     bindCheck('set-particles', (v) => this.updateSettings({ particles: v }));
+    bindCheck('set-choreography', (v) => this.updateSettings({ goalChoreography: v }));
     bindCheck('set-kickflash', (v) => this.updateSettings({ kickFlash: v }));
     bindCheck('set-hud', (v) => this.updateSettings({ showHud: v }));
     bindCheck('set-blurpause', (v) => this.updateSettings({ pauseOnBlur: v }));
@@ -2983,6 +2984,7 @@ class OpenHaxApp {
     this.offsidePending = false;
     this.offsideVisual = null;
     this.commentator.stopSpeech();
+    this.renderer.clearChoreography();
     if (this.spikerHideTimer !== null) {
       clearTimeout(this.spikerHideTimer);
       this.spikerHideTimer = null;
@@ -3457,6 +3459,7 @@ class OpenHaxApp {
     el<HTMLInputElement>('set-goalnets').checked = s.showGoalNets !== false;
     el<HTMLInputElement>('set-shadows').checked = s.shadows;
     el<HTMLInputElement>('set-particles').checked = s.particles;
+    el<HTMLInputElement>('set-choreography').checked = s.goalChoreography !== false;
     el<HTMLInputElement>('set-kickflash').checked = s.kickFlash;
     el<HTMLInputElement>('set-hud').checked = s.showHud;
     el<HTMLInputElement>('set-blurpause').checked = s.pauseOnBlur;
@@ -3916,6 +3919,7 @@ class OpenHaxApp {
       ['#set-aa', 'antialias'],
       ['#set-shadows', 'shadows'],
       ['#set-particles', 'particles'],
+      ['#set-choreography', 'goalChoreographyLabel'],
       ['#set-kickflash', 'kickFlash'],
       ['#set-hud', 'hudLabel'],
       ['#set-blurpause', 'blurPause'],
@@ -4551,6 +4555,7 @@ class OpenHaxApp {
       }
       this.soundtrack.playChant('goal_anthem');
       this.spawnGoalParticles(res.goalTeam);
+      this.renderer.triggerChoreography(res.goalTeam, this.stadium, true);
       this.pendingNetEvents |= 2;
       this.syncScoreboardUI();
     }
@@ -4745,7 +4750,10 @@ class OpenHaxApp {
     if (snap.ev & 2) {
       this.audio.playGoal();
       this.soundtrack.playChant('goal_anthem');
-      if (snap.gt) this.spawnGoalParticles(snap.gt);
+      if (snap.gt) {
+        this.spawnGoalParticles(snap.gt);
+        this.renderer.triggerChoreography(snap.gt, this.stadium, true);
+      }
     }
     if (snap.ev & 4) {
       this.audio.playStart();
@@ -4776,6 +4784,11 @@ class OpenHaxApp {
 
   private handleIncomingChant(kind: ChantKind, author?: string): void {
     this.soundtrack.playChant(kind);
+    const sender = author ? this.players.find((p) => p.name === author) : undefined;
+    const team: Team | 'both' = sender && (sender.team === 'red' || sender.team === 'blue') ? sender.team : 'both';
+    if (kind === 'goal_anthem' || kind === 'uclu' || kind === 'ole' || kind === 'entrance') {
+      this.renderer.triggerChoreography(team, this.stadium, kind === 'goal_anthem');
+    }
     const labels: Record<ChantKind, string> = {
       entrance: '🎺 Şampiyonlar & Maç Giriş Marşı çalıyor!',
       uclu: '🥁 Tribünler 3\'lü çekiyor! GÜM GÜM GÜM OLEY!',

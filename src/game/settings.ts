@@ -144,6 +144,7 @@ export const DEFAULT_SETTINGS: GameSettings = Object.freeze({
   goalNetStyle: 'classic',
   goalPostStyle: 'classic',
   crowdEnabled: true,
+  goalChoreography: true,
   stadium: 'classic',
   physicsProfile: 'classic_hax',
   physicsFeel: 'standard',
@@ -205,6 +206,7 @@ export const PERFORMANCE_PRESETS: Record<string, Partial<GameSettings>> = {
     perfBoost: true,
     showGoalNets: true,
     crowdEnabled: false,
+    goalChoreography: false,
     lowLatencyCanvas: true,
     pauseOnBlur: false
   },
@@ -237,6 +239,7 @@ export const PERFORMANCE_PRESETS: Record<string, Partial<GameSettings>> = {
     perfBoost: true,
     showGoalNets: false,
     crowdEnabled: false,
+    goalChoreography: false,
     lowLatencyCanvas: true,
     pauseOnBlur: true
   },

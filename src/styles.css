@@ -611,6 +611,13 @@ body {
   font-weight: 800;
   border: 2px solid rgba(255, 255, 255, 0.8);
   text-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+  animation: goalBannerPop 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes goalBannerPop {
+  0% { transform: scale(0.76); opacity: 0; }
+  70% { transform: scale(1.06); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
 }
 
 .overlay-banner.red span {

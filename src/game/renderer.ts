@@ -7,6 +7,7 @@ import {
   PlayerEntity,
   PowerupType,
   StadiumConfig,
+  Team,
   WeatherType
 } from '../types';
 
@@ -28,6 +29,46 @@ const POWERUP_AURA_COLORS: Record<PowerupType, string> = {
 
 const BEACH_COLORS = ['#ef4444', '#facc15', '#3b82f6', '#ffffff', '#22c55e', '#f97316'];
 
+interface ChoreoConfetti {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  w: number;
+  h: number;
+  color: string;
+  phase: number;
+  spin: number;
+}
+
+interface ChoreoFlare {
+  x: number;
+  y: number;
+  color: string;
+  smokeDirY: number;
+}
+
+interface ChoreoSpark {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  maxLife: number;
+  color: string;
+  isSmoke: boolean;
+}
+
+interface ChoreoState {
+  team: Team | 'both';
+  fullGoal: boolean;
+  startedAt: number;
+  until: number;
+  confetti: ChoreoConfetti[];
+  flares: ChoreoFlare[];
+  sparks: ChoreoSpark[];
+}
+
 export class CanvasRenderer {
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
@@ -40,6 +81,7 @@ export class CanvasRenderer {
   private trailPoints: Array<{ x: number; y: number }> = [];
   private weatherParticles: Array<{ x: number; y: number; vx: number; vy: number; size: number }> = [];
   private weatherTracks: Array<{ x: number; y: number; r: number; alpha: number; kind: 'rain' | 'snow' }> = [];
+  private choreo: ChoreoState | null = null;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -837,5 +879,244 @@ export class CanvasRenderer {
     ctx.lineWidth = 2;
     ctx.strokeStyle = '#111111';
     ctx.stroke();
+
+    if (this.choreo) {
+      this.renderChoreography(ctx, stadium, settings, performance.now());
+    }
+  }
+
+  clearChoreography(): void {
+    this.choreo = null;
+  }
+
+  /**
+   * Starts a multi-layered stadium choreography (tifo karton wave, pyrotechnic flares,
+   * floodlight beams, and confetti shower) on goals or stadium chants.
+   */
+  triggerChoreography(team: Team | 'both', stadium: StadiumConfig, fullGoal = true): void {
+    const palette =
+      team === 'red'
+        ? ['#ef4444', '#ffffff', '#facc15', '#f97316']
+        : team === 'blue'
+          ? ['#3b82f6', '#ffffff', '#22d3ee', '#facc15']
+          : ['#ef4444', '#3b82f6', '#ffffff', '#facc15'];
+
+    const topY = Math.max(10, stadium.pitchY - 14);
+    const botY = Math.min(stadium.canvasHeight - 10, stadium.pitchY + stadium.pitchHeight + 14);
+    const cy = stadium.pitchY + stadium.pitchHeight / 2;
+    const leftX = Math.max(12, stadium.pitchX - 10);
+    const rightX = Math.min(stadium.canvasWidth - 12, stadium.pitchX + stadium.pitchWidth + 10);
+
+    const flares: ChoreoFlare[] = [
+      { x: stadium.pitchX + stadium.pitchWidth * 0.22, y: topY, color: palette[0], smokeDirY: 1 },
+      { x: stadium.pitchX + stadium.pitchWidth * 0.5, y: topY, color: palette[2], smokeDirY: 1 },
+      { x: stadium.pitchX + stadium.pitchWidth * 0.78, y: topY, color: palette[3], smokeDirY: 1 },
+      { x: stadium.pitchX + stadium.pitchWidth * 0.22, y: botY, color: palette[3], smokeDirY: -1 },
+      { x: stadium.pitchX + stadium.pitchWidth * 0.5, y: botY, color: palette[2], smokeDirY: -1 },
+      { x: stadium.pitchX + stadium.pitchWidth * 0.78, y: botY, color: palette[0], smokeDirY: -1 }
+    ];
+
+    if (fullGoal) {
+      const goalSideX = team === 'red' ? leftX : team === 'blue' ? rightX : leftX;
+      flares.push(
+        { x: goalSideX, y: Math.max(topY + 18, cy - stadium.goalHalfHeight - 28), color: palette[0], smokeDirY: 0 },
+        { x: goalSideX, y: Math.min(botY - 18, cy + stadium.goalHalfHeight + 28), color: palette[2], smokeDirY: 0 }
+      );
+    }
+
+    const confetti: ChoreoConfetti[] = [];
+    if (fullGoal) {
+      const count = 88;
+      for (let i = 0; i < count; i++) {
+        const fromSide = i % 3 === 0;
+        const x = fromSide
+          ? (Math.random() < 0.5 ? stadium.pitchX + Math.random() * 40 : stadium.pitchX + stadium.pitchWidth - Math.random() * 40)
+          : stadium.pitchX + Math.random() * stadium.pitchWidth;
+        const y = fromSide ? Math.random() * stadium.canvasHeight * 0.75 : -Math.random() * 45;
+        confetti.push({
+          x,
+          y,
+          vx: (Math.random() - 0.5) * 2.2,
+          vy: 1.4 + Math.random() * 2.4,
+          w: 5 + Math.random() * 4,
+          h: 3 + Math.random() * 3,
+          color: palette[i % palette.length],
+          phase: Math.random() * Math.PI * 2,
+          spin: 0.1 + Math.random() * 0.14
+        });
+      }
+    }
+
+    const now = performance.now();
+    this.choreo = {
+      team,
+      fullGoal,
+      startedAt: now,
+      until: now + (fullGoal ? 3600 : 2800),
+      confetti,
+      flares,
+      sparks: []
+    };
+  }
+
+  private renderChoreography(
+    ctx: CanvasRenderingContext2D,
+    stadium: StadiumConfig,
+    settings: GameSettings,
+    now: number
+  ): void {
+    const ch = this.choreo;
+    if (!ch || settings.goalChoreography === false) {
+      this.choreo = null;
+      return;
+    }
+    if (now >= ch.until) {
+      this.choreo = null;
+      return;
+    }
+
+    const elapsed = now - ch.startedAt;
+    const remain = ch.until - now;
+    const fade = Math.max(0, Math.min(1, remain / 650));
+    const lowEnd = Boolean(settings.perfBoost || settings.resolution < 1);
+    const tSec = elapsed * 0.001;
+
+    const primaryColor =
+      ch.team === 'red' ? '#ef4444' : ch.team === 'blue' ? '#3b82f6' : '#facc15';
+    const accentColor = ch.team === 'blue' ? '#22d3ee' : '#facc15';
+    const beamRgb =
+      ch.team === 'red' ? '239, 68, 68' : ch.team === 'blue' ? '59, 130, 246' : '250, 204, 21';
+
+    ctx.save();
+
+    // 1. Initial goal stadium flash
+    if (ch.fullGoal && elapsed < 260) {
+      ctx.fillStyle = `rgba(255, 255, 255, ${(0.2 * (1 - elapsed / 260)).toFixed(3)})`;
+      ctx.fillRect(0, 0, stadium.canvasWidth, stadium.canvasHeight);
+    }
+
+    // 2. Sweeping corner spotlight beams
+    const W = stadium.canvasWidth;
+    const H = stadium.canvasHeight;
+    const corners: Array<[number, number, number]> = lowEnd
+      ? [[0, 0, 0.55], [W, H, Math.PI + 0.55]]
+      : [[0, 0, 0.55], [W, 0, Math.PI - 0.55], [0, H, -0.55], [W, H, Math.PI + 0.55]];
+    const beamLen = Math.hypot(W, H) * 0.72;
+    for (let i = 0; i < corners.length; i++) {
+      const [cx0, cy0, baseAng] = corners[i];
+      const ang = baseAng + Math.sin(tSec * 3.1 + i * 1.4) * 0.36;
+      const spread = 0.14;
+      ctx.fillStyle = `rgba(${i % 2 === 0 ? beamRgb : '250, 204, 21'}, ${(0.11 * fade).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.moveTo(cx0, cy0);
+      ctx.lineTo(cx0 + Math.cos(ang - spread) * beamLen, cy0 + Math.sin(ang - spread) * beamLen);
+      ctx.lineTo(cx0 + Math.cos(ang + spread) * beamLen, cy0 + Math.sin(ang + spread) * beamLen);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // 3. Synchronized tribune tifo card wave & waving supporter flags
+    const topY = Math.max(10, stadium.pitchY - 19);
+    const botY = Math.min(H - 10, stadium.pitchY + stadium.pitchHeight + 19);
+    const waveStep = lowEnd ? 26 : 18;
+    const cardColors = [primaryColor, '#ffffff', accentColor];
+    for (let x = stadium.pitchX + 18, idx = 0; x <= stadium.pitchX + stadium.pitchWidth - 18; x += waveStep, idx++) {
+      const wave = Math.sin(tSec * 9 - idx * 0.45);
+      const col = cardColors[idx % cardColors.length];
+      ctx.globalAlpha = 0.88 * fade;
+      ctx.fillStyle = col;
+
+      // Top & bottom stadium karton cards / jumping tifo wave
+      const yT = topY - Math.max(0, wave) * 5;
+      const yB = botY + Math.max(0, -wave) * 5;
+      ctx.fillRect(x - 5, yT - 3, 10, 6);
+      ctx.fillRect(x - 5, yB - 3, 10, 6);
+
+      // Waving triangular stadium flags every 3rd supporter
+      if (idx % 3 === 0) {
+        const flagWag = Math.sin(tSec * 14 + idx) * 4;
+        ctx.fillStyle = accentColor;
+        ctx.beginPath();
+        ctx.moveTo(x, yT - 2);
+        ctx.lineTo(x + 9 + flagWag, yT - 8);
+        ctx.lineTo(x, yT - 12);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(x, yB + 2);
+        ctx.lineTo(x + 9 - flagWag, yB + 8);
+        ctx.lineTo(x, yB + 12);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+
+    // 4. Pyrotechnic stadium flares (glow halo + sparks + light smoke)
+    for (let i = 0; i < ch.flares.length; i++) {
+      const fl = ch.flares[i];
+      const flicker = 0.85 + Math.sin(tSec * 28 + i * 2.1) * 0.15;
+      const glowR = (lowEnd ? 18 : 26) * flicker;
+      const rg = ctx.createRadialGradient(fl.x, fl.y, 1, fl.x, fl.y, glowR);
+      rg.addColorStop(0, '#ffffff');
+      rg.addColorStop(0.28, fl.color);
+      rg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.globalAlpha = 0.9 * fade;
+      ctx.fillStyle = rg;
+      ctx.beginPath();
+      ctx.arc(fl.x, fl.y, glowR, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (ch.sparks.length < (lowEnd ? 40 : 120) && Math.random() < (lowEnd ? 0.28 : 0.65)) {
+        const isSmoke = !lowEnd && Math.random() < 0.3;
+        ch.sparks.push({
+          x: fl.x + (Math.random() - 0.5) * 4,
+          y: fl.y + (Math.random() - 0.5) * 4,
+          vx: (Math.random() - 0.5) * 1.4,
+          vy: (fl.smokeDirY !== 0 ? fl.smokeDirY : (Math.random() - 0.5)) * (isSmoke ? 0.65 : 1.5) - Math.random() * 0.7,
+          life: isSmoke ? 34 : 20,
+          maxLife: isSmoke ? 34 : 20,
+          color: isSmoke ? '#e2e8f0' : (Math.random() < 0.5 ? '#fde047' : fl.color),
+          isSmoke
+        });
+      }
+    }
+
+    for (let i = ch.sparks.length - 1; i >= 0; i--) {
+      const sp = ch.sparks[i];
+      sp.x += sp.vx;
+      sp.y += sp.vy;
+      sp.life--;
+      if (sp.life <= 0) {
+        ch.sparks.splice(i, 1);
+        continue;
+      }
+      const lr = sp.life / sp.maxLife;
+      ctx.globalAlpha = (sp.isSmoke ? 0.22 : 0.85) * lr * fade;
+      ctx.fillStyle = sp.color;
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, sp.isSmoke ? 5.5 + (1 - lr) * 5 : 2.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 5. Tumbling goal confetti ribbons
+    const maxConf = Math.min(ch.confetti.length, lowEnd ? 36 : ch.confetti.length);
+    for (let i = 0; i < maxConf; i++) {
+      const cf = ch.confetti[i];
+      cf.x += cf.vx + Math.sin(cf.phase) * 0.75;
+      cf.y += cf.vy;
+      cf.phase += cf.spin;
+      if (cf.y > H + 10) cf.y = -8;
+      if (cf.x < 0) cf.x += W;
+      else if (cf.x > W) cf.x -= W;
+
+      ctx.globalAlpha = 0.9 * fade;
+      ctx.fillStyle = cf.color;
+      const rw = Math.max(1.5, Math.abs(Math.cos(cf.phase)) * cf.w);
+      ctx.fillRect(cf.x - rw / 2, cf.y - cf.h / 2, rw, cf.h);
+    }
+
+    ctx.restore();
   }
 }

@@ -121,7 +121,8 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     musicEnableLabel: '🎵 PES Tarzı Giriş & Lobi Müzikleri',
     crowdAudioLabel: '🏟️ Canlı Tribün Uğultusu & Marşlar',
     menuTrackLabel: 'Giriş / Lobi Müziği:',
-    musicVolLabel: 'Müzik & Tribün Ses Seviyesi:'
+    musicVolLabel: 'Müzik & Tribün Ses Seviyesi:',
+    goalChoreographyLabel: '🎆 Gol Koreografisi (Meşale, Konfeti & Işık)'
   },
   en: {
     navNews: 'News',
@@ -190,7 +191,8 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     musicEnableLabel: '🎵 PES-Style Menu & Entrance Music',
     crowdAudioLabel: '🏟️ Live Stadium Crowd & Chants',
     menuTrackLabel: 'Menu / Intro Track:',
-    musicVolLabel: 'Music & Crowd Volume:'
+    musicVolLabel: 'Music & Crowd Volume:',
+    goalChoreographyLabel: '🎆 Goal Choreography (Flares, Confetti & Lights)'
   },
   fr: {
     navNews: 'Actualités',
