@@ -618,11 +618,11 @@ class OpenHaxApp {
       this.log('ERROR', 'Promise', msg, reason?.stack);
     });
     window.addEventListener('beforeunload', () => {
-      const code = this.peerMgr.getRoomCode();
-      if (this.peerMgr.getRole() === 'host' && code) {
-        void this.directory.removeRoom(code);
+      const code = this.peerMgr?.getRoomCode?.();
+      if (this.peerMgr?.getRole?.() === 'host' && code) {
+        void this.directory?.removeRoom?.(code);
       }
-      this.peerMgr.disconnect();
+      this.peerMgr?.disconnect?.();
     });
   }
 
