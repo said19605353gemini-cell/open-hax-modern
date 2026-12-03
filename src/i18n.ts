@@ -115,7 +115,13 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     commentatorEnable: '🎙️ Türkçe Spiker Sistemi (Canlı Anlatım)',
     commentatorVoice: '🔊 Spiker Sesli Okuma (Türkçe Ses)',
     stageCommentatorOn: '🎙️ Spiker: Açık',
-    stageCommentatorOff: '🎙️ Spiker: Kapalı'
+    stageCommentatorOff: '🎙️ Spiker: Kapalı',
+    musicOn: '🎵 Müzik: Açık',
+    musicOff: '🎵 Müzik: Kapalı',
+    musicEnableLabel: '🎵 PES Tarzı Giriş & Lobi Müzikleri',
+    crowdAudioLabel: '🏟️ Canlı Tribün Uğultusu & Marşlar',
+    menuTrackLabel: 'Giriş / Lobi Müziği:',
+    musicVolLabel: 'Müzik & Tribün Ses Seviyesi:'
   },
   en: {
     navNews: 'News',
@@ -178,7 +184,13 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     commentatorEnable: '🎙️ Turkish Commentator (Live Ticker)',
     commentatorVoice: '🔊 Commentator Speech Audio',
     stageCommentatorOn: '🎙️ Spiker: On',
-    stageCommentatorOff: '🎙️ Spiker: Off'
+    stageCommentatorOff: '🎙️ Spiker: Off',
+    musicOn: '🎵 Music: On',
+    musicOff: '🎵 Music: Off',
+    musicEnableLabel: '🎵 PES-Style Menu & Entrance Music',
+    crowdAudioLabel: '🏟️ Live Stadium Crowd & Chants',
+    menuTrackLabel: 'Menu / Intro Track:',
+    musicVolLabel: 'Music & Crowd Volume:'
   },
   fr: {
     navNews: 'Actualités',

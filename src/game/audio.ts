@@ -17,6 +17,14 @@ export class AudioEngine {
   private volume = 0.6;
   private lastKickMs = 0;
 
+  getContext(): AudioContext | null {
+    return this.ctx;
+  }
+
+  getEnabled(): boolean {
+    return this.enabled && this.volume > 0;
+  }
+
   setConfig(enabled: boolean, volume: number): void {
     this.enabled = enabled;
     this.volume = Math.max(0, Math.min(1, volume));

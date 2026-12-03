@@ -3,11 +3,13 @@ import './styles.css';
 import {
   BallEntity,
   BotDifficulty,
+  ChantKind,
   CommentaryPacket,
   FieldPowerup,
   GameSettings,
   GoalParticle,
   MatchSnapshot,
+  MenuMusicTrack,
   OffsideVisual,
   PerfTelemetry,
   PhysicsFeelMode,
@@ -40,6 +42,7 @@ import { InputController } from './game/input';
 import { CanvasRenderer } from './game/renderer';
 import { GameLoop } from './game/loop';
 import { AudioEngine } from './game/audio';
+import { StadiumSoundtrackEngine } from './game/soundtrack';
 import { ensureUiTranslations, Lang, t } from './i18n';
 import { extractRoomCode, PeerManager, PeerRole } from './net/PeerManager';
 import { PublicRoomInfo, RoomDirectory } from './net/RoomDirectory';
@@ -80,6 +83,7 @@ class OpenHaxApp {
   private renderer = new CanvasRenderer(this.canvas);
   private input = new InputController();
   private audio = new AudioEngine();
+  private soundtrack = new StadiumSoundtrackEngine(() => this.audio.getContext());
   private commentator: TurkishCommentator;
   private directory: RoomDirectory;
   private peerMgr: PeerManager;
@@ -301,7 +305,8 @@ class OpenHaxApp {
       onMigrateHost: (newHostId, roomCode, roomName, password) =>
         this.handleMigrateHost(newHostId, roomCode, roomName, password),
       onHostLost: (roomCode) => this.handleHostLost(roomCode),
-      onStatEvent: (event, mode, stadium) => this.applyLocalStatEvent(event, mode, stadium)
+      onStatEvent: (event, mode, stadium) => this.applyLocalStatEvent(event, mode, stadium),
+      onChant: (chant, author) => this.handleIncomingChant(chant, author)
     });
 
     this.loop = new GameLoop(
@@ -677,6 +682,11 @@ class OpenHaxApp {
     el<HTMLSelectElement>('room-yt-privacy').classList.toggle('hidden', !inRoom);
     if (!inRoom) {
       el<HTMLButtonElement>('btn-record-pause').classList.add('hidden');
+      this.soundtrack.setCrowdActive(false);
+      this.soundtrack.startMenuMusic();
+    } else {
+      this.soundtrack.stopMenuMusic();
+      this.soundtrack.setCrowdActive(!this.paused);
     }
 
     const hasNick = Boolean(this.settings.nickname.trim());
@@ -922,6 +932,19 @@ class OpenHaxApp {
         if (commCb) commCb.checked = next;
       });
     }
+    document.getElementById('btn-stage-music')?.addEventListener('click', () => {
+      this.audio.unlockAndPreload();
+      const next = !(this.settings.musicEnabled !== false);
+      this.updateSettings({ musicEnabled: next });
+      const cb = document.getElementById('set-music') as HTMLInputElement | null;
+      if (cb) cb.checked = next;
+    });
+    document.querySelectorAll<HTMLButtonElement>('.btn-tribune[data-chant]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const kind = (btn.dataset.chant || 'uclu') as ChantKind;
+        this.triggerRoomChant(kind);
+      });
+    });
     if (toggleFsBtn) {
       const syncFsBtn = () => {
         const fsEl = document.fullscreenElement || (document as unknown as { webkitFullscreenElement?: Element }).webkitFullscreenElement;
@@ -1049,7 +1072,10 @@ class OpenHaxApp {
   }
 
   private bindUI(): void {
-    const unlockAudio = () => this.audio.unlockAndPreload();
+    const unlockAudio = () => {
+      this.audio.unlockAndPreload();
+      this.soundtrack.ensureUnlocked(this.activeScreen === 'room', this.paused);
+    };
     window.addEventListener('pointerdown', unlockAudio, { once: true });
     window.addEventListener('keydown', unlockAudio, { once: true });
     this.bindMobileControls();
@@ -1301,6 +1327,16 @@ class OpenHaxApp {
     this.btnMute.addEventListener('click', () => {
       this.updateSettings({ masterSound: !this.settings.masterSound });
       el<HTMLInputElement>('set-sound').checked = this.settings.masterSound;
+    });
+    document.getElementById('btn-music-toggle')?.addEventListener('click', () => {
+      this.audio.unlockAndPreload();
+      const next = !(this.settings.musicEnabled !== false);
+      this.updateSettings({ musicEnabled: next });
+      const cb = document.getElementById('set-music') as HTMLInputElement | null;
+      if (cb) cb.checked = next;
+      if (next && this.activeScreen !== 'room') {
+        this.soundtrack.startMenuMusic();
+      }
     });
     el<HTMLSelectElement>('select-lang').addEventListener('change', (e) => {
       this.updateSettings({ lang: (e.target as HTMLSelectElement).value as Lang });
@@ -2112,6 +2148,21 @@ class OpenHaxApp {
       void this.connectYouTube();
     });
     bindCheck('set-sound', (v) => this.updateSettings({ masterSound: v }));
+    bindCheck('set-music', (v) => {
+      this.updateSettings({ musicEnabled: v });
+      if (v && this.activeScreen !== 'room') this.soundtrack.startMenuMusic();
+    });
+    bindCheck('set-crowd-audio', (v) => this.updateSettings({ crowdAudioEnabled: v }));
+    el<HTMLSelectElement>('set-menu-track').addEventListener('change', (e) => {
+      const tr = (e.target as HTMLSelectElement).value as MenuMusicTrack;
+      this.updateSettings({ menuTrack: tr });
+      if (tr !== 'off' && this.activeScreen !== 'room') this.soundtrack.startMenuMusic();
+    });
+    el<HTMLInputElement>('set-music-vol').addEventListener('input', (e) => {
+      const vol = Number((e.target as HTMLInputElement).value);
+      el<HTMLSpanElement>('music-vol-label').textContent = Math.round(vol * 100) + '%';
+      this.updateSettings({ musicVolume: vol });
+    });
     bindCheck('set-commentator', (v) => this.updateSettings({ commentatorEnabled: v }));
     bindCheck('set-commentator-voice', (v) => this.updateSettings({ commentatorVoice: v }));
     el<HTMLInputElement>('set-volume').addEventListener('input', (e) => {
@@ -3308,12 +3359,33 @@ class OpenHaxApp {
 
   private applySettingsEffects(): void {
     this.audio.setConfig(this.settings.masterSound, this.settings.soundVolume);
+    const musicOn = this.settings.musicEnabled !== false;
+    const crowdAudioOn = this.settings.crowdAudioEnabled !== false;
+    const musicVol = this.settings.musicVolume ?? 0.45;
+    const menuTrack = this.settings.menuTrack || 'pes_anthem';
+    this.soundtrack.setConfig({
+      masterSound: this.settings.masterSound,
+      musicEnabled: musicOn,
+      crowdEnabled: crowdAudioOn,
+      musicVolume: musicVol,
+      menuTrack
+    });
     const commOn = this.settings.commentatorEnabled !== false;
     const commVoice = (this.settings.commentatorVoice !== false) && this.settings.masterSound && this.settings.soundVolume > 0;
     this.commentator.setConfig(commOn, commVoice, this.settings.soundVolume);
     const l = this.settings.lang || 'tr';
     this.btnMute.textContent = this.settings.masterSound ? t(l, 'soundOn') : t(l, 'soundOff');
     this.btnMute.classList.toggle('danger', !this.settings.masterSound);
+    const musicBtn = document.getElementById('btn-music-toggle');
+    if (musicBtn) {
+      musicBtn.textContent = t(l, musicOn && menuTrack !== 'off' ? 'musicOn' : 'musicOff');
+      musicBtn.classList.toggle('danger', !musicOn || menuTrack === 'off');
+    }
+    const stageMusicBtn = document.getElementById('btn-stage-music');
+    if (stageMusicBtn) {
+      stageMusicBtn.textContent = t(l, musicOn ? 'musicOn' : 'musicOff');
+      stageMusicBtn.classList.toggle('off', !musicOn);
+    }
     const commBtn = document.getElementById('btn-toggle-commentator');
     if (commBtn) {
       commBtn.textContent = t(l, commOn ? 'stageCommentatorOn' : 'stageCommentatorOff');
@@ -3396,6 +3468,12 @@ class OpenHaxApp {
     el<HTMLInputElement>('room-fps-custom').value = String(s.roomMaxFps || 0);
     el<HTMLSelectElement>('set-botdiff').value = s.botDifficulty;
     el<HTMLInputElement>('set-sound').checked = s.masterSound;
+    el<HTMLInputElement>('set-music').checked = s.musicEnabled !== false;
+    el<HTMLInputElement>('set-crowd-audio').checked = s.crowdAudioEnabled !== false;
+    el<HTMLSelectElement>('set-menu-track').value = s.menuTrack || 'pes_anthem';
+    const mVol = s.musicVolume ?? 0.45;
+    el<HTMLInputElement>('set-music-vol').value = String(mVol);
+    el<HTMLSpanElement>('music-vol-label').textContent = Math.round(mVol * 100) + '%';
     el<HTMLInputElement>('set-commentator').checked = s.commentatorEnabled !== false;
     el<HTMLInputElement>('set-commentator-voice').checked = s.commentatorVoice !== false;
     el<HTMLInputElement>('set-volume').value = String(s.soundVolume);
@@ -3808,6 +3886,10 @@ class OpenHaxApp {
     // Settings tabs fields
     const settingsFields: Array<[string, string]> = [
       ['#set-sound', 'soundEffects'],
+      ['#set-music', 'musicEnableLabel'],
+      ['#set-crowd-audio', 'crowdAudioLabel'],
+      ['#set-menu-track', 'menuTrackLabel'],
+      ['#set-music-vol', 'musicVolLabel'],
       ['#set-commentator', 'commentatorEnable'],
       ['#set-commentator-voice', 'commentatorVoice'],
       ['#set-volume', 'soundVolume'],
@@ -4081,6 +4163,7 @@ class OpenHaxApp {
   private togglePause(): void {
     if (this.peerMgr.getRole() === 'guest') return;
     this.paused = !this.paused;
+    this.soundtrack.setCrowdActive(this.activeScreen === 'room' && !this.paused);
     this.syncScoreboardUI();
   }
 
@@ -4111,6 +4194,9 @@ class OpenHaxApp {
     resetPositionsForKickoff(this.players, this.ball, this.stadium);
     this.pendingNetEvents |= 4;
     this.audio.playStart();
+    this.soundtrack.stopMenuMusic();
+    this.soundtrack.setCrowdActive(true);
+    this.soundtrack.playChant('entrance');
     this.emitCommentary({ k: 'start' });
     this.syncScoreboardUI();
   }
@@ -4189,6 +4275,10 @@ class OpenHaxApp {
 
     this.tick++;
     this.updateParticles();
+    const autoChant = this.soundtrack.tickAmbientTribune(true, this.paused || this.goalPending);
+    if (autoChant && role === 'host') {
+      this.peerMgr.sendChant(autoChant, 'Tribün');
+    }
 
     if (this.roomKind === 'local2p') {
       if (this.players[0]) this.players[0].inputBits = this.input.getLocalP1WasdBits();
@@ -4318,6 +4408,7 @@ class OpenHaxApp {
 
     if (res.hitPost && !this.goalPending && !offsideCall) {
       this.audio.playCrowdOh();
+      this.soundtrack.swellCrowd(2.0, 1.5);
       this.emitCommentary({ k: 'near_miss' });
     }
 
@@ -4326,6 +4417,7 @@ class OpenHaxApp {
       const saver = this.players.find((p) => p.id === res.savedById);
       if (saver) {
         this.audio.playCrowdOh();
+        this.soundtrack.swellCrowd(1.9, 1.4);
         this.emitCommentary({ k: 'save', p: saver.name, tm: saver.team });
         if (!saver.isBot) {
           this.dispatchStatToPlayer(saver.id, 'save');
@@ -4457,6 +4549,7 @@ class OpenHaxApp {
         this.goalResetTicks = Math.round(1.6 * physicsHz);
         this.audio.playGoal();
       }
+      this.soundtrack.playChant('goal_anthem');
       this.spawnGoalParticles(res.goalTeam);
       this.pendingNetEvents |= 2;
       this.syncScoreboardUI();
@@ -4651,14 +4744,47 @@ class OpenHaxApp {
     if (snap.ev & 1) this.audio.playKick();
     if (snap.ev & 2) {
       this.audio.playGoal();
+      this.soundtrack.playChant('goal_anthem');
       if (snap.gt) this.spawnGoalParticles(snap.gt);
     }
-    if (snap.ev & 4) this.audio.playStart();
+    if (snap.ev & 4) {
+      this.audio.playStart();
+      this.soundtrack.playChant('entrance');
+    }
     if (snap.ev & 16) this.audio.playWhistle();
     if (snap.cm) this.commentator.trigger(snap.cm, snap.sc[0], snap.sc[1]);
 
-    if (scoreOrGoalChanged) this.syncScoreboardUI();
+    if (scoreOrGoalChanged) {
+      this.soundtrack.setCrowdActive(this.activeScreen === 'room' && !this.paused);
+      this.syncScoreboardUI();
+    }
     if (rosterChanged) this.updateRoomUI();
+  }
+
+  private lastLocalChantAt = 0;
+
+  private triggerRoomChant(kind: ChantKind): void {
+    this.audio.unlockAndPreload();
+    const now = performance.now();
+    if (now - this.lastLocalChantAt < 2200) return;
+    this.lastLocalChantAt = now;
+    const me = this.players.find((p) => p.id === this.myPlayerId);
+    const author = me ? me.name : (this.settings.nickname || 'Taraftar');
+    this.handleIncomingChant(kind, author);
+    this.peerMgr.sendChant(kind, author);
+  }
+
+  private handleIncomingChant(kind: ChantKind, author?: string): void {
+    this.soundtrack.playChant(kind);
+    const labels: Record<ChantKind, string> = {
+      entrance: '🎺 Şampiyonlar & Maç Giriş Marşı çalıyor!',
+      uclu: '🥁 Tribünler 3\'lü çekiyor! GÜM GÜM GÜM OLEY!',
+      ole: '📣 Tribünler coştu: OLE OLE OLE ŞAMPİYON!',
+      clap: '👏 Stadyum alkış temposu yükseliyor!',
+      goal_anthem: '🎶 Stadyum Gol Marşı yankılanıyor!'
+    };
+    const prefix = author && author !== 'Tribün' ? `${author}: ` : '';
+    this.showSpikerCaption(prefix + labels[kind], kind === 'goal_anthem' ? 'goal' : 'pass_chain');
   }
 
   private emitCommentary(pkt: CommentaryPacket): void {

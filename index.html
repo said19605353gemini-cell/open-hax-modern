@@ -44,6 +44,7 @@
         <button type="button" id="btn-pause" class="btn hidden">Duraklat (P)</button>
         <button type="button" id="btn-reset" class="btn hidden">Sıfırla (R)</button>
         <button type="button" id="btn-mute" class="btn">Ses: Açık</button>
+        <button type="button" id="btn-music-toggle" class="btn">🎵 Müzik: Açık</button>
         <button type="button" id="btn-record" class="btn hidden" title="Maç Videosu Kaydet & YouTube'a Yayınla">⏺
           Kaydet</button>
         <button type="button" id="btn-record-pause" class="btn hidden" title="Kaydı Duraklat / Devam Et">⏸</button>
@@ -672,6 +673,7 @@
           <button type="button" id="btn-toggle-mic" class="stage-toggle-btn" title="Mikrofon Aç/Kapat">🎙️ Mic:
             Kapalı</button>
           <button type="button" id="btn-toggle-sound" class="stage-toggle-btn" title="Sesi Aç/Kapat">🔊 Ses</button>
+          <button type="button" id="btn-stage-music" class="stage-toggle-btn" title="Müzik Aç/Kapat">🎵 Müzik: Açık</button>
           <button type="button" id="btn-toggle-commentator" class="stage-toggle-btn" title="Türkçe Spiker Aç/Kapat">🎙️ Spiker: Açık</button>
           <button type="button" id="btn-toggle-fullscreen" class="stage-toggle-btn"
             title="Tarayıcıyı Tam Ekran Yap (F11)">⛶ Tam Ekran</button>
@@ -704,6 +706,14 @@
     </div>
 
     <section class="chat-panel">
+      <div id="tribune-strip" class="tribune-strip">
+        <span class="tribune-label">🏟️ Tribün:</span>
+        <button type="button" class="btn btn-tribune" data-chant="entrance" title="Maç Girişi / Şampiyonlar Marşı">🎺 Giriş Marşı</button>
+        <button type="button" class="btn btn-tribune" data-chant="uclu" title="Taraftar 3'lü Çek!">🥁 3'lü Çek!</button>
+        <button type="button" class="btn btn-tribune" data-chant="ole" title="Ole Ole Ole Marşı">📣 Ole Ole!</button>
+        <button type="button" class="btn btn-tribune" data-chant="clap" title="Viking Alkış Baskısı">👏 Alkış</button>
+        <button type="button" class="btn btn-tribune" data-chant="goal_anthem" title="Gol Kutlama Marşı">🎶 Gol Marşı</button>
+      </div>
       <div id="chat-box" class="chat-box"></div>
       <div class="chat-row">
         <input type="text" id="chat-input" placeholder="Odaya mesaj yaz (Enter ile gönder)..." maxlength="140" />
@@ -886,6 +896,22 @@
             <span>Ses Seviyesi:</span>
             <span id="vol-label" class="hax-val">60%</span>
             <input type="range" id="set-volume" min="0" max="1" step="0.05" />
+          </div>
+          <hr class="hax-sep" />
+          <label class="hax-check-row"><input type="checkbox" id="set-music" /><span>🎵 PES Tarzı Giriş &amp; Lobi Müzikleri</span></label>
+          <label class="hax-check-row"><input type="checkbox" id="set-crowd-audio" /><span>🏟️ Canlı Tribün Uğultusu &amp; Marşlar</span></label>
+          <div class="hax-opt-row">
+            <span>Giriş / Lobi Müziği:</span>
+            <select id="set-menu-track">
+              <option value="pes_anthem">PES Stadyum Beat</option>
+              <option value="pes_electro">PES Turnuva Elektronik</option>
+              <option value="off">Kapalı</option>
+            </select>
+          </div>
+          <div class="hax-opt-row">
+            <span>Müzik &amp; Tribün Ses Seviyesi:</span>
+            <span id="music-vol-label" class="hax-val">45%</span>
+            <input type="range" id="set-music-vol" min="0" max="1" step="0.05" />
           </div>
           <hr class="hax-sep" />
           <label class="hax-check-row"><input type="checkbox" id="set-commentator" /><span>🎙️ Türkçe Spiker Sistemi (Canlı Anlatım)</span></label>

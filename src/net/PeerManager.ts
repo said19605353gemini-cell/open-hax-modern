@@ -1,5 +1,5 @@
 import Peer, { DataConnection } from 'peerjs';
-import { MatchSnapshot, Team } from '../types';
+import { ChantKind, MatchSnapshot, Team } from '../types';
 import { censorText } from '../game/profanity';
 
 export type PeerRole = 'offline' | 'host' | 'guest';
@@ -16,7 +16,8 @@ export type NetPacket =
   | { type: 'pong'; ts: number }
   | { type: 'admin_cmd'; cmd: string; targetId?: string; value?: string | number | boolean }
   | { type: 'migrate_host'; newHostId: string; roomCode: string; roomName: string; password: string }
-  | { type: 'stat_event'; event: 'goal' | 'save' | 'assist' | 'win' | 'match'; mode?: string; stadium?: string };
+  | { type: 'stat_event'; event: 'goal' | 'save' | 'assist' | 'win' | 'match'; mode?: string; stadium?: string }
+  | { type: 'chant'; chant: ChantKind; author?: string };
 
 export interface PeerCallbacks {
   onStatus: (role: PeerRole, stateText: string, roomCode: string) => void;
@@ -35,6 +36,7 @@ export interface PeerCallbacks {
   onMigrateHost?: (newHostId: string, roomCode: string, roomName: string, password: string) => void;
   onHostLost?: (roomCode: string) => void;
   onStatEvent?: (event: 'goal' | 'save' | 'assist' | 'win' | 'match', mode?: string, stadium?: string) => void;
+  onChant?: (chant: ChantKind, author?: string) => void;
 }
 
 const PEER_PREFIX = 'openhax2026-';
@@ -72,6 +74,7 @@ export class PeerManager {
   private clientNames = new Map<string, string>();
   private clientLastChat = new Map<string, number>();
   private clientLastTeam = new Map<string, number>();
+  private clientLastChant = new Map<string, number>();
   private pingTimer: number | null = null;
   private lastGuestRtt: number | null = null;
   private role: PeerRole = 'offline';
@@ -206,6 +209,16 @@ export class PeerManager {
             this.broadcast(verifiedPkt, conn.peer);
           } else if (pkt.type === 'admin_cmd') {
             this.cb.onAdminCmd?.(conn.peer, pkt.cmd, pkt.targetId, pkt.value);
+          } else if (pkt.type === 'chant') {
+            const now = performance.now();
+            if (now - (this.clientLastChant.get(conn.peer) || 0) < 2500) return;
+            this.clientLastChant.set(conn.peer, now);
+            const author = this.clientNames.get(conn.peer) || 'Misafir';
+            if (['uclu', 'ole', 'clap', 'entrance', 'goal_anthem'].includes(pkt.chant)) {
+              const verified: NetPacket = { type: 'chant', chant: pkt.chant, author };
+              this.cb.onChant?.(pkt.chant, author);
+              this.broadcast(verified, conn.peer);
+            }
           }
         }
       });
@@ -216,6 +229,7 @@ export class PeerManager {
           this.clientNames.delete(conn.peer);
           this.clientLastChat.delete(conn.peer);
           this.clientLastTeam.delete(conn.peer);
+          this.clientLastChant.delete(conn.peer);
           this.cb.onPeerLeave(conn.peer);
           this.cb.onStatus('host', 'Oda acik (' + (this.clientConns.size + 1) + ' kisi)', this.roomCode);
         }
@@ -319,6 +333,8 @@ export class PeerManager {
           this.cb.onSnapshot(pkt.data);
         } else if (pkt.type === 'chat') {
           this.cb.onChat(pkt.author, pkt.text, pkt.team);
+        } else if (pkt.type === 'chant') {
+          this.cb.onChant?.(pkt.chant, pkt.author);
         } else if (pkt.type === 'pong') {
           const rtt = Math.max(1, Math.round(performance.now() - pkt.ts));
           this.lastGuestRtt = rtt;
@@ -370,6 +386,15 @@ export class PeerManager {
 
   broadcastChat(author: string, text: string, team?: Team): void {
     const pkt: NetPacket = { type: 'chat', author, text, team };
+    if (this.role === 'host') {
+      this.broadcast(pkt);
+    } else if (this.role === 'guest' && this.hostConn?.open) {
+      this.hostConn.send(pkt);
+    }
+  }
+
+  sendChant(chant: ChantKind, author?: string): void {
+    const pkt: NetPacket = { type: 'chant', chant, author };
     if (this.role === 'host') {
       this.broadcast(pkt);
     } else if (this.role === 'guest' && this.hostConn?.open) {

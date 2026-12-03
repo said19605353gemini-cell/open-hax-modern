@@ -11,6 +11,8 @@ export type GoalNetStyle = 'classic' | 'diamond' | 'team' | 'neon' | 'gold';
 export type GoalPostStyle = 'classic' | 'white' | 'team' | 'neon' | 'gold' | 'carbon';
 export type PowerupMode = 'none' | 'hawk' | 'fire' | 'speed' | 'magnet' | 'giant' | 'all';
 export type WeatherType = 'clear' | 'rain' | 'snow' | 'sunny' | 'night';
+export type ChantKind = 'uclu' | 'ole' | 'clap' | 'entrance' | 'goal_anthem';
+export type MenuMusicTrack = 'pes_anthem' | 'pes_electro' | 'off';
 
 export type PowerupType = 'hawk' | 'fire' | 'speed' | 'magnet' | 'giant';
 
@@ -70,6 +72,10 @@ export interface GameSettings {
   botDifficulty: BotDifficulty;
   masterSound: boolean;
   soundVolume: number;
+  musicEnabled?: boolean;
+  crowdAudioEnabled?: boolean;
+  musicVolume?: number;
+  menuTrack?: MenuMusicTrack;
   commentatorEnabled?: boolean;
   commentatorVoice?: boolean;
   nickname: string;

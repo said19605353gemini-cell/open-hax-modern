@@ -665,6 +665,35 @@ body {
   color: #fef08a;
 }
 
+.tribune-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 6px 8px;
+  background: rgba(15, 25, 36, 0.72);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.tribune-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #fde68a;
+  margin-right: 2px;
+}
+
+.btn-tribune {
+  padding: 3px 8px !important;
+  font-size: 11px !important;
+  background: rgba(30, 58, 95, 0.72);
+  border: 1px solid rgba(96, 165, 250, 0.35);
+  border-radius: 999px;
+}
+
+.btn-tribune:hover {
+  background: rgba(37, 99, 235, 0.55);
+}
+
 .overlay-banner.pause {
   pointer-events: auto;
   background: rgba(0, 0, 0, 0.45);
