@@ -81,7 +81,14 @@ export function buildCommentaryLine(
       };
 
     case 'goal': {
-      if (pkt.s === 'hawk' || pkt.s === 'fire') {
+      if (
+        pkt.s === 'hawk' ||
+        pkt.s === 'fire' ||
+        pkt.s === 'longshot' ||
+        pkt.s === 'curve' ||
+        pkt.s === 'heavy' ||
+        pkt.s === 'star'
+      ) {
         return {
           text: formatLine(pick('goal_pwr', pack.lines.goal_pwr), { p, tm: team, sc }),
           priority: 3,

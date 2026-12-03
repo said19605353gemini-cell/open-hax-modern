@@ -112,7 +112,11 @@ function predictBallInterception(
   let bvx = ball.vx;
   let bvy = ball.vy;
   const ballDamp = weather === 'snow' ? 0.994 : weather === 'rain' ? 0.992 : 0.99;
-  const speedMul = (bot.powerup === 'speed' ? 1.5 : 1.0) * (weather === 'snow' ? 0.86 : 1.0);
+  const speedMul =
+    (bot.powerup === 'speed' ? 1.5 :
+     bot.powerup === 'shrink' || bot.powerup === 'star' ? 1.3 :
+     bot.powerup === 'dash' ? 1.25 : 1.0) *
+    (weather === 'snow' ? 0.86 : weather === 'sleet' ? 0.9 : 1.0);
   const estBotSpeed = 3.55 * speedMul;
 
   for (let t = 1; t <= maxLookAhead; t++) {
@@ -659,7 +663,13 @@ export function computeBotInput(
   const onPassCooldown = passCdUntil > currentTick && passCdUntil - currentTick <= maxCdWindow;
 
   // Tactical decision: Shoot vs Pass vs Clear vs Dribble
-  const hasPowerShot = bot.powerup === 'hawk' || bot.powerup === 'fire';
+  const hasPowerShot =
+    bot.powerup === 'hawk' ||
+    bot.powerup === 'fire' ||
+    bot.powerup === 'longshot' ||
+    bot.powerup === 'curve' ||
+    bot.powerup === 'heavy' ||
+    bot.powerup === 'star';
   const shotEval = evaluateBestGoalShot(
     ball,
     opponents,
@@ -951,8 +961,8 @@ export function computeBotInput(
 
   // Weather- & speed-compensated PD steering for crisp cornering without skidding
   const velLook =
-    (weather === 'snow' ? 3.4 : weather === 'rain' ? 2.9 : 2.45) *
-    (bot.powerup === 'speed' ? 1.2 : 1.0);
+    (weather === 'snow' ? 3.4 : weather === 'rain' ? 2.9 : weather === 'sleet' ? 3.1 : 2.45) *
+    (bot.powerup === 'speed' || bot.powerup === 'shrink' || bot.powerup === 'dash' || bot.powerup === 'star' ? 1.2 : 1.0);
   const dx = desiredX - (bot.x + bot.vx * velLook);
   const dy = desiredY - (bot.y + bot.vy * velLook);
   const dist = Math.hypot(dx, dy);

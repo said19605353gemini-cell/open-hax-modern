@@ -165,4 +165,35 @@ export class AudioEngine {
       // Ignore synthesis errors
     }
   }
+
+  /** Rising arcade triad chime played when picking up a field superpower orb. */
+  playPowerup(): void {
+    if (!this.enabled || this.volume <= 0 || !this.ctx) {
+      return;
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    try {
+      const now = this.ctx.currentTime;
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      const peak = Math.min(0.24, this.volume * 0.22);
+      for (let i = 0; i < notes.length; i++) {
+        const t = now + i * 0.055;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = i === notes.length - 1 ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(notes[i], t);
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(peak, t + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.17);
+        osc.connect(g);
+        g.connect(this.ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.18);
+      }
+    } catch {
+      // Ignore synthesis errors
+    }
+  }
 }

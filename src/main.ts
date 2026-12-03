@@ -1,6 +1,7 @@
 import 'flag-icons/css/flag-icons.min.css';
 import './styles.css';
 import {
+  ALL_POWERUP_TYPES,
   BallEntity,
   BotDifficulty,
   ChantKind,
@@ -38,6 +39,7 @@ import { censorText } from './game/profanity';
 import { getStadium, parseHbsToStadium, setCustomHbsStadium, STADIUMS, stadiumToHbsJson } from './game/stadiums';
 import { resetPositionsForKickoff, stepPhysicsTick } from './game/physics';
 import { LiveCommentator } from './game/commentator';
+import { COMMENTATOR_LOCALES } from './game/commentatorLocales';
 import { applyOffsideFreeKickRestart, computeOffsideLineX, OffsideTracker } from './game/offside';
 import { InputController } from './game/input';
 import { CanvasRenderer } from './game/renderer';
@@ -1635,6 +1637,16 @@ class OpenHaxApp {
         this.dispatchAdminAction('set_powerups', undefined, selected.join(','));
       });
     });
+    document.getElementById('btn-pw-all')?.addEventListener('click', () => {
+      if (!this.isMeAdmin()) return;
+      pwModal.querySelectorAll<HTMLInputElement>('.pw-chk').forEach((c) => { c.checked = true; });
+      this.dispatchAdminAction('set_powerups', undefined, ALL_POWERUP_TYPES.join(','));
+    });
+    document.getElementById('btn-pw-none')?.addEventListener('click', () => {
+      if (!this.isMeAdmin()) return;
+      pwModal.querySelectorAll<HTMLInputElement>('.pw-chk').forEach((c) => { c.checked = false; });
+      this.dispatchAdminAction('set_powerups', undefined, '');
+    });
     el<HTMLButtonElement>('btn-record').addEventListener('click', () => this.toggleMatchRecording());
     el<HTMLButtonElement>('btn-record-pause').addEventListener('click', () => this.togglePauseRecording());
     el<HTMLButtonElement>('btn-room-yt-connect').addEventListener('click', () => void this.connectYouTube());
@@ -2775,7 +2787,7 @@ class OpenHaxApp {
       powerupMode === 'none'
         ? []
         : powerupMode === 'all'
-          ? ['hawk', 'fire', 'speed', 'magnet', 'giant']
+          ? [...ALL_POWERUP_TYPES]
           : [powerupMode as PowerupType];
     this.fieldPowerup = null;
     this.ballFireType = null;
@@ -3370,7 +3382,7 @@ class OpenHaxApp {
       const list = value
         .split(',')
         .map((s) => s.trim())
-        .filter((s): s is PowerupType => ['hawk', 'fire', 'speed', 'magnet', 'giant'].includes(s));
+        .filter((s): s is PowerupType => ALL_POWERUP_TYPES.includes(s as PowerupType));
       this.enabledPowerups = list;
       this.fieldPowerup = null;
       this.ballFireType = null;
@@ -3797,12 +3809,28 @@ class OpenHaxApp {
     setOpt('#lobby-filter-access', 'has_players', 'fltHasPlayers');
     setOpt('#lobby-filter-access', 'not_full', 'fltNotFull');
 
+    const pwOptLabel = (pw: PowerupType, key: string, icon: string, tag: string): string => {
+      if (lang === 'tr' || lang === 'en') return t(lang, key);
+      const native = COMMENTATOR_LOCALES[lang]?.powerups?.[pw];
+      return native ? `${icon} ${native} (${tag})` : t('en', key);
+    };
     setOpt('#create-powerup', 'none', 'pwOptNone');
     setOpt('#create-powerup', 'hawk', 'pwHawk');
     setOpt('#create-powerup', 'fire', 'pwFire');
     setOpt('#create-powerup', 'speed', 'pwSpeed');
     setOpt('#create-powerup', 'magnet', 'pwMagnet');
     setOpt('#create-powerup', 'giant', 'pwGiant');
+    const setCustomOpt = (sel: string, val: string, label: string) => {
+      const opt = document.querySelector(`${sel} option[value="${val}"]`);
+      if (opt) opt.textContent = label;
+    };
+    setCustomOpt('#create-powerup', 'freeze', pwOptLabel('freeze', 'pwFreeze', '❄️', '-28%'));
+    setCustomOpt('#create-powerup', 'curve', pwOptLabel('curve', 'pwCurve', '🌀', '1.45x'));
+    setCustomOpt('#create-powerup', 'dash', pwOptLabel('dash', 'pwDash', '🚀', 'Dash'));
+    setCustomOpt('#create-powerup', 'shrink', pwOptLabel('shrink', 'pwShrink', '🐜', '1.32x'));
+    setCustomOpt('#create-powerup', 'longshot', pwOptLabel('longshot', 'pwLongshot', '🎯', '1.72x'));
+    setCustomOpt('#create-powerup', 'heavy', pwOptLabel('heavy', 'pwHeavy', '🦏', '1.35x'));
+    setCustomOpt('#create-powerup', 'star', pwOptLabel('star', 'pwStar', '🌟', 'Combo'));
     setOpt('#create-powerup', 'all', 'pwOptAll');
 
     setOpt('#set-gfx-quality', 'custom', 'gfxCustom');
@@ -3943,12 +3971,21 @@ class OpenHaxApp {
 
     setText('#powerups-modal h2', 'powerupsModalTitle');
     setText('#btn-powerups-close', 'close');
+    setText('#btn-pw-all', 'pwSelectAll');
+    setText('#btn-pw-none', 'pwClearAll');
     const pwSpans = document.querySelectorAll('#powerups-modal label span');
     if (pwSpans[0]) pwSpans[0].textContent = t(lang, 'pwHawk');
     if (pwSpans[1]) pwSpans[1].textContent = t(lang, 'pwFire');
     if (pwSpans[2]) pwSpans[2].textContent = t(lang, 'pwSpeed');
     if (pwSpans[3]) pwSpans[3].textContent = t(lang, 'pwMagnet');
     if (pwSpans[4]) pwSpans[4].textContent = t(lang, 'pwGiant');
+    if (pwSpans[5]) pwSpans[5].textContent = lang === 'tr' || lang === 'en' ? t(lang, 'pwFreeze') : `❄️ ${COMMENTATOR_LOCALES[lang]?.powerups?.freeze || 'Frost Aura'} (-28%)`;
+    if (pwSpans[6]) pwSpans[6].textContent = lang === 'tr' || lang === 'en' ? t(lang, 'pwCurve') : `🌀 ${COMMENTATOR_LOCALES[lang]?.powerups?.curve || 'Curve Shot'} (1.45x)`;
+    if (pwSpans[7]) pwSpans[7].textContent = lang === 'tr' || lang === 'en' ? t(lang, 'pwDash') : `🚀 ${COMMENTATOR_LOCALES[lang]?.powerups?.dash || 'Rocket Dash'} (Dash)`;
+    if (pwSpans[8]) pwSpans[8].textContent = lang === 'tr' || lang === 'en' ? t(lang, 'pwShrink') : `🐜 ${COMMENTATOR_LOCALES[lang]?.powerups?.shrink || 'Mini Agile'} (1.32x)`;
+    if (pwSpans[9]) pwSpans[9].textContent = lang === 'tr' || lang === 'en' ? t(lang, 'pwLongshot') : `🎯 ${COMMENTATOR_LOCALES[lang]?.powerups?.longshot || 'Sniper Reach'} (1.72x)`;
+    if (pwSpans[10]) pwSpans[10].textContent = lang === 'tr' || lang === 'en' ? t(lang, 'pwHeavy') : `🦏 ${COMMENTATOR_LOCALES[lang]?.powerups?.heavy || 'Heavy Tank'} (1.35x)`;
+    if (pwSpans[11]) pwSpans[11].textContent = lang === 'tr' || lang === 'en' ? t(lang, 'pwStar') : `🌟 ${COMMENTATOR_LOCALES[lang]?.powerups?.star || 'Super Star'} (Combo)`;
 
     // Settings tabs fields
     const settingsFields: Array<[string, string]> = [
@@ -4341,6 +4378,17 @@ class OpenHaxApp {
     this.offsideResetTicks = 0;
     this.offsideVisual = null;
     this.particles = [];
+    this.fieldPowerup = null;
+    this.ballFireType = null;
+    this.ballFireUntilTick = 0;
+    const hz = Math.max(30, Math.min(500, this.settings.physicsHz || 60));
+    this.nextPowerupSpawnTick = this.tick + Math.round(4 * hz);
+    for (const pl of this.players) {
+      pl.powerup = null;
+      pl.powerupUntilTick = 0;
+      pl.nextDashTick = 0;
+      pl.radius = 15;
+    }
     this.kickoffTeam = 'red';
     resetPositionsForKickoff(this.players, this.ball, this.stadium);
     this.pendingNetEvents |= 4;
@@ -4626,20 +4674,21 @@ class OpenHaxApp {
           const dy = pl.y - this.fieldPowerup.y;
           if (dx * dx + dy * dy <= (pl.radius + 16) * (pl.radius + 16)) {
             pl.powerup = this.fieldPowerup.type;
-            pl.powerupUntilTick = this.tick + Math.round(8 * physicsHz);
-            const names: Record<PowerupType, string> = {
-              hawk: '🦅 Şahin Vuruşu',
-              fire: '🔥 Alevli Şut',
-              speed: '⚡ Hızlı Koşu',
-              magnet: '🧲 Mıknatıs',
-              giant: '🛡️ Dev Oyuncu'
+            pl.powerupUntilTick = this.tick + Math.round(8.5 * physicsHz);
+            this.audio.playPowerup();
+            this.pendingNetEvents |= 32;
+            const icons: Record<PowerupType, string> = {
+              hawk: '🦅', fire: '🔥', speed: '⚡', magnet: '🧲', giant: '🛡️',
+              freeze: '❄️', curve: '🌀', dash: '🚀', shrink: '🐜', longshot: '🎯', heavy: '🦏', star: '🌟'
             };
-            const msg = `${names[this.fieldPowerup.type]} -> ${pl.name}! (8sn)`;
+            const l = this.settings.lang || 'tr';
+            const pwLabel = COMMENTATOR_LOCALES[l]?.powerups?.[this.fieldPowerup.type] || this.fieldPowerup.type;
+            const msg = `${icons[this.fieldPowerup.type]} ${pwLabel} -> ${pl.name}! (8.5sn)`;
             this.addChat('Sistem', msg, true);
             this.peerMgr.broadcastChat('Sistem', msg, undefined);
             this.emitCommentary({ k: 'powerup', p: pl.name, s: this.fieldPowerup.type, tm: pl.team });
             this.fieldPowerup = null;
-            this.nextPowerupSpawnTick = this.tick + Math.round(9 * physicsHz);
+            this.nextPowerupSpawnTick = this.tick + Math.round(6.5 * physicsHz);
             break;
           }
         }
@@ -4929,6 +4978,7 @@ class OpenHaxApp {
         cur.ping = sp.pg;
         cur.customColor = sp.cc && /^#[0-9a-f]{6}$/i.test(sp.cc) ? sp.cc : undefined;
         cur.powerup = sp.pw || null;
+        cur.radius = sp.pw === 'giant' ? 21 : sp.pw === 'shrink' ? 10 : 15;
         cur.kickFlashTicks = sp.kf;
         updated.push(cur);
       } else {
@@ -4940,6 +4990,8 @@ class OpenHaxApp {
         fresh.prevY = sp.y;
         fresh.vx = sp.vx;
         fresh.vy = sp.vy;
+        fresh.powerup = sp.pw || null;
+        fresh.radius = sp.pw === 'giant' ? 21 : sp.pw === 'shrink' ? 10 : 15;
         fresh.kickFlashTicks = sp.kf;
         updated.push(fresh);
       }
@@ -4960,6 +5012,7 @@ class OpenHaxApp {
       this.soundtrack.playChant('entrance');
     }
     if (snap.ev & 16) this.audio.playWhistle();
+    if (snap.ev & 32) this.audio.playPowerup();
     if (snap.cm) this.commentator.trigger(snap.cm, snap.sc[0], snap.sc[1]);
 
     if (scoreOrGoalChanged) {

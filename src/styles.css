@@ -657,6 +657,32 @@ body {
   cursor: pointer;
 }
 
+.pw-actions-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.pw-actions-row .btn {
+  flex: 1;
+  font-size: 12px;
+  padding: 6px 10px;
+}
+
+.pw-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  max-height: 62vh;
+  overflow-y: auto;
+}
+
+@media (max-width: 540px) {
+  .pw-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .overlay-banner.offside span {
   background: linear-gradient(135deg, rgba(217, 119, 6, 0.95), rgba(220, 38, 38, 0.94));
   border-color: #fde047;

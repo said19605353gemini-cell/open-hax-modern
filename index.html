@@ -525,7 +525,14 @@
               <option value="speed">⚡ Hızlı Koşu (Turbo)</option>
               <option value="magnet">🧲 Mıknatıs (Top Çekimi)</option>
               <option value="giant">🛡️ Dev Oyuncu</option>
-              <option value="all">🌟 Tüm Özel Güçler</option>
+              <option value="freeze">❄️ Buz Halesi (Yavaşlatma)</option>
+              <option value="curve">🌀 Falso Vuruş (Kavis)</option>
+              <option value="dash">🚀 Roket Depar (Atılış)</option>
+              <option value="shrink">🐜 Çevik Minik (Küçük Boy)</option>
+              <option value="longshot">🎯 Keskin Nişancı (Uzun Şut)</option>
+              <option value="heavy">🦏 Tank Zırhı (Ağır İtiş)</option>
+              <option value="star">🌟 Süper Yıldız (Kombo)</option>
+              <option value="all">✨ Tüm Özel Güçler (12)</option>
             </select>
           </label>
           <label class="field" style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-top:4px;">
@@ -1230,22 +1237,30 @@
 
   <!-- Powerups Checklist Modal -->
   <div id="powerups-modal" class="modal-backdrop hidden">
-    <div class="modal-card hax-settings-card" style="width:min(360px,92vw);">
+    <div class="modal-card hax-settings-card" style="width:min(560px,94vw);">
       <div class="modal-head hax-settings-head">
         <h2>⚡ Süper Güçler (Aç / Kapat)</h2>
         <button type="button" id="btn-powerups-close" class="btn hax-close-btn">Kapat</button>
       </div>
-      <div class="modal-body" style="padding-top:12px;display:flex;flex-direction:column;gap:10px;">
-        <label class="hax-check-row"><input type="checkbox" class="pw-chk" value="hawk" /><span>🦅 Şahin Vuruşu (1.95x
-            Top Güllesi)</span></label>
-        <label class="hax-check-row"><input type="checkbox" class="pw-chk" value="fire" /><span>🔥 Alevli Şut (1.55x
-            Alevli Top)</span></label>
-        <label class="hax-check-row"><input type="checkbox" class="pw-chk" value="speed" /><span>⚡ Hızlı Koşu (1.55x
-            Hız)</span></label>
-        <label class="hax-check-row"><input type="checkbox" class="pw-chk" value="magnet" /><span>🧲 Mıknatıs (Top
-            Çekimi)</span></label>
-        <label class="hax-check-row"><input type="checkbox" class="pw-chk" value="giant" /><span>🛡️ Dev Oyuncu (Büyük
-            Boyut)</span></label>
+      <div class="modal-body" style="padding-top:12px;">
+        <div class="pw-actions-row">
+          <button type="button" id="btn-pw-all" class="btn primary">✨ Tümünü Aç</button>
+          <button type="button" id="btn-pw-none" class="btn">✖️ Temizle</button>
+        </div>
+        <div class="pw-grid">
+          <label class="hax-check-row"><input type="checkbox" class="pw-chk" value="hawk" /><span>🦅 Şahin Vuruşu (1.95x Top Güllesi)</span></label>
+          <label class="hax-check-row"><input type="checkbox" class="pw-chk" value="fire" /><span>🔥 Alevli Şut (1.55x Alevli Top)</span></label>
+          <label class="hax-check-row"><input type="checkbox" class="pw-chk" value="speed" /><span>⚡ Hızlı Koşu (1.55x Hız)</span></label>
+          <label class="hax-check-row"><input type="checkbox" class="pw-chk" value="magnet" /><span>🧲 Mıknatıs (Top Çekimi)</span></label>
+          <label class="hax-check-row"><input type="checkbox" class="pw-chk" value="giant" /><span>🛡️ Dev Oyuncu (Büyük Boyut)</span></label>
+          <label class="hax-check-row"><input type="checkbox" class="pw-chk" value="freeze" /><span>❄️ Buz Halesi (Rakibi Yavaşlatır)</span></label>
+          <label class="hax-check-row"><input type="checkbox" class="pw-chk" value="curve" /><span>🌀 Falso Vuruş (1.45x Kavisli Top)</span></label>
+          <label class="hax-check-row"><input type="checkbox" class="pw-chk" value="dash" /><span>🚀 Roket Depar (Uzak Şut = Atılış)</span></label>
+          <label class="hax-check-row"><input type="checkbox" class="pw-chk" value="shrink" /><span>🐜 Çevik Minik (Küçük &amp; Hızlı)</span></label>
+          <label class="hax-check-row"><input type="checkbox" class="pw-chk" value="longshot" /><span>🎯 Keskin Nişancı (+12px Menzil, 1.72x)</span></label>
+          <label class="hax-check-row"><input type="checkbox" class="pw-chk" value="heavy" /><span>🦏 Tank Zırhı (Sarsılmaz İtiş &amp; 1.35x)</span></label>
+          <label class="hax-check-row"><input type="checkbox" class="pw-chk" value="star" /><span>🌟 Süper Yıldız (Hız + Şut + Mıknatıs)</span></label>
+        </div>
       </div>
     </div>
   </div>

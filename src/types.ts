@@ -9,13 +9,54 @@ export type GrassDetail = 'standard' | 'hd_stadium' | 'night_neon' | 'arena_pro'
 export type BallStyle = 'classic' | 'soccer' | 'champions' | 'fire' | 'neon' | 'gold' | 'beach' | 'tennis';
 export type GoalNetStyle = 'classic' | 'diamond' | 'team' | 'neon' | 'gold';
 export type GoalPostStyle = 'classic' | 'white' | 'team' | 'neon' | 'gold' | 'carbon';
-export type PowerupMode = 'none' | 'hawk' | 'fire' | 'speed' | 'magnet' | 'giant' | 'all';
+export type PowerupMode =
+  | 'none'
+  | 'hawk'
+  | 'fire'
+  | 'speed'
+  | 'magnet'
+  | 'giant'
+  | 'freeze'
+  | 'curve'
+  | 'dash'
+  | 'shrink'
+  | 'longshot'
+  | 'heavy'
+  | 'star'
+  | 'all';
+
+export type PowerupType =
+  | 'hawk'
+  | 'fire'
+  | 'speed'
+  | 'magnet'
+  | 'giant'
+  | 'freeze'
+  | 'curve'
+  | 'dash'
+  | 'shrink'
+  | 'longshot'
+  | 'heavy'
+  | 'star';
+
+export const ALL_POWERUP_TYPES: PowerupType[] = [
+  'hawk',
+  'fire',
+  'speed',
+  'magnet',
+  'giant',
+  'freeze',
+  'curve',
+  'dash',
+  'shrink',
+  'longshot',
+  'heavy',
+  'star'
+];
 export type WeatherType = 'clear' | 'rain' | 'snow' | 'sleet' | 'sunny' | 'night';
 export type CommentatorTone = 'hype' | 'classic' | 'baritone';
 export type ChantKind = 'uclu' | 'ole' | 'clap' | 'entrance' | 'goal_anthem';
 export type MenuMusicTrack = 'pes_anthem' | 'pes_electro' | 'off';
-
-export type PowerupType = 'hawk' | 'fire' | 'speed' | 'magnet' | 'giant';
 
 export interface FieldPowerup {
   x: number;
@@ -117,6 +158,7 @@ export interface PlayerEntity {
   prevKick: boolean;
   kickFlashTicks: number;
   nextKickTick: number;
+  nextDashTick?: number;
 }
 
 export interface BallEntity {
@@ -127,6 +169,7 @@ export interface BallEntity {
   vx: number;
   vy: number;
   radius: number;
+  spin?: number;
 }
 
 export interface GoalParticle {
@@ -239,7 +282,7 @@ export interface MatchSnapshot {
   bf?: PowerupType | null;
   b: [number, number, number, number];
   pl: SnapshotPlayer[];
-  ev: number; // 1=kick, 2=goal, 4=start, 8=end, 16=whistle
+  ev: number; // 1=kick, 2=goal, 4=start, 8=end, 16=whistle, 32=powerup
 }
 
 export interface ChatMessage {

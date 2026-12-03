@@ -16,7 +16,14 @@ const POWERUP_ORB_STYLES: Record<PowerupType, { bg: string; ring: string; icon: 
   fire: { bg: 'rgba(249, 115, 22, 0.32)', ring: '#f97316', icon: '🔥' },
   speed: { bg: 'rgba(56, 189, 248, 0.30)', ring: '#38bdf8', icon: '⚡' },
   magnet: { bg: 'rgba(192, 132, 252, 0.30)', ring: '#c084fc', icon: '🧲' },
-  giant: { bg: 'rgba(74, 222, 128, 0.30)', ring: '#4ade80', icon: '🛡️' }
+  giant: { bg: 'rgba(74, 222, 128, 0.30)', ring: '#4ade80', icon: '🛡️' },
+  freeze: { bg: 'rgba(103, 232, 249, 0.30)', ring: '#22d3ee', icon: '❄️' },
+  curve: { bg: 'rgba(168, 85, 247, 0.30)', ring: '#a855f7', icon: '🌀' },
+  dash: { bg: 'rgba(236, 72, 153, 0.30)', ring: '#ec4899', icon: '🚀' },
+  shrink: { bg: 'rgba(20, 184, 166, 0.30)', ring: '#14b8a6', icon: '🐜' },
+  longshot: { bg: 'rgba(132, 204, 22, 0.30)', ring: '#84cc16', icon: '🎯' },
+  heavy: { bg: 'rgba(244, 63, 94, 0.32)', ring: '#f43f5e', icon: '🦏' },
+  star: { bg: 'rgba(234, 179, 8, 0.34)', ring: '#fde047', icon: '🌟' }
 };
 
 const POWERUP_AURA_COLORS: Record<PowerupType, string> = {
@@ -24,7 +31,14 @@ const POWERUP_AURA_COLORS: Record<PowerupType, string> = {
   fire: '#f97316',
   speed: '#38bdf8',
   magnet: '#c084fc',
-  giant: '#4ade80'
+  giant: '#4ade80',
+  freeze: '#22d3ee',
+  curve: '#a855f7',
+  dash: '#ec4899',
+  shrink: '#14b8a6',
+  longshot: '#84cc16',
+  heavy: '#f43f5e',
+  star: '#fde047'
 };
 
 const BEACH_COLORS = ['#ef4444', '#facc15', '#3b82f6', '#ffffff', '#22c55e', '#f97316'];
@@ -724,7 +738,16 @@ export class CanvasRenderer {
 
       if (p.powerup) {
         ctx.save();
-        ctx.strokeStyle = POWERUP_AURA_COLORS[p.powerup];
+        if (p.powerup === 'freeze') {
+          ctx.setLineDash([6, 6]);
+          ctx.strokeStyle = 'rgba(103, 232, 249, 0.22)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(rx, ry, 155, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        ctx.strokeStyle = POWERUP_AURA_COLORS[p.powerup] || '#facc15';
         ctx.lineWidth = 3.5;
         ctx.beginPath();
         ctx.arc(rx, ry, p.radius + 5, 0, Math.PI * 2);
@@ -756,6 +779,19 @@ export class CanvasRenderer {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(p.avatar, rx, ry + 0.5);
+      }
+
+      // Active superpower icon badge on top-right edge of player
+      if (p.powerup) {
+        const pwStyle = POWERUP_ORB_STYLES[p.powerup];
+        if (pwStyle) {
+          ctx.save();
+          ctx.font = '11px "Segoe UI Emoji", Arial, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(pwStyle.icon, rx + p.radius * 0.78, ry - p.radius * 0.85);
+          ctx.restore();
+        }
       }
 
       // Nickname below players (with [BOT] indicator if AI)
@@ -810,7 +846,14 @@ export class CanvasRenderer {
 
     if (ballFire) {
       ctx.save();
-      ctx.fillStyle = ballFire === 'hawk' ? 'rgba(250, 204, 21, 0.42)' : 'rgba(239, 68, 68, 0.45)';
+      const fireColor =
+        ballFire === 'hawk' || ballFire === 'star' ? 'rgba(250, 204, 21, 0.44)' :
+        ballFire === 'curve' ? 'rgba(168, 85, 247, 0.46)' :
+        ballFire === 'freeze' ? 'rgba(34, 211, 238, 0.44)' :
+        ballFire === 'longshot' ? 'rgba(132, 204, 22, 0.44)' :
+        ballFire === 'heavy' ? 'rgba(244, 63, 94, 0.46)' :
+        'rgba(239, 68, 68, 0.45)';
+      ctx.fillStyle = fireColor;
       ctx.beginPath();
       ctx.arc(bx, by, ball.radius + 7, 0, Math.PI * 2);
       ctx.fill();

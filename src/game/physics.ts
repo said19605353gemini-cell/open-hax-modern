@@ -743,7 +743,18 @@ export function stepPhysicsTick(
       dx *= invLen;
       dy *= invLen;
 
-      const spdMul = p.powerup === 'speed' ? 1.55 : 1.0;
+      const chilled = activePlayers.some(
+        (op) =>
+          op.team !== p.team &&
+          op.powerup === 'freeze' &&
+          (op.x - p.x) * (op.x - p.x) + (op.y - p.y) * (op.y - p.y) <= 155 * 155
+      );
+      const spdMul =
+        (p.powerup === 'speed' ? 1.55 :
+         p.powerup === 'shrink' || p.powerup === 'star' ? 1.32 :
+         p.powerup === 'dash' ? 1.28 : 1.0) *
+        (chilled ? 0.72 : 1.0);
+      const accelBoost = (p.powerup === 'shrink' ? 1.42 : 1.0) * (chilled ? 0.78 : 1.0);
       if (feel.directArrow) {
         const targetSpd = cfg.maxPlayerSpeed * botSpeedScale * spdMul;
         p.vx = dx * targetSpd;
@@ -757,20 +768,22 @@ export function stepPhysicsTick(
               ? feel.startBoostMul
               : 1.0;
         const baseAccel = p.kickArmed && !feel.noKickSlowdown ? cfg.kickAccel : cfg.accel;
-        const accel = baseAccel * feel.moveAccelMul * botSpeedScale * accelPhaseMul * dtScale * spdMul;
+        const accel = baseAccel * feel.moveAccelMul * botSpeedScale * accelPhaseMul * dtScale * spdMul * accelBoost;
         p.vx += dx * accel;
         p.vy += dy * accel;
       }
     }
 
-    if (p.powerup === 'magnet') {
+    if (p.powerup === 'magnet' || p.powerup === 'star') {
       const mdx = p.x - ball.x;
       const mdy = p.y - ball.y;
       const mDistSq = mdx * mdx + mdy * mdy;
-      if (mDistSq > 100 && mDistSq < 110 * 110) {
+      const maxPullR = p.powerup === 'magnet' ? 115 : 95;
+      const pullForce = p.powerup === 'magnet' ? 0.14 : 0.09;
+      if (mDistSq > 100 && mDistSq < maxPullR * maxPullR) {
         const mDist = Math.sqrt(mDistSq);
-        ball.vx += (mdx / mDist) * 0.14 * dtScale;
-        ball.vy += (mdy / mDist) * 0.14 * dtScale;
+        ball.vx += (mdx / mDist) * pullForce * dtScale;
+        ball.vy += (mdy / mDist) * pullForce * dtScale;
       }
     }
 
@@ -778,16 +791,34 @@ export function stepPhysicsTick(
     if (p.kickArmed && currentTick >= p.nextKickTick) {
       const kdx = ball.x - p.x;
       const kdy = ball.y - p.y;
-      const reach = p.radius + ball.radius + 7;
+      const reachBonus = p.powerup === 'longshot' ? 12 : p.powerup === 'star' ? 6 : 0;
+      const reach = p.radius + ball.radius + 7 + reachBonus;
       const distSq = kdx * kdx + kdy * kdy;
       if (distSq <= reach * reach) {
         const dist = Math.sqrt(distSq);
         const nx = dist > 1e-5 ? kdx / dist : p.team === 'red' ? 1 : -1;
         const ny = dist > 1e-5 ? kdy / dist : 0;
 
-        const powerMul = p.powerup === 'hawk' ? 1.95 : p.powerup === 'fire' ? 1.55 : 1.0;
+        const powerMul =
+          p.powerup === 'hawk' ? 1.95 :
+          p.powerup === 'longshot' ? 1.72 :
+          p.powerup === 'fire' || p.powerup === 'star' ? 1.55 :
+          p.powerup === 'curve' ? 1.45 :
+          p.powerup === 'heavy' ? 1.35 :
+          p.powerup === 'freeze' ? 1.22 :
+          1.0;
         ball.vx += nx * cfg.kickImpulse * powerMul;
         ball.vy += ny * cfg.kickImpulse * powerMul;
+        if (p.powerup === 'curve') {
+          const cross = dy * nx - dx * ny;
+          const velCross = p.vy * nx - p.vx * ny;
+          const centerY = stadium.pitchY + stadium.pitchHeight / 2;
+          const fallbackSign = p.team === 'red' ? (ball.y > centerY ? -1 : 1) : (ball.y > centerY ? 1 : -1);
+          const sign = Math.abs(cross) > 0.05 ? Math.sign(cross) : Math.abs(velCross) > 0.15 ? Math.sign(velCross) : fallbackSign;
+          ball.spin = sign * 0.25;
+        } else {
+          ball.spin = 0;
+        }
         if (p.powerup) powerKickType = p.powerup;
         p.kickArmed = false;
         p.nextKickTick = currentTick + Math.max(4, Math.round(8 / dtScale));
@@ -798,14 +829,43 @@ export function stepPhysicsTick(
           (p.team === 'blue' && blueDanger && ball.vx < prevBallVx - 1.5)) {
           savedById = p.id;
         }
+      } else if (p.powerup === 'dash' && currentTick >= (p.nextDashTick || 0)) {
+        const dashLen = Math.hypot(dx, dy);
+        const dirX = dashLen > 0.1 ? dx / dashLen : (kdx / (Math.hypot(kdx, kdy) || 1));
+        const dirY = dashLen > 0.1 ? dy / dashLen : (kdy / (Math.hypot(kdx, kdy) || 1));
+        p.vx += dirX * 3.85;
+        p.vy += dirY * 3.85;
+        p.nextDashTick = currentTick + Math.max(12, Math.round(hz * 1.1));
+        p.kickArmed = false;
+        p.kickFlashTicks = Math.max(4, Math.round(6 / dtScale));
       }
     }
   }
 
+  if (ball.spin && Math.abs(ball.spin) > 0.002) {
+    const bSpd = Math.hypot(ball.vx, ball.vy);
+    if (bSpd > 1.2) {
+      ball.vx += (-ball.vy / bSpd) * (ball.spin * 0.16) * dtScale;
+      ball.vy += (ball.vx / bSpd) * (ball.spin * 0.16) * dtScale;
+    }
+    ball.spin *= Math.pow(0.978, dtScale);
+  }
+
   for (let i = 0; i < activePlayers.length; i++) {
     const p = activePlayers[i];
-    p.radius = p.powerup === 'giant' ? 20 : 15;
-    const pMax = p.powerup === 'speed' ? cfg.maxPlayerSpeed * 1.55 : cfg.maxPlayerSpeed;
+    p.radius = p.powerup === 'giant' ? 21 : p.powerup === 'shrink' ? 10 : 15;
+    const chilled = activePlayers.some(
+      (op) =>
+        op.team !== p.team &&
+        op.powerup === 'freeze' &&
+        (op.x - p.x) * (op.x - p.x) + (op.y - p.y) * (op.y - p.y) <= 155 * 155
+    );
+    const pMax =
+      cfg.maxPlayerSpeed *
+      (p.powerup === 'speed' ? 1.55 :
+       p.powerup === 'shrink' || p.powerup === 'star' ? 1.32 :
+       p.powerup === 'dash' ? 1.28 : 1.0) *
+      (chilled ? 0.72 : 1.0);
     const spdSq = p.vx * p.vx + p.vy * p.vy;
     if (spdSq > pMax * pMax) {
       const scale = pMax / Math.sqrt(spdSq);
@@ -841,11 +901,19 @@ export function stepPhysicsTick(
 
     for (let i = 0; i < activePlayers.length; i++) {
       for (let j = i + 1; j < activePlayers.length; j++) {
+        const invA =
+          activePlayers[i].powerup === 'heavy' ? cfg.playerInvMass * 0.35 :
+          activePlayers[i].powerup === 'giant' ? cfg.playerInvMass * 0.65 :
+          cfg.playerInvMass;
+        const invB =
+          activePlayers[j].powerup === 'heavy' ? cfg.playerInvMass * 0.35 :
+          activePlayers[j].powerup === 'giant' ? cfg.playerInvMass * 0.65 :
+          cfg.playerInvMass;
         resolveCircleCircle(
           activePlayers[i],
           activePlayers[j],
-          cfg.playerInvMass,
-          cfg.playerInvMass,
+          invA,
+          invB,
           cfg.playerPlayerRestitution
         );
       }
@@ -1015,6 +1083,7 @@ export function resetPositionsForKickoff(
   ball.prevY = cy;
   ball.vx = 0;
   ball.vy = 0;
+  ball.spin = 0;
 
   let redIdx = 0;
   let blueIdx = 0;

@@ -41,7 +41,14 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
       fire: 'Alevli Şut',
       speed: 'Hızlı Koşu',
       magnet: 'Mıknatıs',
-      giant: 'Dev Oyuncu'
+      giant: 'Dev Oyuncu',
+      freeze: 'Buz Halesi',
+      curve: 'Falso Vuruş',
+      dash: 'Roket Depar',
+      shrink: 'Çevik Minik',
+      longshot: 'Keskin Nişancı',
+      heavy: 'Tank Zırhı',
+      star: 'Süper Yıldız'
     },
     weather: {
       clear: 'Hava açtı, zemin tamamen normale döndü.',
@@ -125,7 +132,7 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
     defaultPlayer: 'Player',
     teammate: 'a teammate',
     openSpace: 'open space',
-    powerups: { hawk: 'Hawk Shot', fire: 'Fire Strike', speed: 'Turbo Sprint', magnet: 'Magnet', giant: 'Giant Mode' },
+    powerups: { hawk: 'Hawk Shot', fire: 'Fire Strike', speed: 'Turbo Sprint', magnet: 'Magnet', giant: 'Giant Mode', freeze: 'Frost Aura', curve: 'Curve Shot', dash: 'Rocket Dash', shrink: 'Mini Agile', longshot: 'Sniper Reach', heavy: 'Heavy Tank', star: 'Super Star' },
     weather: {
       clear: 'Skies are clear and the pitch is in perfect condition.',
       rain: 'Rain is pouring down! The turf gets slick and ball control is crucial.',
@@ -204,7 +211,7 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
     defaultPlayer: 'Oyunçu',
     teammate: 'komanda yoldaşına',
     openSpace: 'boş zonaya',
-    powerups: { hawk: 'Şahin Zərbəsi', fire: 'Alovlu Şut', speed: 'Sürətli Qaçış', magnet: 'Maqnit', giant: 'Nəhəng Oyunçu' },
+    powerups: { hawk: 'Şahin Zərbəsi', fire: 'Alovlu Şut', speed: 'Sürətli Qaçış', magnet: 'Maqnit', giant: 'Nəhəng Oyunçu', freeze: 'Buz Haləsi', curve: 'Falso Zərbə', dash: 'Raket Sıçrayış', shrink: 'Çevik Kiçik', longshot: 'Snayper Zərbəsi', heavy: 'Tank Zirehi', star: 'Super Ulduz' },
     weather: {
       clear: 'Hava açıldı, meydança ideal vəziyyətdədir.',
       rain: 'Yağış başladı! Meydança sürüşkən olur.',
@@ -237,7 +244,7 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
     defaultPlayer: 'Spieler',
     teammate: 'seinem Mitspieler',
     openSpace: 'den freien Raum',
-    powerups: { hawk: 'Falkenschuss', fire: 'Feuerschuss', speed: 'Turbosprint', magnet: 'Magnet', giant: 'Riesenspieler' },
+    powerups: { hawk: 'Falkenschuss', fire: 'Feuerschuss', speed: 'Turbosprint', magnet: 'Magnet', giant: 'Riesenspieler', freeze: 'Eisaura', curve: 'Bananenflanke', dash: 'Raketensprint', shrink: 'Flinker Zwerg', longshot: 'Scharfschütze', heavy: 'Schwerer Panzer', star: 'Superstar' },
     weather: {
       clear: 'Klarer Himmel und perfekte Platzbedingungen!',
       rain: 'Regen setzt ein! Der Rasen wird tief und extrem schnell.',
@@ -270,7 +277,7 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
     defaultPlayer: 'Joueur',
     teammate: 'son coéquipier',
     openSpace: "l'espace libre",
-    powerups: { hawk: 'Tir Faucon', fire: 'Frappe de Feu', speed: 'Sprint Turbo', magnet: 'Aimant', giant: 'Joueur Géant' },
+    powerups: { hawk: 'Tir Faucon', fire: 'Frappe de Feu', speed: 'Sprint Turbo', magnet: 'Aimant', giant: 'Joueur Géant', freeze: 'Aura Glaciale', curve: 'Frappe Enroulée', dash: 'Impulsion Fusée', shrink: 'Mini Agile', longshot: 'Tireur d’Élite', heavy: 'Char Lourd', star: 'Super Étoile' },
     weather: {
       clear: 'Temps idéal sur le stade, pelouse parfaite !',
       rain: 'La pluie tombe fort ! Le terrain devient très glissant.',
@@ -303,7 +310,7 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
     defaultPlayer: 'Jugador',
     teammate: 'su compañero',
     openSpace: 'el espacio libre',
-    powerups: { hawk: 'Tiro Halcón', fire: 'Disparo de Fuego', speed: 'Sprint Turbo', magnet: 'Imán', giant: 'Jugador Gigante' },
+    powerups: { hawk: 'Tiro Halcón', fire: 'Disparo de Fuego', speed: 'Sprint Turbo', magnet: 'Imán', giant: 'Jugador Gigante', freeze: 'Aura Helada', curve: 'Tiro con Efecto', dash: 'Impulso Cohete', shrink: 'Mini Ágil', longshot: 'Francotirador', heavy: 'Tanque Pesado', star: 'Súper Estrella' },
     weather: {
       clear: 'Cielo despejado y césped impecable para jugar.',
       rain: '¡Empieza a llover! El balón correrá rapidísimo sobre el agua.',
@@ -336,7 +343,7 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
     defaultPlayer: 'Jogador',
     teammate: 'seu companheiro',
     openSpace: 'o espaço aberto',
-    powerups: { hawk: 'Chute Falcão', fire: 'Chute de Fogo', speed: 'Arrancada Turbo', magnet: 'Ímã', giant: 'Jogador Gigante' },
+    powerups: { hawk: 'Chute Falcão', fire: 'Chute de Fogo', speed: 'Arrancada Turbo', magnet: 'Ímã', giant: 'Jogador Gigante', freeze: 'Aura Congelante', curve: 'Chute com Curva', dash: 'Arranque Foguete', shrink: 'Pequeno Ágil', longshot: 'Franco-atirador', heavy: 'Tanque Pesado', star: 'Super Estrela' },
     weather: {
       clear: 'Tempo limpo e gramado perfeito para um grande jogo!',
       rain: 'Chuva forte no estádio! Campo rápido e escorregadio.',
@@ -369,7 +376,7 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
     defaultPlayer: 'Giocatore',
     teammate: 'il compagno',
     openSpace: 'lo spazio libero',
-    powerups: { hawk: 'Tiro Falco', fire: 'Tiro di Fuoco', speed: 'Scatto Turbo', magnet: 'Magnete', giant: 'Gigante' },
+    powerups: { hawk: 'Tiro Falco', fire: 'Tiro di Fuoco', speed: 'Scatto Turbo', magnet: 'Magnete', giant: 'Gigante', freeze: 'Aura di Ghiaccio', curve: 'Tiro a Giro', dash: 'Scatto Razzo', shrink: 'Mini Agile', longshot: 'Cecchino', heavy: 'Carro Armato', star: 'Super Stella' },
     weather: {
       clear: 'Cielo sereno e campo in condizioni perfette!',
       rain: 'Piove sul terreno di gioco! Pallone velocissimo.',
@@ -402,7 +409,7 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
     defaultPlayer: 'Speler',
     teammate: 'een teamgenoot',
     openSpace: 'de vrije ruimte',
-    powerups: { hawk: 'Valkenschot', fire: 'Vuurschot', speed: 'Turbosprint', magnet: 'Magneet', giant: 'Reuzenspeler' },
+    powerups: { hawk: 'Valkenschot', fire: 'Vuurschot', speed: 'Turbosprint', magnet: 'Magneet', giant: 'Reuzenspeler', freeze: 'Vorst-aura', curve: 'Effectschot', dash: 'Raket-dash', shrink: 'Snelle Dwerg', longshot: 'Scherpschutter', heavy: 'Zware Tank', star: 'Superster' },
     weather: {
       clear: 'Heldere lucht en een schitterende grasmat!',
       rain: 'Het regent pijpenstelen! De bal stuitert gevaarlijk door.',
@@ -435,7 +442,7 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
     defaultPlayer: 'Zawodnik',
     teammate: 'kolegi z drużyny',
     openSpace: 'wolne pole',
-    powerups: { hawk: 'Strzał Jastrzębia', fire: 'Ognisty Strzał', speed: 'Turbosprint', magnet: 'Magnes', giant: 'Olbrzym' },
+    powerups: { hawk: 'Strzał Jastrzębia', fire: 'Ognisty Strzał', speed: 'Turbosprint', magnet: 'Magnes', giant: 'Olbrzym', freeze: 'Mroźna Aura', curve: 'Podkręcony Strzał', dash: 'Rakietowy Zryw', shrink: 'Zwinny Maluch', longshot: 'Snajper', heavy: 'Ciężki Czołg', star: 'Super Gwiazda' },
     weather: {
       clear: 'Czyste niebo, idealne warunki do gry.',
       rain: 'Pada deszcz! Murawa staje się niezwykle szybka.',
@@ -468,7 +475,7 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
     defaultPlayer: 'Игрок',
     teammate: 'партнёра',
     openSpace: 'свободную зону',
-    powerups: { hawk: 'Удар Ястреба', fire: 'Огненный удар', speed: 'Турбо-рывок', magnet: 'Магнит', giant: 'Гигант' },
+    powerups: { hawk: 'Удар Ястреба', fire: 'Огненный удар', speed: 'Турбо-рывок', magnet: 'Магнит', giant: 'Гигант', freeze: 'Ледяная аура', curve: 'Кручёный удар', dash: 'Ракетный рывок', shrink: 'Юркий малыш', longshot: 'Снайпер', heavy: 'Тяжёлый танк', star: 'Суперзвезда' },
     weather: {
       clear: 'Ясная погода, газон в отличном состоянии.',
       rain: 'Пошёл дождь! Поле становится быстрым и скользким.',
@@ -501,7 +508,7 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
     defaultPlayer: 'اللاعب',
     teammate: 'زميله',
     openSpace: 'المساحة الخالية',
-    powerups: { hawk: 'تسديدة الصقر', fire: 'الضربة النارية', speed: 'سرعة فائقة', magnet: 'المغناطيس', giant: 'اللاعب العملاق' },
+    powerups: { hawk: 'تسديدة الصقر', fire: 'الضربة النارية', speed: 'سرعة فائقة', magnet: 'المغناطيس', giant: 'اللاعب العملاق', freeze: 'هالة التجميد', curve: 'تسديدة ملتفة', dash: 'اندفاع صاروخي', shrink: 'رشيق صغير', longshot: 'قناص المرمى', heavy: 'الدبابة الثقيلة', star: 'النجم الخارق' },
     weather: {
       clear: 'الأجواء صافية وأرضية الملعب مثالية.',
       rain: 'بدأت الأمطار بالهطول! أرضية زلقة وسرعة عالية للكرة.',
@@ -529,7 +536,7 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
   },
   uk: {
     bcp47: 'uk-UA', redTeam: 'Червоні', blueTeam: 'Сині', defaultPlayer: 'Гравець', teammate: 'партнера', openSpace: 'вільну зону',
-    powerups: { hawk: 'Удар Яструба', fire: 'Вогняний удар', speed: 'Турбо', magnet: 'Магніт', giant: 'Велетень' },
+    powerups: { hawk: 'Удар Яструба', fire: 'Вогняний удар', speed: 'Турбо', magnet: 'Магніт', giant: 'Велетень', freeze: 'Крижана аура', curve: 'Закручений удар', dash: 'Ракетний ривок', shrink: 'Швидкий малюк', longshot: 'Снайпер', heavy: 'Важкий танк', star: 'Суперзірка' },
     weather: { clear: 'Ясна погода, чудовий газон.', rain: 'Дощ! Слизьке поле та швидкий м’яч.', snow: 'Снігопад! Гравці ковзають по газону.', sleet: 'Мокрий сніг із дощем! Дуже слизьке поле.', sunny: 'Сонячно! Швидша гра та потужні удари.', night: 'Увімкнені прожектори, чудовий нічний матч!' },
     lines: {
       start: ['Свисток арбітра! Матч розпочався!'], own_goal: ['АВТОГОЛ! Неприємний рикошет від {p}! ({sc})'],
@@ -542,7 +549,7 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
   },
   ro: {
     bcp47: 'ro-RO', redTeam: 'Echipa Roșie', blueTeam: 'Echipa Albastră', defaultPlayer: 'Jucător', teammate: 'coleg', openSpace: 'spațiul liber',
-    powerups: { hawk: 'Șut Șoim', fire: 'Șut de Foc', speed: 'Sprint Turbo', magnet: 'Magnet', giant: 'Uriaș' },
+    powerups: { hawk: 'Șut Șoim', fire: 'Șut de Foc', speed: 'Sprint Turbo', magnet: 'Magnet', giant: 'Uriaș', freeze: 'Aură de Gheață', curve: 'Șut cu Efect', dash: 'Salt Rachetă', shrink: 'Pitic Rapid', longshot: 'Lunetist', heavy: 'Tanc Greu', star: 'Super Stea' },
     weather: { clear: 'Cer senin și gazon perfect.', rain: 'Plouă torențial! Teren rapid și alunecos.', snow: 'Ninge pe stadion! Teren alunecos.', sleet: 'Lapoviță! Ploaie cu ninsoare pe gazon.', sunny: 'Soare puternic! Viteză și șuturi tari.', night: 'Nocturnă aprinsă pentru un meci spectaculos!' },
     lines: {
       start: ['Arbitrul fluieră startul partidei!'], own_goal: ['AUTOGOL! Ghinion teribil pentru {p}! ({sc})'],
@@ -555,7 +562,7 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
   },
   el: {
     bcp47: 'el-GR', redTeam: 'Κόκκινη Ομάδα', blueTeam: 'Μπλε Ομάδα', defaultPlayer: 'Παίκτης', teammate: 'συμπαίκτη', openSpace: 'κενό χώρο',
-    powerups: { hawk: 'Σουτ Γεράκι', fire: 'Φλεγόμενο Σουτ', speed: 'Σπριντ Τούρμπο', magnet: 'Μαγνήτης', giant: 'Γίγαντας' },
+    powerups: { hawk: 'Σουτ Γεράκι', fire: 'Φλεγόμενο Σουτ', speed: 'Σπριντ Τούρμπο', magnet: 'Μαγνήτης', giant: 'Γίγαντας', freeze: 'Παγωμένη Αύρα', curve: 'Φαλτσαριστό Σουτ', dash: 'Εκτίναξη Πυραύλου', shrink: 'Ευέλικτος Μικρός', longshot: 'Ελεύθερος Σκοπευτής', heavy: 'Βαρύ Τανκ', star: 'Σούπερ Αστέρι' },
     weather: { clear: 'Καθαρός ουρανός, ιδανικό γήπεδο.', rain: 'Βροχή στο γήπεδο! Ολισθηρός αγωνιστικός χώρος.', snow: 'Χιονίζει! Πολύ γλιστερό τερέν.', sleet: 'Χιονόνερο στο γήπεδο! Δύσκολες συνθήκες.', sunny: 'Ηλιοφάνεια! Μεγαλύτερη ταχύτητα και δυνατά σουτ.', night: 'Οι προβολείς άναψαν για μεγάλη βραδινή μάχη!' },
     lines: {
       start: ['Σέντρα στον μεγάλο αγώνα!'], own_goal: ['ΑΥΤΟΓΚΟΛ! Άτυχη στιγμή για τον {p}! ({sc})'],
@@ -568,7 +575,7 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
   },
   cs: {
     bcp47: 'cs-CZ', redTeam: 'Červení', blueTeam: 'Modří', defaultPlayer: 'Hráč', teammate: 'spoluhráče', openSpace: 'volného prostoru',
-    powerups: { hawk: 'Jestřábí rána', fire: 'Ohnivá střela', speed: 'Turbo sprint', magnet: 'Magnet', giant: 'Obr' },
+    powerups: { hawk: 'Jestřábí rána', fire: 'Ohnivá střela', speed: 'Turbo sprint', magnet: 'Magnet', giant: 'Obr', freeze: 'Ledová aura', curve: 'Falešná střela', dash: 'Raketový únik', shrink: 'Mrštný prcek', longshot: 'Odstřelovač', heavy: 'Těžký tank', star: 'Superhvězda' },
     weather: { clear: 'Jasné nebe, skvělý trávník.', rain: 'Prší! Míč na mokré trávě zrychluje.', snow: 'Sněží! Kluzký povrch pro všechny hráče.', sleet: 'Déšť se sněhem! Těžký a kluzký terén.', sunny: 'Slunce svítí! Vyšší tempo a tvrdší rány.', night: 'Reflektory svítí, parádní večerní duel!' },
     lines: {
       start: ['Rozhodčí pískl, zápas právě začal!'], own_goal: ['SMOLNÝ VLASTNÍ GÓL! {p} si dal vlastní branku! ({sc})'],
@@ -581,7 +588,7 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
   },
   hu: {
     bcp47: 'hu-HU', redTeam: 'Piros Csapat', blueTeam: 'Kék Csapat', defaultPlayer: 'Játékos', teammate: 'csapattársához', openSpace: 'üres területre',
-    powerups: { hawk: 'Sólyomlövés', fire: 'Tűzlövés', speed: 'Turbó', magnet: 'Mágnes', giant: 'Óriás' },
+    powerups: { hawk: 'Sólyomlövés', fire: 'Tűzlövés', speed: 'Turbó', magnet: 'Mágnes', giant: 'Óriás', freeze: 'Fagyos aura', curve: 'Csavart lövés', dash: 'Rakéta sprint', shrink: 'Fürge törpe', longshot: 'Mesterlövész', heavy: 'Nehéz tank', star: 'Szupercsillag' },
     weather: { clear: 'Tiszta égbolt, hibátlan gyep.', rain: 'Esik az eső! Csúszós pálya és gyors labda.', snow: 'Havazás a pályán! Óvatosan a kanyarokban.', sleet: 'Havas eső! Kőkemény téli viszonyok.', sunny: 'Napsütés! Még gyorsabb játék és erősebb lövések.', night: 'Felfénylenek a reflektorok, remek esti meccs!' },
     lines: {
       start: ['Sípszó! Elkezdődött a nagy mérkőzés!'], own_goal: ['ÖNGÓL! {p} balszerencsésen a saját kapujába talált! ({sc})'],
@@ -594,7 +601,7 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
   },
   sv: {
     bcp47: 'sv-SE', redTeam: 'Röda Laget', blueTeam: 'Blåa Laget', defaultPlayer: 'Spelare', teammate: 'lagkamraten', openSpace: 'fri yta',
-    powerups: { hawk: 'Hökskott', fire: 'Eldskott', speed: 'Turbosprint', magnet: 'Magnet', giant: 'Jätte' },
+    powerups: { hawk: 'Hökskott', fire: 'Eldskott', speed: 'Turbosprint', magnet: 'Magnet', giant: 'Jätte', freeze: 'Isaura', curve: 'Skruvat skott', dash: 'Raketryck', shrink: 'Kvick Liten', longshot: 'Prickskytt', heavy: 'Tung Stridsvagn', star: 'Superstjärna' },
     weather: { clear: 'Klart väder och perfekt gräs.', rain: 'Ösregn! Hal plan och snabb boll.', snow: 'Snöfall över arenan! Halt underlag.', sleet: 'Snöblandat regn! Tuffa vinterförhållanden.', sunny: 'Strålande sol! Högt tempo och stenhårda skott.', night: 'Strålkastarna lyser upp kvällsmatchen!' },
     lines: {
       start: ['Domaren blåser igång matchen!'], own_goal: ['SJÄLVMÅL! Olyckligt ingripande av {p}! ({sc})'],
@@ -607,7 +614,7 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
   },
   no: {
     bcp47: 'nb-NO', redTeam: 'Rødt Lag', blueTeam: 'Blått Lag', defaultPlayer: 'Spiller', teammate: 'medspilleren', openSpace: 'ledig rom',
-    powerups: { hawk: 'Haukskudd', fire: 'Flamme-skudd', speed: 'Turbosprint', magnet: 'Magnet', giant: 'Kjempe' },
+    powerups: { hawk: 'Haukskudd', fire: 'Flamme-skudd', speed: 'Turbosprint', magnet: 'Magnet', giant: 'Kjempe', freeze: 'Is-aura', curve: 'Skruskudd', dash: 'Rakettrykk', shrink: 'Kjapp Liten', longshot: 'Skarpskytter', heavy: 'Tung Tank', star: 'Superstjerne' },
     weather: { clear: 'Klart vær og fin matte.', rain: 'Regnet høljer ned! Glatt gress.', snow: 'Snøvær på stadion! Svært glatt dekke.', sleet: 'Sludd! Regn og snø skaper krevende forhold.', sunny: 'Solskinn! Høy fart og knallharde skudd.', night: 'Flomlysene er tent for kveldskamp!' },
     lines: {
       start: ['Dommeren blåser i gang kampen!'], own_goal: ['SELVMÅL! Uheldig berøring av {p}! ({sc})'],
@@ -620,7 +627,7 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
   },
   da: {
     bcp47: 'da-DK', redTeam: 'Rødt Hold', blueTeam: 'Blåt Hold', defaultPlayer: 'Spiller', teammate: 'holdkammeraten', openSpace: 'det frie rum',
-    powerups: { hawk: 'Høgeskud', fire: 'Ildskud', speed: 'Turbosprint', magnet: 'Magnet', giant: 'Kæmpe' },
+    powerups: { hawk: 'Høgeskud', fire: 'Ildskud', speed: 'Turbosprint', magnet: 'Magnet', giant: 'Kæmpe', freeze: 'Is-aura', curve: 'Skruet skud', dash: 'Raket-rych', shrink: 'Væver Lille', longshot: 'Snigskytte', heavy: 'Tung Kampvogn', star: 'Superstjerne' },
     weather: { clear: 'Klart vejr og flot bane.', rain: 'Regnvejr! Lynhurtig og glat bane.', snow: 'Snefald over stadion! Glat græstæppe.', sleet: 'Sludvejr! Både regn og sne over banen.', sunny: 'Solskin! Ekstra fart og hårde skud.', night: 'Projektørerne lyser op til aftenkamp!' },
     lines: {
       start: ['Kampen er fløjtet i gang!'], own_goal: ['SELMÅL! Uheldig afretning af {p}! ({sc})'],
@@ -633,7 +640,7 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
   },
   fi: {
     bcp47: 'fi-FI', redTeam: 'Punainen', blueTeam: 'Sininen', defaultPlayer: 'Pelaaja', teammate: 'joukkuetoverille', openSpace: 'vapaaseen tilaan',
-    powerups: { hawk: 'Haukkalaukaus', fire: 'Tulilaukaus', speed: 'Turbokiito', magnet: 'Magneetti', giant: 'Jätti' },
+    powerups: { hawk: 'Haukkalaukaus', fire: 'Tulilaukaus', speed: 'Turbokiito', magnet: 'Magneetti', giant: 'Jätti', freeze: 'Jääkehä', curve: 'Kierrelaukaus', dash: 'Rakettilähtö', shrink: 'Ketterä Pieni', longshot: 'Tarkka-ampuja', heavy: 'Raskas Tankki', star: 'Supertähti' },
     weather: { clear: 'Selkeä sää ja loistava nurmi.', rain: 'Sataa! Liukas kenttä ja nopea pallo.', snow: 'Lumisade peittää kentän! Liukasta on.', sleet: 'Räntäsade! Lunta ja vettä yhtä aikaa.', sunny: 'Aurinko paistaa! Vauhtia ja kovia vetoja.', night: 'Valonheittimet palavat upeassa iltaottelussa!' },
     lines: {
       start: ['Peli käynnistyy alkuvihellyksestä!'], own_goal: ['OMA MAALI! Ikävä epäonni pelaajalle {p}! ({sc})'],
@@ -646,7 +653,7 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
   },
   bg: {
     bcp47: 'bg-BG', redTeam: 'Червените', blueTeam: 'Сините', defaultPlayer: 'Играч', teammate: 'съотборник', openSpace: 'празното пространство',
-    powerups: { hawk: 'Ястребов удар', fire: 'Огнен удар', speed: 'Турбо спринт', magnet: 'Магнит', giant: 'Гигант' },
+    powerups: { hawk: 'Ястребов удар', fire: 'Огнен удар', speed: 'Турбо спринт', magnet: 'Магнит', giant: 'Гигант', freeze: 'Ледена аура', curve: 'Фалцов удар', dash: 'Ракетен спринт', shrink: 'Пъргав малък', longshot: 'Снайперист', heavy: 'Тежък танк', star: 'Супер звезда' },
     weather: { clear: 'Ясно време и отличен терен.', rain: 'Дъжд! Теренът е хлъзгав и бърз.', snow: 'Сняг вали над стадиона! Много хлъзгаво.', sleet: 'Суграшица! Дъжд и сняг усложняват играта.', sunny: 'Слънце! По-бърза игра и силни удари.', night: 'Прожекторите светят за невероятен нощен мач!' },
     lines: {
       start: ['Начален съдийски сигнал! Мачът започна!'], own_goal: ['АВТОГОЛ! Нещастно отиграване на {p}! ({sc})'],
@@ -659,7 +666,7 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
   },
   sr: {
     bcp47: 'sr-RS', redTeam: 'Crveni', blueTeam: 'Plavi', defaultPlayer: 'Igrač', teammate: 'saigraču', openSpace: 'prazan prostor',
-    powerups: { hawk: 'Sokolov udarac', fire: 'Vatreni šut', speed: 'Turbo sprint', magnet: 'Magnet', giant: 'Džin' },
+    powerups: { hawk: 'Sokolov udarac', fire: 'Vatreni šut', speed: 'Turbo sprint', magnet: 'Magnet', giant: 'Džin', freeze: 'Ledena aura', curve: 'Felš šut', dash: 'Raketni zalet', shrink: 'Okretni mališa', longshot: 'Snajper', heavy: 'Teški tenk', star: 'Super zvezda' },
     weather: { clear: 'Vedro vreme i odličan teren.', rain: 'Kiša pada! Lopta brzo klizi po travi.', snow: 'Sneg prekriva teren! Klizava podloga.', sleet: 'Susnežica! Kiša i sneg otežavaju kontrolu.', sunny: 'Sunce sija! Brža igra i snažniji šutevi.', night: 'Reflektori sijaju pod noćnim nebom!' },
     lines: {
       start: ['Sudija je dao znak za početak meča!'], own_goal: ['AUTOGOL! Nesrećan potez za {p}! ({sc})'],
@@ -672,7 +679,7 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
   },
   hr: {
     bcp47: 'hr-HR', redTeam: 'Crveni', blueTeam: 'Plavi', defaultPlayer: 'Igrač', teammate: 'suigraču', openSpace: 'prazan prostor',
-    powerups: { hawk: 'Sokolov udarac', fire: 'Vatreni šut', speed: 'Turbo sprint', magnet: 'Magnet', giant: 'Div' },
+    powerups: { hawk: 'Sokolov udarac', fire: 'Vatreni šut', speed: 'Turbo sprint', magnet: 'Magnet', giant: 'Div', freeze: 'Ledena aura', curve: 'Felš udarac', dash: 'Raketni trk', shrink: 'Okretni mali', longshot: 'Snajper', heavy: 'Teški tenk', star: 'Super zvijezda' },
     weather: { clear: 'Vedro vrijeme i sjajan travnjak.', rain: 'Kiša pada! Teren je mokar i brz.', snow: 'Snijeg pada po stadionu! Sklizak teren.', sleet: 'Susnježica! Kiša i snijeg zajedno.', sunny: 'Sunčano! Brža igra i jači udarci.', night: 'Reflektori gore za sjajnu noćnu utakmicu!' },
     lines: {
       start: ['Počela je utakmica! Sretno obim momčadima!'], own_goal: ['AUTOGOL! Nesretan potez za {p}! ({sc})'],
@@ -685,7 +692,7 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
   },
   ka: {
     bcp47: 'ka-GE', redTeam: 'წითელი გუნდი', blueTeam: 'ლურჯი გუნდი', defaultPlayer: 'მოთამაშე', teammate: 'თანაგუნდელს', openSpace: 'თავისუფალ სივრცეში',
-    powerups: { hawk: 'შევარდნის დარტყმა', fire: 'ცეცხლოვანი დარტყმა', speed: 'ტურბო სპრინტი', magnet: 'მაგნიტი', giant: 'გიგანტი' },
+    powerups: { hawk: 'შევარდნის დარტყმა', fire: 'ცეცხლოვანი დარტყმა', speed: 'ტურბო სპრინტი', magnet: 'მაგნიტი', giant: 'გიგანტი', freeze: 'ყინულის აურა', curve: 'მოხრილი დარტყმა', dash: 'სარაკეტო აჩქარება', shrink: 'სწრაფი პატარა', longshot: 'სნაიპერი', heavy: 'მძიმე ტანკი', star: 'სუპერ ვარსკვლავი' },
     weather: { clear: 'მოწმენდილი ცა და იდეალური მინდორი.', rain: 'წვიმა წამოვიდა! მოედანი სრიალა გახდა.', snow: 'თოვს სტადიონზე! ფრთხილად თოვლიან საფარზე.', sleet: 'თოვლჭყაპი! წვიმა და თოვლი ერთად.', sunny: 'მზიანი ამინდი! უფრო სწრაფი დარტყმები.', night: 'პროჟექტორები ანთია, ღამის დიდი მატჩი!' },
     lines: {
       start: ['მსაჯის სასტვენი გაისმა, მატჩი დაიწყო!'], own_goal: ['ავტოგოლი! {p} საკუთარ კარში ჩაჭრა ბურთი! ({sc})'],
@@ -698,7 +705,7 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
   },
   kk: {
     bcp47: 'kk-KZ', redTeam: 'Қызылдар', blueTeam: 'Көктер', defaultPlayer: 'Ойыншы', teammate: 'серіктесіне', openSpace: 'бос аймаққа',
-    powerups: { hawk: 'Сұңқар соққысы', fire: 'Жалынды соққы', speed: 'Турбо жылдамдық', magnet: 'Магнит', giant: 'Алып' },
+    powerups: { hawk: 'Сұңқар соққысы', fire: 'Жалынды соққы', speed: 'Турбо жылдамдық', magnet: 'Магнит', giant: 'Алып', freeze: 'Мұз аймағы', curve: 'Бұралған соққы', dash: 'Зымыран серпіні', shrink: 'Епті кішкентай', longshot: 'Мерген', heavy: 'Ауыр танк', star: 'Супер жұлдыз' },
     weather: { clear: 'Ашық аспан, алаң тамаша күйде.', rain: 'Жаңбыр жауып тұр! Алаң тайғақ.', snow: 'Қар жауып кетті! Ойыншылар тайғанақтауы мүмкін.', sleet: 'Қар аралас жаңбыр! Ауа райы өте күрделі.', sunny: 'Күн шықты! Соққылар күшейеді.', night: 'Стадион шамдары жанды, түнгі тартыс!' },
     lines: {
       start: ['Төреші ысқырығы шалынды, ойын басталды!'], own_goal: ['АВТОГОЛ! {p} өз қақпасына соғып алды! ({sc})'],
@@ -711,7 +718,7 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
   },
   uz: {
     bcp47: 'uz-UZ', redTeam: 'Qizillar', blueTeam: 'Ko‘klar', defaultPlayer: 'O‘yinchi', teammate: 'jamoadoshiga', openSpace: 'bo‘sh hududga',
-    powerups: { hawk: 'Lochin Zarbasi', fire: 'Olovli Zarba', speed: 'Tezkor Yugurish', magnet: 'Magnit', giant: 'Bahaybat' },
+    powerups: { hawk: 'Lochin Zarbasi', fire: 'Olovli Zarba', speed: 'Tezkor Yugurish', magnet: 'Magnit', giant: 'Bahaybat', freeze: 'Muz Qalqoni', curve: 'Buralma Zarba', dash: 'Raketa Shiddati', shrink: 'Chaqqon Kichik', longshot: 'Snayper', heavy: 'Og‘ir Tank', star: 'Super Yulduz' },
     weather: { clear: 'Havo ochiq, maydon aʼlo darajada.', rain: 'Yomg‘ir boshlandi! Maydon sirpanchiq.', snow: 'Qor yog‘moqda! O‘yinchilar sirpanishi mumkin.', sleet: 'Qor aralash yomg‘ir! Qiyin va nam maydon.', sunny: 'Quyoshli havo! Tezlik va kuchli zarbalar.', night: 'Stadion chiroqlari yondi, tungi bahs!' },
     lines: {
       start: ['Hakam hushtagi chalindi, o‘yin boshlandi!'], own_goal: ['AVTOGOL! {p} to‘pni o‘z darvozasiga kiritdi! ({sc})'],
@@ -724,7 +731,7 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
   },
   fa: {
     bcp47: 'fa-IR', redTeam: 'تیم قرمز', blueTeam: 'تیم آبی', defaultPlayer: 'بازیکن', teammate: 'هم‌تیمی', openSpace: 'فضای خالی',
-    powerups: { hawk: 'شوت شاهین', fire: 'شوت آتشین', speed: 'سرعت توربو', magnet: 'آهنربا', giant: 'غول' },
+    powerups: { hawk: 'شوت شاهین', fire: 'شوت آتشین', speed: 'سرعت توربو', magnet: 'آهنربا', giant: 'غول', freeze: 'هاله یخی', curve: 'شوت کات‌دار', dash: 'جهش موشکی', shrink: 'کوچک چابک', longshot: 'تک‌تیرانداز', heavy: 'تانک سنگین', star: 'سوپر ستاره' },
     weather: { clear: 'هوا صاف و زمین آماده یک بازی بزرگ است.', rain: 'باران می‌بارد! زمین لغزنده شده است.', snow: 'بارش برف روی چمن! کنترل توپ سخت می‌شود.', sleet: 'باران همراه با برف! شرایط کاملاً لغزنده.', sunny: 'آفتاب درخشان! سرعت بالا و شوت‌های کوبنده.', night: 'نورافکن‌ها روشن شد؛ یک شب فوتبالی تماشایی!' },
     lines: {
       start: ['سوت آغاز بازی به صدا درآمد!'], own_goal: ['گل به خودی! بدشانسی بزرگ برای {p}! ({sc})'],
@@ -737,7 +744,7 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
   },
   he: {
     bcp47: 'he-IL', redTeam: 'אדומים', blueTeam: 'כחולים', defaultPlayer: 'שחקן', teammate: 'חבר לקבוצה', openSpace: 'לשטח הפנוי',
-    powerups: { hawk: 'בעיטת נץ', fire: 'בעיטת אש', speed: 'ספרינט טורבו', magnet: 'מגנט', giant: 'ענק' },
+    powerups: { hawk: 'בעיטת נץ', fire: 'בעיטת אש', speed: 'ספרינט טורבו', magnet: 'מגנט', giant: 'ענק', freeze: 'הילת קרח', curve: 'בעיטה מסובבת', dash: 'זינוק רקטה', shrink: 'זעיר זריז', longshot: 'צלף', heavy: 'טנק כבד', star: 'סופר כוכב' },
     weather: { clear: 'שמיים בהירים ומגרש מושלם.', rain: 'גשם יורד! המגרש רטוב ומהיר.', snow: 'שלג יורד! משטח חלקלק במיוחד.', sleet: 'גשם מעורב בשלג! תנאים מאתגרים.', sunny: 'שמש חזקה! מהירות ובעיטות חזקות יותר.', night: 'הזרקורים דולקים לקרב ערב ענק!' },
     lines: {
       start: ['שריקת הפתיחה נשמעה, יצאנו לדרך!'], own_goal: ['שער עצמי כואב של {p}! ({sc})'],
@@ -750,7 +757,7 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
   },
   hi: {
     bcp47: 'hi-IN', redTeam: 'लाल टीम', blueTeam: 'नीली टीम', defaultPlayer: 'खिलाड़ी', teammate: 'साथी खिलाड़ी', openSpace: 'खाली जगह',
-    powerups: { hawk: 'हॉक शॉट', fire: 'फायर शॉट', speed: 'टर्बो स्प्रिंट', magnet: 'मैग्नेट', giant: 'विशाल खिलाड़ी' },
+    powerups: { hawk: 'हॉक शॉट', fire: 'फायर शॉट', speed: 'टर्बो स्प्रिंट', magnet: 'मैग्नेट', giant: 'विशाल खिलाड़ी', freeze: 'बर्फीला घेरा', curve: 'कर्व शॉट', dash: 'रॉकेट डैश', shrink: 'तेज़ छोटा खिलाड़ी', longshot: 'स्नाइपर शॉट', heavy: 'हैवी टैंक', star: 'सुपर स्टार' },
     weather: { clear: 'मौसम साफ है और मैदान शानदार है।', rain: 'तेज बारिश शुरू! मैदान फिसलन भरा हो गया है।', snow: 'बर्फबारी हो रही है! नियंत्रण रखना मुश्किल होगा।', sleet: 'बारिश और बर्फ एक साथ! बेहद फिसलन भरा मैदान।', sunny: 'तेज धूप! अब और भी तेज शॉट देखने को मिलेंगे।', night: 'स्टेडियम की फ्लडलाइट्स जल उठी हैं, रात का रोमांचक मुकाबला!' },
     lines: {
       start: ['रेफरी की सीटी और महामुकाबला शुरू!'], own_goal: ['ओह! {p} से आत्मघाती गोल! ({sc})'],
@@ -763,7 +770,7 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
   },
   id: {
     bcp47: 'id-ID', redTeam: 'Tim Merah', blueTeam: 'Tim Biru', defaultPlayer: 'Pemain', teammate: 'rekan setim', openSpace: 'ruang kosong',
-    powerups: { hawk: 'Tembakan Elang', fire: 'Tembakan Api', speed: 'Lari Turbo', magnet: 'Magnet', giant: 'Raksasa' },
+    powerups: { hawk: 'Tembakan Elang', fire: 'Tembakan Api', speed: 'Lari Turbo', magnet: 'Magnet', giant: 'Raksasa', freeze: 'Aura Es', curve: 'Tendangan Melengkung', dash: 'Lompatan Roket', shrink: 'Kecil Lincah', longshot: 'Penembak Jitu', heavy: 'Tank Berat', star: 'Bintang Super' },
     weather: { clear: 'Cuaca cerah, lapangan sempurna.', rain: 'Hujan turun deras! Lapangan licin sekali.', snow: 'Salju turun! Pemain bisa terpeleset.', sleet: 'Hujan bercampur salju! Kondisi sangat licin.', sunny: 'Cerah terik! Tempo makin cepat dan tendangan keras.', night: 'Lampu stadion menyala terang untuk duel malam!' },
     lines: {
       start: ['Peluit kick-off berbunyi, pertandingan dimulai!'], own_goal: ['GOL BUNUH DIRI! Sial sekali {p}! ({sc})'],
@@ -776,7 +783,7 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
   },
   vi: {
     bcp47: 'vi-VN', redTeam: 'Đội Đỏ', blueTeam: 'Đội Xanh', defaultPlayer: 'Cầu thủ', teammate: 'đồng đội', openSpace: 'khoảng trống',
-    powerups: { hawk: 'Cú Sút Diều Hâu', fire: 'Sút Lửa', speed: 'Chạy Nước Rút', magnet: 'Nam Châm', giant: 'Khổng Lồ' },
+    powerups: { hawk: 'Cú Sút Diều Hâu', fire: 'Sút Lửa', speed: 'Chạy Nước Rút', magnet: 'Nam Châm', giant: 'Khổng Lồ', freeze: 'Vòng Băng Giá', curve: 'Sút Xoáy', dash: 'Lướt Tên Lửa', shrink: 'Nhỏ Nhanh Nhẹn', longshot: 'Xạ Thủ', heavy: 'Xe Tăng Nặng', star: 'Siêu Sao' },
     weather: { clear: 'Trời quang đãng, mặt sân hoàn hảo.', rain: 'Trời đổ mưa! Mặt sân trơn trượt và bóng đi nhanh.', snow: 'Tuyết rơi trắng sân! Rất dễ trượt ngã.', sleet: 'Mưa tuyết lạnh giá! Điều kiện thi đấu cực trơn.', sunny: 'Nắng đẹp! Tốc độ trận đấu được đẩy lên cao.', night: 'Đèn sân bật sáng cho trận cầu rực lửa buổi tối!' },
     lines: {
       start: ['Tiếng còi khai cuộc vang lên, trận đấu bắt đầu!'], own_goal: ['PHẢN LƯỚI NHÀ! Pha chạm bóng đáng tiếc của {p}! ({sc})'],
@@ -789,7 +796,7 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
   },
   th: {
     bcp47: 'th-TH', redTeam: 'ทีมแดง', blueTeam: 'ทีมน้ำเงิน', defaultPlayer: 'ผู้เล่น', teammate: 'เพื่อนร่วมทีม', openSpace: 'พื้นที่ว่าง',
-    powerups: { hawk: 'ลูกยิงเหยี่ยว', fire: 'ลูกยิงเพลิง', speed: 'วิ่งเทอร์โบ', magnet: 'แม่เหล็ก', giant: 'ยักษ์ใหญ่' },
+    powerups: { hawk: 'ลูกยิงเหยี่ยว', fire: 'ลูกยิงเพลิง', speed: 'วิ่งเทอร์โบ', magnet: 'แม่เหล็ก', giant: 'ยักษ์ใหญ่', freeze: 'ออร่าน้ำแข็ง', curve: 'ลูกยิงโค้ง', dash: 'พุ่งจรวด', shrink: 'จิ๋วคล่องตัว', longshot: 'สไนเปอร์', heavy: 'รถถังหนัก', star: 'ซูเปอร์สตาร์' },
     weather: { clear: 'ท้องฟ้าแจ่มใส สนามสมบูรณ์แบบ', rain: 'ฝนตกลงมาแล้ว! สนามลื่นและบอลเร็วมาก', snow: 'หิมะตกทั่วสนาม! ระวังลื่นล้ม', sleet: 'ฝนปนหิมะ! สนามทั้งเปียกและลื่นมาก', sunny: 'แดดจัด! เกมเร็วและยิงแรงยิ่งขึ้น', night: 'เปิดไฟสนามเต็มพิกัด พร้อมศึกยามค่ำคืน!' },
     lines: {
       start: ['ผู้ตัดสินเป่านกหวีดเริ่มเกมแล้ว!'], own_goal: ['เข้าประตูตัวเอง! โชคร้ายของ {p}! ({sc})'],
@@ -802,7 +809,7 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
   },
   ja: {
     bcp47: 'ja-JP', redTeam: 'レッドチーム', blueTeam: 'ブルーチーム', defaultPlayer: '選手', teammate: '味方', openSpace: 'スペース',
-    powerups: { hawk: 'ホークシュート', fire: 'ファイヤーショット', speed: 'ターボスプリント', magnet: 'マグネット', giant: 'ジャイアント' },
+    powerups: { hawk: 'ホークシュート', fire: 'ファイヤーショット', speed: 'ターボスプリント', magnet: 'マグネット', giant: 'ジャイアント', freeze: 'フリーズオーラ', curve: 'カーブシュート', dash: 'ロケットダッシュ', shrink: 'ミニスピード', longshot: 'スナイパー', heavy: 'ヘビータンク', star: 'スーパースター' },
     weather: { clear: '晴れ渡り、最高のピッチコンディションです。', rain: '雨が降り出しました！スリッピーなピッチになります。', snow: 'スタジアムに雪が降ってきました！足元に注意です。', sleet: 'みぞれ交じりの雨と雪！非常に滑りやすい悪天候です。', sunny: '日差しが差し込み、シュートもさらに鋭くなります！', night: 'ナイター照明が点灯し、素晴らしい夜の決戦です！' },
     lines: {
       start: ['キックオフの笛が鳴り、熱戦がスタート！'], own_goal: ['痛恨のオウンゴール！{p}が自陣ネットへ！({sc})'],
@@ -815,7 +822,7 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
   },
   ko: {
     bcp47: 'ko-KR', redTeam: '레드 팀', blueTeam: '블루 팀', defaultPlayer: '선수', teammate: '동료', openSpace: '빈 공간',
-    powerups: { hawk: '호크 슛', fire: '파이어 슛', speed: '터보 질주', magnet: '자석', giant: '자이언트' },
+    powerups: { hawk: '호크 슛', fire: '파이어 슛', speed: '터보 질주', magnet: '자석', giant: '자이언트', freeze: '빙결 오라', curve: '감아차기', dash: '로켓 대시', shrink: '미니 민첩', longshot: '스나이퍼', heavy: '헤비 탱크', star: '슈퍼스타' },
     weather: { clear: '맑은 하늘, 완벽한 잔디 상태입니다.', rain: '비가 내리기 시작합니다! 미끄러운 그라운드.', snow: '눈이 내립니다! 선수들이 미끄러질 수 있습니다.', sleet: '진눈깨비! 비와 눈이 섞여 매우 미끄럽습니다.', sunny: '화창한 날씨! 더 빠르고 강한 슈팅이 나옵니다.', night: '야간 조명이 켜지며 멋진 야간 경기가 펼쳐집니다!' },
     lines: {
       start: ['주심의 휘슬과 함께 빅매치가 시작됩니다!'], own_goal: ['아! 자책골! {p}의 불운한 터치입니다! ({sc})'],
@@ -828,7 +835,7 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
   },
   zh: {
     bcp47: 'zh-CN', redTeam: '红队', blueTeam: '蓝队', defaultPlayer: '球员', teammate: '队友', openSpace: '空当',
-    powerups: { hawk: '猎鹰重炮', fire: '烈焰射门', speed: '极速冲刺', magnet: '磁铁', giant: '巨人模式' },
+    powerups: { hawk: '猎鹰重炮', fire: '烈焰射门', speed: '极速冲刺', magnet: '磁铁', giant: '巨人模式', freeze: '冰霜光环', curve: '香蕉球', dash: '火箭冲刺', shrink: '灵巧迷你', longshot: '狙击远射', heavy: '重装坦克', star: '超级巨星' },
     weather: { clear: '天气晴朗，场地条件完美。', rain: '下起大雨！场地变得湿滑，球速加快。', snow: '球场飘起雪花！注意脚下打滑。', sleet: '雨夹雪天气！又湿又滑，极具挑战性。', sunny: '阳光灿烂！比赛节奏更快，射门更有力量。', night: '球场灯光点亮，夜战气氛拉满！' },
     lines: {
       start: ['裁判吹响开场哨，精彩对决正式开始！'], own_goal: ['乌龙球！{p}不慎将球挡入自家球门！({sc})'],
@@ -841,7 +848,7 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
   },
   sw: {
     bcp47: 'sw-KE', redTeam: 'Timu Nyekundu', blueTeam: 'Timu ya Bluu', defaultPlayer: 'Mchezaji', teammate: 'mchezaji mwenzake', openSpace: 'nafasi wazi',
-    powerups: { hawk: 'Shuti la Mwewe', fire: 'Shuti la Moto', speed: 'Kasi Kubwa', magnet: 'Sumaku', giant: 'Jitu' },
+    powerups: { hawk: 'Shuti la Mwewe', fire: 'Shuti la Moto', speed: 'Kasi Kubwa', magnet: 'Sumaku', giant: 'Jitu', freeze: 'Nguvu ya Barafu', curve: 'Shuti la Mviringo', dash: 'Mbio za Roketi', shrink: 'Mdogo Mwepesi', longshot: 'Mshambuliaji Mahiri', heavy: 'Kifaru Kizito', star: 'Nyota Kuu' },
     weather: { clear: 'Hali ya hewa ni safi na uwanja uko sawa.', rain: 'Mvua inanyesha! Uwanja unateleza sana.', snow: 'Theluji inanyesha uwanjani! Utelezi mwingi.', sleet: 'Mvua na theluji pamoja! Hali ngumu na utelezi.', sunny: 'Jua kali! Kasi inaongezeka na mashuti makali.', night: 'Taa za uwanja zimewaka kwa pambano la usiku!' },
     lines: {
       start: ['Firimbi imepulizwa, mechi imeanza!'], own_goal: ['AJIFUNGA! Bahati mbaya kwa {p}! ({sc})'],
@@ -854,7 +861,7 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
   },
   am: {
     bcp47: 'am-ET', redTeam: 'ቀይ ቡድን', blueTeam: 'ሰማያዊ ቡድን', defaultPlayer: 'ተጫዋች', teammate: 'የቡድን ጓደኛ', openSpace: 'ክፍት ቦታ',
-    powerups: { hawk: 'ኃይለኛ ምት', fire: 'የእሳት ምት', speed: 'ፈጣን ሩጫ', magnet: 'ማግኔት', giant: 'ግዙፍ' },
+    powerups: { hawk: 'ኃይለኛ ምት', fire: 'የእሳት ምት', speed: 'ፈጣን ሩጫ', magnet: 'ማግኔት', giant: 'ግዙፍ', freeze: 'የበረዶ ዙርያ', curve: 'ጠማማ ምት', dash: 'የሮኬት መሽቀንጠር', shrink: 'ፈጣን ትንሽ', longshot: 'ስናይፐር', heavy: 'ከባድ ታንክ', star: 'ልዕለ ኮከብ' },
     weather: { clear: 'ሰማዩ ጥሩ ነው ሜዳውም ዝግጁ ነው።', rain: 'ዝናብ ጀምሯል! ሜዳው የሚያንሸራትት ሆኗል።', snow: 'በረዶ እየዘነበ ነው! ሜዳው በጣም ያንሸራትታል።', sleet: 'ዝናብና በረዶ አብሮ እየዘነበ ነው!', sunny: 'ፀሐያማ አየር! ፍጥነት እና ኃይለኛ ምቶች ይጠበቃሉ።', night: 'የስታዲየሙ መብራቶች በርተዋል!' },
     lines: {
       start: ['ዳኛው ፊሽካ ነፉ፣ ጨዋታው ተጀምሯል!'], own_goal: ['በራስ ላይ ጎል! ለ {p} አሳዛኝ አጋጣሚ! ({sc})'],
@@ -867,7 +874,7 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
   },
   ha: {
     bcp47: 'ha-NG', redTeam: 'Ƙungiyar Ja', blueTeam: 'Ƙungiyar Shuɗi', defaultPlayer: 'Ɗan wasa', teammate: 'abokin wasa', openSpace: 'fili mai fadi',
-    powerups: { hawk: 'Harbin Shaho', fire: 'Harbin Wuta', speed: 'Gudu Mai Zafi', magnet: 'Maganadisu', giant: 'Ƙato' },
+    powerups: { hawk: 'Harbin Shaho', fire: 'Harbin Wuta', speed: 'Gudu Mai Zafi', magnet: 'Maganadisu', giant: 'Ƙato', freeze: 'Kankarar Sanyi', curve: 'Lanƙwasar Harbi', dash: 'Tsalle na Roka', shrink: 'Ƙarami Mai Sauri', longshot: 'Mai Nesa', heavy: 'Tanki Mai Nauyi', star: 'Tauraro Mai Karfi' },
     weather: { clear: 'Sararin samaniya ya washe, fili ya yi kyau.', rain: 'Ana ruwan sama! Fili ya zama mai santsi.', snow: 'Dusar ƙanƙara tana sauka! Fili yana zamewa.', sleet: 'Ruwa haɗe da dusar ƙanƙara! Fili mai santsi sosai.', sunny: 'Rana ta fito! Gudu da bugun ƙwallo sun ƙaru.', night: 'Fitilun filin wasa sun haskaka wasan dare!' },
     lines: {
       start: ['Alƙali ya busa usur, wasa ya fara!'], own_goal: ['KUSKURE! {p} ya ci ragar kansa! ({sc})'],
@@ -880,7 +887,7 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
   },
   yo: {
     bcp47: 'yo-NG', redTeam: 'Ẹgbẹ́ Pupa', blueTeam: 'Ẹgbẹ́ Búlúù', defaultPlayer: 'Agbábọ́ọ̀lù', teammate: 'ẹlẹgbẹ́ rẹ̀', openSpace: 'àyè ọ̀fẹ́',
-    powerups: { hawk: 'Ìgbá Àṣá', fire: 'Ìgbá Iná', speed: 'Ìsáré Kíákíá', magnet: 'Òòfà', giant: 'Ògìrì' },
+    powerups: { hawk: 'Ìgbá Àṣá', fire: 'Ìgbá Iná', speed: 'Ìsáré Kíákíá', magnet: 'Òòfà', giant: 'Ògìrì', freeze: 'Òtútù Dídì', curve: 'Ìgbá Yíká', dash: 'Ìfò Rọ́kẹ́ẹ̀tì', shrink: 'Kékeré Tó Yára', longshot: 'Afọ́júsùn Jíjìn', heavy: 'Ọkọ̀ Agbára', star: 'Ìràwọ̀ Ńlá' },
     weather: { clear: 'Ojú ọjọ́ mọ́ kedere, pápá dára púpọ̀.', rain: 'Òjò bẹ̀rẹ̀ sí rọ̀! Ilẹ̀ ti ń yọ̀.', snow: 'Ìrì dídì ń rọ̀! Pápá ti di yíyọ̀.', sleet: 'Òjò àti ìrì dídì papọ̀! Ilẹ̀ nira gan-an.', sunny: 'Oòrùn ràn! Eré yóò yára sí i.', night: 'Àwọn fìtílà pápá ti tàn fún eré alẹ́!' },
     lines: {
       start: ['Adájọ́ ti fọn fèrè, eré bẹ̀rẹ̀!'], own_goal: ['ÀṢÌṢE! {p} gba bọ́ọ̀lù sínú àwọ̀n ara rẹ̀! ({sc})'],
@@ -893,7 +900,7 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
   },
   ig: {
     bcp47: 'ig-NG', redTeam: 'Ndị Uhie', blueTeam: 'Ndị Anụnụ', defaultPlayer: 'Onye egwu', teammate: 'onye otu ya', openSpace: 'ohere efu',
-    powerups: { hawk: 'Ọgba Egbe', fire: 'Ọgba Ọkụ', speed: 'Ọsọ Ngwa Ngwa', magnet: 'Ndọta', giant: 'Nnukwu' },
+    powerups: { hawk: 'Ọgba Egbe', fire: 'Ọgba Ọkụ', speed: 'Ọsọ Ngwa Ngwa', magnet: 'Ndọta', giant: 'Nnukwu', freeze: 'Ikuku Oyi', curve: 'Ọgba Ntụgharị', dash: 'Ọsọ Rọketi', shrink: 'Obere Dị Ngwa', longshot: 'Ọgba Dị Anya', heavy: 'Tankị Dị Arọ', star: 'Kpakpando Ukwu' },
     weather: { clear: 'Eluigwe dị ọcha, ámá egwuregwu dị mma.', rain: 'Mmiri ozuzo amalitela! Ala na-amị amị.', snow: 'Snow na-ada! Ala dị oke mịrị amị.', sleet: 'Mmiri ozuzo na snow gwakọtara! Ọnọdụ siri ike.', sunny: 'Anwụ na-acha! Ọsọ na ọgba siri ike karịa.', night: 'Ọkụ ámá egwuregwu amụnyela maka egwu abalị!' },
     lines: {
       start: ['Onye ọka ikpe afụọla opi, egwu amalitela!'], own_goal: ['Goolu onwe! Ihe ọjọọ maka {p}! ({sc})'],
@@ -906,7 +913,7 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
   },
   zu: {
     bcp47: 'zu-ZA', redTeam: 'Iqembu Elibomvu', blueTeam: 'Iqembu Eliluhlaza', defaultPlayer: 'Umdlali', teammate: 'uzakwabo', openSpace: 'indawana evulekile',
-    powerups: { hawk: 'Ukukhahlela Okunamandla', fire: 'Ukukhahlela Komlilo', speed: 'Ijubane Elikhulu', magnet: 'Uzibuthe', giant: 'Umdondoshiya' },
+    powerups: { hawk: 'Ukukhahlela Okunamandla', fire: 'Ukukhahlela Komlilo', speed: 'Ijubane Elikhulu', magnet: 'Uzibuthe', giant: 'Umdondoshiya', freeze: 'Umoya Oqandayo', curve: 'Ukukhahlela Okugobayo', dash: 'Ukugxuma Kwerokhethi', shrink: 'Omncane Osheshayo', longshot: 'Umcibisheli Kude', heavy: 'Ithangi Elisindayo', star: 'Inkanyezi Enkulu' },
     weather: { clear: 'Izulu licwathile, inkundla ilungile.', rain: 'Izulu liyana! Inkundla iyashibilika.', snow: 'Iqhwa liyawa! Kuyashibilika kakhulu.', sleet: 'Imvula ehambisana neqhwa! Isimo esinzima.', sunny: 'Libalele! Ijubane nokushaya kakhulu.', night: 'Izibani zenkundla zikhanya ebusuku!' },
     lines: {
       start: ['Umlomo wempempe ukhaliwe, umdlalo usuqalile!'], own_goal: ['IGOLI ELINGALUNGILE! {p} uzifakele yena! ({sc})'],
@@ -919,7 +926,7 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
   },
   af: {
     bcp47: 'af-ZA', redTeam: 'Rooi Span', blueTeam: 'Blou Span', defaultPlayer: 'Speler', teammate: 'spanmaat', openSpace: 'oop spasie',
-    powerups: { hawk: 'Valkskoot', fire: 'Vuurskoot', speed: 'Turbospoed', magnet: 'Magneet', giant: 'Reus' },
+    powerups: { hawk: 'Valkskoot', fire: 'Vuurskoot', speed: 'Turbospoed', magnet: 'Magneet', giant: 'Reus', freeze: 'Ysaura', curve: 'Swierige Skoot', dash: 'Vuurpylsprong', shrink: 'Flukse Dwerg', longshot: 'Skerpskutter', heavy: 'Swaar Tenk', star: 'Superster' },
     weather: { clear: 'Helder lug en perfekte grasperk.', rain: 'Dit reën hard! Die veld is glad en vinnig.', snow: 'Sneeu op die veld! Baie gladde toestande.', sleet: 'Ysreën! Reën en sneeu saam op die veld.', sunny: 'Sonskyn! Vinniger spel en kragtiger skote.', night: 'Stadionligte brand vir hierdie aandwedstryd!' },
     lines: {
       start: ['Die fluitjie blaas en die wedstryd begin!'], own_goal: ['EIE DOEL! Ongelukkige aanraking deur {p}! ({sc})'],
@@ -932,7 +939,7 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
   },
   so: {
     bcp47: 'so-SO', redTeam: 'Kooxda Cas', blueTeam: 'Kooxda Buluug', defaultPlayer: 'Ciyaaryahan', teammate: 'saaxiibkiis', openSpace: 'bannaan',
-    powerups: { hawk: 'Laag Xooggan', fire: 'Laag Dab ah', speed: 'Orod Degdeg ah', magnet: 'Birlab', giant: 'Weyn' },
+    powerups: { hawk: 'Laag Xooggan', fire: 'Laag Dab ah', speed: 'Orod Degdeg ah', magnet: 'Birlab', giant: 'Weyn', freeze: 'Qabow Baraf', curve: 'Laag Qalloocan', dash: 'Ordiid Gantaal', shrink: 'Yar oo Dhakhso Leh', longshot: 'Toogasho Fog', heavy: 'Taangi Culus', star: 'Xiddig Sare' },
     weather: { clear: 'Hawadu way caddahay, garoonkuna waa fiican yahay.', rain: 'Roob baa da’aya! Garoonku wuu sibxanayaa.', snow: 'Baraf baa da’aya! Aad buu u sibxanayaa.', sleet: 'Roob iyo baraf isku jira! Xaalad adag.', sunny: 'Qorrax baa jirta! Xawaare iyo laago xoog leh.', night: 'Nalalka garoonka baa shidan ciyaartan habeenka!' },
     lines: {
       start: ['Siidhigii waa yeeray, ciyaartu way bilaabatay!'], own_goal: ['GOOL ISKA DHALIS! Nasiib xumo u dhacday {p}! ({sc})'],
