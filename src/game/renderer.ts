@@ -3,6 +3,7 @@ import {
   FieldPowerup,
   GameSettings,
   GoalParticle,
+  OffsideVisual,
   PlayerEntity,
   PowerupType,
   StadiumConfig,
@@ -523,7 +524,8 @@ export class CanvasRenderer {
     alpha: number,
     fieldPowerup?: FieldPowerup | null,
     ballFire?: PowerupType | null,
-    weather: WeatherType = 'clear'
+    weather: WeatherType = 'clear',
+    offsideInfo?: { liveLineX?: number | null; frozen?: OffsideVisual | null } | null
   ): void {
     this.ensureConfig(stadium, settings);
 
@@ -539,6 +541,58 @@ export class CanvasRenderer {
     if (weather !== 'clear') {
       const lowEnd = settings.perfBoost || settings.resolution < 1;
       this.renderWeatherGround(ctx, stadium, players, ball, weather, lowEnd);
+    }
+
+    // 1.5 Render live offside line or VAR offside freeze lines
+    if (offsideInfo?.frozen) {
+      const fz = offsideInfo.frozen;
+      ctx.save();
+      const xMin = Math.min(fz.lineX, fz.offenderX);
+      const xW = Math.abs(fz.offenderX - fz.lineX);
+      if (xW > 1) {
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.16)';
+        ctx.fillRect(xMin, stadium.pitchY, xW, stadium.pitchHeight);
+      }
+      ctx.setLineDash([7, 5]);
+      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = '#facc15';
+      ctx.beginPath();
+      ctx.moveTo(fz.lineX, stadium.pitchY);
+      ctx.lineTo(fz.lineX, stadium.pitchY + stadium.pitchHeight);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.moveTo(fz.offenderX, stadium.pitchY);
+      ctx.lineTo(fz.offenderX, stadium.pitchY + stadium.pitchHeight);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(fz.offenderX, fz.offenderY, 23, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+      const badgeX = Math.max(stadium.pitchX + 52, Math.min(stadium.pitchX + stadium.pitchWidth - 52, fz.lineX));
+      ctx.fillRect(badgeX - 42, stadium.pitchY + 6, 84, 20);
+      ctx.font = '700 11px "Segoe UI", Arial, sans-serif';
+      ctx.fillStyle = '#fde047';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🚩 VAR OFSAYT', badgeX, stadium.pitchY + 16);
+      ctx.restore();
+    } else if (typeof offsideInfo?.liveLineX === 'number' && !settings.perfBoost) {
+      ctx.save();
+      ctx.setLineDash([6, 6]);
+      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.30)';
+      ctx.beginPath();
+      ctx.moveTo(offsideInfo.liveLineX, stadium.pitchY);
+      ctx.lineTo(offsideInfo.liveLineX, stadium.pitchY + stadium.pitchHeight);
+      ctx.stroke();
+      ctx.restore();
     }
 
     // 2. Render particles (if enabled)

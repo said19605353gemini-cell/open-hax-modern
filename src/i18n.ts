@@ -109,7 +109,13 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     goalBlue: 'GOL! MAVİ TAKIM!',
     pausedBanner: 'OYUN DURAKLATILDI (P)',
     soundOn: 'Ses: Açık',
-    soundOff: 'Ses: Kapalı'
+    soundOff: 'Ses: Kapalı',
+    offsideOn: '🚩 Ofsayt: Açık',
+    offsideOff: '🚩 Ofsayt: Kapalı',
+    commentatorEnable: '🎙️ Türkçe Spiker Sistemi (Canlı Anlatım)',
+    commentatorVoice: '🔊 Spiker Sesli Okuma (Türkçe Ses)',
+    stageCommentatorOn: '🎙️ Spiker: Açık',
+    stageCommentatorOff: '🎙️ Spiker: Kapalı'
   },
   en: {
     navNews: 'News',
@@ -166,7 +172,13 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     goalBlue: 'GOAL! BLUE TEAM!',
     pausedBanner: 'GAME PAUSED (P)',
     soundOn: 'Sound: On',
-    soundOff: 'Sound: Off'
+    soundOff: 'Sound: Off',
+    offsideOn: '🚩 Offside: On',
+    offsideOff: '🚩 Offside: Off',
+    commentatorEnable: '🎙️ Turkish Commentator (Live Ticker)',
+    commentatorVoice: '🔊 Commentator Speech Audio',
+    stageCommentatorOn: '🎙️ Spiker: On',
+    stageCommentatorOff: '🎙️ Spiker: Off'
   },
   fr: {
     navNews: 'Actualités',

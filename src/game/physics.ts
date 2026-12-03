@@ -26,6 +26,7 @@ export interface StepResult {
   savedById?: string;
   powerKickType?: PowerupType | null;
   kickoffCleared?: boolean;
+  hitPost?: boolean;
 }
 
 interface PhysicsParams {
@@ -608,7 +609,8 @@ export function stepPhysicsTick(
   },
   kickoffTeam: Team | null = null,
   weather: WeatherType = 'clear',
-  fieldPowerup: FieldPowerup | null = null
+  fieldPowerup: FieldPowerup | null = null,
+  offsideEnabled = false
 ): StepResult {
   const hz = Math.max(30, Math.min(500, physicsHz || 60));
   const dtScale = 60 / hz;
@@ -669,6 +671,7 @@ export function stepPhysicsTick(
   const playerMoving = new Uint8Array(activePlayers.length);
 
   let kicked = false;
+  let hitPost = false;
   let powerKickType: PowerupType | null = null;
   let touchedById: string | undefined;
   let savedById: string | undefined;
@@ -699,7 +702,8 @@ export function stepPhysicsTick(
         dtScale,
         kickoffTeam,
         weather,
-        fieldPowerup
+        fieldPowerup,
+        offsideEnabled
       );
       bits = botDecision.bits;
       botSpeedScale = botDecision.speedScale;
@@ -866,6 +870,12 @@ export function stepPhysicsTick(
       for (let i = 0; i < activePlayers.length; i++) {
         resolveCircleStaticDisc(activePlayers[i], post.x, post.y, post.radius, post.bCoef);
       }
+      const pdx = ball.x - post.x;
+      const pdy = ball.y - post.y;
+      const pMin = post.radius + ball.radius;
+      if (pdx * pdx + pdy * pdy < pMin * pMin && ballSpdSq > 4.2) {
+        hitPost = true;
+      }
       resolveCircleStaticDisc(ball, post.x, post.y, post.radius, post.bCoef);
     }
 
@@ -980,7 +990,7 @@ export function stepPhysicsTick(
     }
   }
 
-  return { kicked, goalTeam, touchedById, savedById, powerKickType, kickoffCleared };
+  return { kicked, goalTeam, touchedById, savedById, powerKickType, kickoffCleared, hitPost };
 }
 
 export function resetPositionsForKickoff(

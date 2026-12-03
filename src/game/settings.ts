@@ -160,6 +160,8 @@ export const DEFAULT_SETTINGS: GameSettings = Object.freeze({
   botDifficulty: 'medium',
   masterSound: true,
   soundVolume: 0.6,
+  commentatorEnabled: true,
+  commentatorVoice: true,
   nickname: '',
   avatar: ':)',
   country: detectDefaultCountry(),

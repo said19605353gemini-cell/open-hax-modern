@@ -105,4 +105,56 @@ export class AudioEngine {
   playStart(): void {
     this.play('start', 0.75);
   }
+
+  playCrowdOh(): void {
+    this.play('oh', 0.7);
+  }
+
+  /** Synthesizes a crisp referee whistle (dual-tone pea trill) for offside / fouls. */
+  playWhistle(): void {
+    if (!this.enabled || this.volume <= 0 || !this.ctx) {
+      return;
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    try {
+      const now = this.ctx.currentTime;
+      const osc1 = this.ctx.createOscillator();
+      const osc2 = this.ctx.createOscillator();
+      const lfo = this.ctx.createOscillator();
+      const lfoGain = this.ctx.createGain();
+      const gain = this.ctx.createGain();
+
+      osc1.type = 'sine';
+      osc2.type = 'triangle';
+      osc1.frequency.setValueAtTime(2850, now);
+      osc2.frequency.setValueAtTime(2980, now);
+      osc1.frequency.exponentialRampToValueAtTime(2650, now + 0.34);
+
+      lfo.frequency.setValueAtTime(36, now);
+      lfoGain.gain.setValueAtTime(95, now);
+      lfo.connect(lfoGain);
+      lfoGain.connect(osc1.frequency);
+
+      const peak = Math.min(0.32, this.volume * 0.28);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(peak, now + 0.025);
+      gain.gain.setValueAtTime(peak, now + 0.22);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+
+      osc1.connect(gain);
+      osc2.connect(gain);
+      gain.connect(this.ctx.destination);
+
+      osc1.start(now);
+      osc2.start(now);
+      lfo.start(now);
+      osc1.stop(now + 0.39);
+      osc2.stop(now + 0.39);
+      lfo.stop(now + 0.39);
+    } catch {
+      // Ignore synthesis errors
+    }
+  }
 }

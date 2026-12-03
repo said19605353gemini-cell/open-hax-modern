@@ -12,6 +12,7 @@ import {
   Team,
   WeatherType
 } from '../types';
+import { computeOffsideLineX, isPlayerInOffsidePosition } from './offside';
 
 interface DifficultyProfile {
   lookAhead: number;
@@ -308,7 +309,10 @@ function evaluateBestPass(
   centerY: number,
   underPressure: boolean,
   nearWingOrCorner: boolean,
-  minOppToBall: number
+  minOppToBall: number,
+  offsideEnabled: boolean,
+  offsideLineX: number,
+  hasTwoDefenders: boolean
 ): PassCandidate | null {
   if (teammates.length === 0) return null;
 
@@ -324,6 +328,14 @@ function evaluateBestPass(
 
   for (let i = 0; i < teammates.length; i++) {
     const mate = teammates[i];
+    if (
+      offsideEnabled &&
+      hasTwoDefenders &&
+      cfg.laneAwareness >= 0.55 &&
+      isPlayerInOffsidePosition(mate, isBlue ? 'blue' : 'red', offsideLineX, stadium)
+    ) {
+      continue;
+    }
     const rawMateDist = Math.hypot(mate.x - ball.x, mate.y - ball.y);
     if (rawMateDist < 48 || rawMateDist > maxPassDist) continue;
 
@@ -500,7 +512,8 @@ export function computeBotInput(
   dtScale = 1,
   kickoffTeam: Team | null = null,
   weather: WeatherType = 'clear',
-  fieldPowerup: FieldPowerup | null = null
+  fieldPowerup: FieldPowerup | null = null,
+  offsideEnabled = false
 ): { bits: number; speedScale: number } {
   const cfg = DIFFICULTY_CFG[difficulty] || DIFFICULTY_CFG.medium;
   const isBlue = bot.team === 'blue';
@@ -658,6 +671,10 @@ export function computeBotInput(
     hasPowerShot
   );
 
+  const offsideInfo = offsideEnabled
+    ? computeOffsideLineX(isBlue ? 'blue' : 'red', allPlayers, ball, stadium)
+    : { lineX: targetGoalX, hasTwoDefenders: false };
+
   const passEval =
     !onPassCooldown && teammates.length > 0
       ? evaluateBestPass(
@@ -672,7 +689,10 @@ export function computeBotInput(
           centerY,
           underPressure,
           nearWingOrCorner,
-          minOppToBall
+          minOppToBall,
+          offsideEnabled,
+          offsideInfo.lineX,
+          offsideInfo.hasTwoDefenders
         )
       : null;
 
@@ -804,9 +824,14 @@ export function computeBotInput(
 
     if (!handledOffBall && (teamHasPossession || humanControllingBall)) {
       const nearOppEndline = Math.abs(ball.x - targetGoalX) < stadium.pitchWidth * 0.25;
-      const baseAhead = nearOppEndline
+      let baseAhead = nearOppEndline
         ? targetGoalX - atkDir * Math.max(70, stadium.pitchWidth * 0.14)
         : clamp(ball.x + atkDir * clamp(stadium.pitchWidth * 0.24, 90, 215), minX + 45, maxX - 45);
+      if (offsideEnabled && offsideInfo.hasTwoDefenders && cfg.laneAwareness >= 0.45) {
+        const safeLimit = offsideInfo.lineX - atkDir * (bot.radius + 10);
+        baseAhead = isBlue ? Math.max(baseAhead, safeLimit) : Math.min(baseAhead, safeLimit);
+        baseAhead = clamp(baseAhead, minX + 28, maxX - 28);
+      }
       const lanes = [
         stadium.pitchY + stadium.pitchHeight * 0.2,
         stadium.pitchY + stadium.pitchHeight * 0.5,

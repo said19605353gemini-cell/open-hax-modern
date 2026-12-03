@@ -621,6 +621,50 @@ body {
   background: rgba(45, 126, 255, 0.92);
 }
 
+.overlay-banner.offside span {
+  background: linear-gradient(135deg, rgba(217, 119, 6, 0.95), rgba(220, 38, 38, 0.94));
+  border-color: #fde047;
+  color: #fef9c3;
+  font-size: 26px;
+}
+
+.spiker-ticker {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  max-width: min(560px, 86%);
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(10, 18, 28, 0.86);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  color: #f8fafc;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  pointer-events: none;
+  z-index: 25;
+  backdrop-filter: blur(4px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: opacity 0.2s ease;
+}
+
+.spiker-ticker.goal {
+  border-color: #4ade80;
+  background: rgba(6, 40, 24, 0.92);
+  color: #bbf7d0;
+}
+
+.spiker-ticker.offside {
+  border-color: #facc15;
+  background: rgba(66, 32, 6, 0.92);
+  color: #fef08a;
+}
+
 .overlay-banner.pause {
   pointer-events: auto;
   background: rgba(0, 0, 0, 0.45);
@@ -2271,5 +2315,13 @@ body.focus-mode #game-canvas {
     font-size: 10px;
     padding: 2px 5px;
     pointer-events: none;
+  }
+
+  body.in-room.is-mobile .spiker-ticker {
+    top: 28px;
+    bottom: auto;
+    max-width: calc(100vw - 120px);
+    font-size: 11px;
+    padding: 4px 10px;
   }
 }

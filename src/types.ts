@@ -70,6 +70,8 @@ export interface GameSettings {
   botDifficulty: BotDifficulty;
   masterSound: boolean;
   soundVolume: number;
+  commentatorEnabled?: boolean;
+  commentatorVoice?: boolean;
   nickname: string;
   avatar: string;
   country: string;
@@ -182,6 +184,22 @@ export interface SnapshotPlayer {
   kf: number;
 }
 
+export interface OffsideVisual {
+  lineX: number;
+  offenderX: number;
+  offenderY: number;
+  team: Team;
+  name?: string;
+}
+
+export interface CommentaryPacket {
+  k: 'start' | 'goal' | 'own_goal' | 'save' | 'offside' | 'pass' | 'pass_chain' | 'near_miss' | 'powerup' | 'weather' | 'end';
+  p?: string;
+  a?: string;
+  tm?: Team;
+  s?: string;
+}
+
 export interface MatchSnapshot {
   t: number;
   rn: string; // roomName
@@ -198,12 +216,15 @@ export interface MatchSnapshot {
   lk?: boolean;
   rl?: boolean;
   mo?: boolean;
+  of?: boolean; // offside rule enabled
+  ofv?: OffsideVisual | null;
+  cm?: CommentaryPacket | null;
   gt: Team | null;
   pu?: FieldPowerup | null;
   bf?: PowerupType | null;
   b: [number, number, number, number];
   pl: SnapshotPlayer[];
-  ev: number; // 1=kick, 2=goal, 4=start
+  ev: number; // 1=kick, 2=goal, 4=start, 8=end, 16=whistle
 }
 
 export interface ChatMessage {
