@@ -79,8 +79,9 @@ export class CanvasRenderer {
   private cachedBgKey = '';
   private currentScale = 1;
   private trailPoints: Array<{ x: number; y: number }> = [];
-  private weatherParticles: Array<{ x: number; y: number; vx: number; vy: number; size: number }> = [];
-  private weatherTracks: Array<{ x: number; y: number; r: number; alpha: number; kind: 'rain' | 'snow' }> = [];
+  private weatherParticles: Array<{ x: number; y: number; vx: number; vy: number; size: number; kind: 'rain' | 'snow' }> = [];
+  private weatherTracks: Array<{ x: number; y: number; r: number; alpha: number; kind: 'rain' | 'snow' | 'sleet' }> = [];
+  private lastRenderedWeather: WeatherType = 'clear';
   private choreo: ChoreoState | null = null;
 
   constructor(canvas: HTMLCanvasElement) {
@@ -116,9 +117,13 @@ export class CanvasRenderer {
     stadium: StadiumConfig,
     players: PlayerEntity[],
     ball: BallEntity,
-    weather: 'rain' | 'snow' | 'sunny' | 'night',
+    weather: 'rain' | 'snow' | 'sleet' | 'sunny' | 'night',
     isLowEnd = false
   ): void {
+    if (this.lastRenderedWeather !== weather) {
+      this.weatherParticles.length = 0;
+      this.lastRenderedWeather = weather;
+    }
     if (weather === 'sunny') {
       ctx.save();
       const grad = ctx.createRadialGradient(
@@ -155,29 +160,34 @@ export class CanvasRenderer {
       ctx.restore();
       return;
     }
-    const perfLight = weather === 'rain' || weather === 'snow';
+    const perfLight = weather === 'rain' || weather === 'snow' || weather === 'sleet';
     if (perfLight) {
       ctx.save();
-      ctx.fillStyle = weather === 'snow' ? 'rgba(226, 238, 255, 0.16)' : 'rgba(15, 23, 42, 0.14)';
+      ctx.fillStyle =
+        weather === 'snow' ? 'rgba(226, 238, 255, 0.14)' :
+        weather === 'sleet' ? 'rgba(30, 41, 59, 0.14)' :
+        'rgba(15, 23, 42, 0.14)';
       ctx.fillRect(stadium.pitchX, stadium.pitchY, stadium.pitchWidth, stadium.pitchHeight);
 
       for (let i = 0; i < players.length; i++) {
         const p = players[i];
         if (p.team !== 'red' && p.team !== 'blue') continue;
         if (p.vx * p.vx + p.vy * p.vy > 0.12 && Math.random() < 0.4) {
-          this.weatherTracks.push({ x: p.x, y: p.y, r: p.radius * 0.45, alpha: 0.45, kind: weather });
+          this.weatherTracks.push({ x: p.x, y: p.y, r: p.radius * 0.42, alpha: 0.36, kind: weather });
         }
       }
       if (ball.vx * ball.vx + ball.vy * ball.vy > 0.25 && Math.random() < 0.5) {
-        this.weatherTracks.push({ x: ball.x, y: ball.y, r: ball.radius * 0.5, alpha: 0.4, kind: weather });
+        this.weatherTracks.push({ x: ball.x, y: ball.y, r: ball.radius * 0.46, alpha: 0.34, kind: weather });
       }
       const maxTracks = isLowEnd ? 80 : 160;
       if (this.weatherTracks.length > maxTracks) {
         this.weatherTracks.splice(0, this.weatherTracks.length - maxTracks);
       }
 
-      // Single batched path per alpha bucket or single path with median alpha for tracks -> drastic GPU speedup
-      ctx.fillStyle = weather === 'snow' ? 'rgba(255, 255, 255, 0.22)' : 'rgba(147, 197, 253, 0.18)';
+      ctx.fillStyle =
+        weather === 'snow' ? 'rgba(255, 255, 255, 0.16)' :
+        weather === 'sleet' ? 'rgba(203, 224, 248, 0.16)' :
+        'rgba(147, 197, 253, 0.18)';
       ctx.beginPath();
       for (let i = this.weatherTracks.length - 1; i >= 0; i--) {
         const t = this.weatherTracks[i];
@@ -191,25 +201,44 @@ export class CanvasRenderer {
       }
       ctx.fill();
 
-      const targetCount = weather === 'rain' ? (isLowEnd ? 48 : 85) : (isLowEnd ? 36 : 64);
+      const targetCount =
+        weather === 'rain' ? (isLowEnd ? 48 : 85) :
+        weather === 'sleet' ? (isLowEnd ? 56 : 96) :
+        (isLowEnd ? 42 : 76);
       if (this.weatherParticles.length > targetCount) {
         this.weatherParticles.length = targetCount;
       }
       while (this.weatherParticles.length < targetCount) {
+        const idx = this.weatherParticles.length;
+        const pKind: 'rain' | 'snow' =
+          weather === 'rain' ? 'rain' :
+          weather === 'snow' ? 'snow' :
+          (idx % 9 < 5 ? 'rain' : 'snow');
         this.weatherParticles.push({
           x: Math.random() * stadium.canvasWidth,
           y: Math.random() * stadium.canvasHeight,
-          vx: weather === 'rain' ? -2.2 : (Math.random() - 0.5) * 0.8,
-          vy: weather === 'rain' ? 9 + Math.random() * 4 : 1.2 + Math.random() * 1.4,
-          size: weather === 'rain' ? 10 : 2 + Math.random() * 2.2
+          vx: pKind === 'rain'
+            ? -2.1
+            : weather === 'sleet'
+              ? -1.0 + (Math.random() - 0.5) * 0.6
+              : (Math.random() - 0.5) * 0.55,
+          vy: pKind === 'rain'
+            ? 9 + Math.random() * 4
+            : weather === 'sleet'
+              ? 2.4 + Math.random() * 1.4
+              : 1.0 + Math.random() * 1.0,
+          size: pKind === 'rain' ? 9 + Math.random() * 3 : 0.75 + Math.random() * 0.95,
+          kind: pKind
         });
       }
-      if (weather === 'rain') {
-        ctx.strokeStyle = 'rgba(186, 230, 253, 0.42)';
-        ctx.lineWidth = 1.2;
+
+      if (weather === 'rain' || weather === 'sleet') {
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.40)';
+        ctx.lineWidth = 1.15;
         ctx.beginPath();
         for (let i = 0; i < this.weatherParticles.length; i++) {
           const pt = this.weatherParticles[i];
+          if (pt.kind !== 'rain') continue;
           pt.x += pt.vx;
           pt.y += pt.vy;
           if (pt.y > stadium.canvasHeight || pt.x < 0) {
@@ -217,17 +246,19 @@ export class CanvasRenderer {
             pt.y = -10;
           }
           ctx.moveTo(pt.x, pt.y);
-          ctx.lineTo(pt.x + pt.vx * 1.2, pt.y + pt.size);
+          ctx.lineTo(pt.x + pt.vx * 1.15, pt.y + pt.size);
         }
         ctx.stroke();
-      } else {
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+      }
+      if (weather === 'snow' || weather === 'sleet') {
+        ctx.fillStyle = weather === 'sleet' ? 'rgba(241, 245, 249, 0.72)' : 'rgba(255, 255, 255, 0.76)';
         ctx.beginPath();
         for (let i = 0; i < this.weatherParticles.length; i++) {
           const pt = this.weatherParticles[i];
-          pt.x += pt.vx + (isLowEnd ? 0 : Math.sin(pt.y * 0.03) * 0.3);
+          if (pt.kind !== 'snow') continue;
+          pt.x += pt.vx + (isLowEnd ? 0 : Math.sin(pt.y * 0.035 + i) * 0.25);
           pt.y += pt.vy;
-          if (pt.y > stadium.canvasHeight) {
+          if (pt.y > stadium.canvasHeight || pt.x < -8 || pt.x > stadium.canvasWidth + 8) {
             pt.x = Math.random() * stadium.canvasWidth;
             pt.y = -6;
           }
@@ -583,6 +614,9 @@ export class CanvasRenderer {
     if (weather !== 'clear') {
       const lowEnd = settings.perfBoost || settings.resolution < 1;
       this.renderWeatherGround(ctx, stadium, players, ball, weather, lowEnd);
+    } else if (this.lastRenderedWeather !== 'clear') {
+      this.lastRenderedWeather = 'clear';
+      this.weatherParticles.length = 0;
     }
 
     // 1.5 Render live offside line or VAR offside freeze lines

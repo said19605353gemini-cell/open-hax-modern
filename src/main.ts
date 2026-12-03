@@ -5,6 +5,7 @@ import {
   BotDifficulty,
   ChantKind,
   CommentaryPacket,
+  CommentatorTone,
   FieldPowerup,
   GameSettings,
   GoalParticle,
@@ -36,7 +37,7 @@ import {
 import { censorText } from './game/profanity';
 import { getStadium, parseHbsToStadium, setCustomHbsStadium, STADIUMS, stadiumToHbsJson } from './game/stadiums';
 import { resetPositionsForKickoff, stepPhysicsTick } from './game/physics';
-import { TurkishCommentator } from './game/commentator';
+import { LiveCommentator } from './game/commentator';
 import { applyOffsideFreeKickRestart, computeOffsideLineX, OffsideTracker } from './game/offside';
 import { InputController } from './game/input';
 import { CanvasRenderer } from './game/renderer';
@@ -84,7 +85,7 @@ class OpenHaxApp {
   private input = new InputController();
   private audio = new AudioEngine();
   private soundtrack = new StadiumSoundtrackEngine(() => this.audio.getContext());
-  private commentator: TurkishCommentator;
+  private commentator: LiveCommentator;
   private directory: RoomDirectory;
   private peerMgr: PeerManager;
   private loop: GameLoop;
@@ -119,9 +120,13 @@ class OpenHaxApp {
   private goalPending = false;
   private kickoffTeam: Team | null = 'red';
   private weatherEnabled = false;
+  private selectedWeatherModes: WeatherType[] = [];
   private currentWeather: WeatherType = 'clear';
   private weatherChangeAt = 0;
   private goalBannerTeam: Team | null = null;
+  private goalScorerName: string | null = null;
+  private goalAssistName: string | null = null;
+  private goalIsOwn = false;
   private goalResetTicks = 0;
   private offsideEnabled = true;
   private offsidePending = false;
@@ -259,9 +264,10 @@ class OpenHaxApp {
 
   constructor() {
     this.installErrorTraps();
-    this.commentator = new TurkishCommentator(
+    this.commentator = new LiveCommentator(
       (text, kind) => this.showSpikerCaption(text, kind),
-      (speaking) => this.soundtrack.setSpeechDucking(speaking)
+      (speaking) => this.soundtrack.setSpeechDucking(speaking),
+      () => this.populateCommentatorSelectors()
     );
 
     this.directory = new RoomDirectory(() => {
@@ -1557,6 +1563,7 @@ class OpenHaxApp {
     const pwModal = el<HTMLDivElement>('powerups-modal');
     el<HTMLButtonElement>('btn-weather-toggle').addEventListener('click', () => {
       if (!this.isMeAdmin() || this.peerMgr.getRole() === 'guest') return;
+      this.syncWeatherModalUI();
       el<HTMLElement>('weather-modal').classList.remove('hidden');
     });
     el<HTMLButtonElement>('btn-weather-close').addEventListener('click', () => {
@@ -1568,17 +1575,31 @@ class OpenHaxApp {
         const selected = Array.from(document.querySelectorAll<HTMLInputElement>('.weather-chk:checked')).map(
           (c) => c.value as WeatherType
         );
-        if (selected.length === 0) {
+        const hasRain = selected.includes('rain');
+        const hasSnow = selected.includes('snow');
+        const modes: WeatherType[] = [];
+        if (hasRain && hasSnow) {
+          modes.push('sleet');
+        } else {
+          if (hasRain) modes.push('rain');
+          if (hasSnow) modes.push('snow');
+        }
+        for (const w of selected) {
+          if (w !== 'rain' && w !== 'snow') modes.push(w);
+        }
+        this.selectedWeatherModes = modes;
+        if (modes.length === 0) {
           this.weatherEnabled = false;
           this.currentWeather = 'clear';
-        } else if (selected.length === 1) {
+        } else if (modes.length === 1) {
           this.weatherEnabled = false;
-          this.currentWeather = selected[0];
+          this.currentWeather = modes[0];
         } else {
           this.weatherEnabled = true;
-          this.currentWeather = selected[Math.floor(Math.random() * selected.length)];
+          this.currentWeather = modes[Math.floor(Math.random() * modes.length)];
           this.weatherChangeAt = performance.now() + 25000 + Math.random() * 20000;
         }
+        this.syncWeatherModalUI();
         this.soundtrack.setWeatherAmbience(this.currentWeather, this.activeScreen === 'room' && !this.paused);
         this.soundtrack.playWeatherCue(this.currentWeather);
         this.emitCommentary({ k: 'weather', s: this.currentWeather });
@@ -2173,6 +2194,24 @@ class OpenHaxApp {
     });
     bindCheck('set-commentator', (v) => this.updateSettings({ commentatorEnabled: v }));
     bindCheck('set-commentator-voice', (v) => this.updateSettings({ commentatorVoice: v }));
+    bindSelect('set-commentator-lang', (v) => {
+      this.updateSettings({ commentatorLang: v as 'auto' | Lang, commentatorVoiceUri: 'auto' });
+      this.populateCommentatorSelectors();
+    });
+    bindSelect('stage-commentator-lang', (v) => {
+      this.updateSettings({ commentatorLang: v as 'auto' | Lang, commentatorVoiceUri: 'auto' });
+      this.populateCommentatorSelectors();
+    });
+    bindSelect('set-commentator-tone', (v) => {
+      this.updateSettings({ commentatorTone: v as CommentatorTone });
+    });
+    bindSelect('set-commentator-actor', (v) => {
+      this.updateSettings({ commentatorVoiceUri: v || 'auto' });
+    });
+    document.getElementById('btn-test-commentator')?.addEventListener('click', () => {
+      this.audio.unlockAndPreload();
+      this.commentator.testVoice(this.settings.nickname || undefined);
+    });
     el<HTMLInputElement>('set-volume').addEventListener('input', (e) => {
       const vol = Number((e.target as HTMLInputElement).value);
       el<HTMLSpanElement>('vol-label').textContent = Math.round(vol * 100) + '%';
@@ -2859,6 +2898,9 @@ class OpenHaxApp {
           }
           this.goalPending = false;
           this.goalBannerTeam = null;
+          this.goalScorerName = null;
+          this.goalAssistName = null;
+          this.goalIsOwn = false;
           this.goalResetTicks = 0;
           this.goalBannerEl.classList.add('hidden');
           this.pauseBannerEl.classList.toggle('hidden', !this.paused);
@@ -2990,6 +3032,13 @@ class OpenHaxApp {
     this.offsideTracker.reset();
     this.offsidePending = false;
     this.offsideVisual = null;
+    this.goalBannerTeam = null;
+    this.goalScorerName = null;
+    this.goalAssistName = null;
+    this.goalIsOwn = false;
+    this.weatherEnabled = false;
+    this.selectedWeatherModes = [];
+    this.currentWeather = 'clear';
     this.commentator.stopSpeech();
     this.renderer.clearChoreography();
     if (this.spikerHideTimer !== null) {
@@ -3379,10 +3428,15 @@ class OpenHaxApp {
       musicVolume: musicVol,
       menuTrack
     });
+    const l = this.settings.lang || 'tr';
     const commOn = this.settings.commentatorEnabled !== false;
     const commVoice = (this.settings.commentatorVoice !== false) && this.settings.masterSound && this.settings.soundVolume > 0;
-    this.commentator.setConfig(commOn, commVoice, this.settings.soundVolume);
-    const l = this.settings.lang || 'tr';
+    const commLang: Lang = this.settings.commentatorLang && this.settings.commentatorLang !== 'auto'
+      ? this.settings.commentatorLang
+      : l;
+    const commTone: CommentatorTone = this.settings.commentatorTone || 'hype';
+    const commVoiceUri = this.settings.commentatorVoiceUri || 'auto';
+    this.commentator.setConfig(commOn, commVoice, this.settings.soundVolume, commLang, commTone, commVoiceUri);
     this.btnMute.textContent = this.settings.masterSound ? t(l, 'soundOn') : t(l, 'soundOff');
     this.btnMute.classList.toggle('danger', !this.settings.masterSound);
     const musicBtn = document.getElementById('btn-music-toggle');
@@ -3397,7 +3451,7 @@ class OpenHaxApp {
     }
     const commBtn = document.getElementById('btn-toggle-commentator');
     if (commBtn) {
-      commBtn.textContent = t(l, commOn ? 'stageCommentatorOn' : 'stageCommentatorOff');
+      commBtn.textContent = `${t(l, commOn ? 'stageCommentatorOn' : 'stageCommentatorOff')} (${commLang.toUpperCase()})`;
       commBtn.classList.toggle('off', !commOn);
     }
     this.syncOffsideUI();
@@ -3486,6 +3540,9 @@ class OpenHaxApp {
     el<HTMLSpanElement>('music-vol-label').textContent = Math.round(mVol * 100) + '%';
     el<HTMLInputElement>('set-commentator').checked = s.commentatorEnabled !== false;
     el<HTMLInputElement>('set-commentator-voice').checked = s.commentatorVoice !== false;
+    const commToneSel = document.getElementById('set-commentator-tone') as HTMLSelectElement | null;
+    if (commToneSel) commToneSel.value = s.commentatorTone || 'hype';
+    this.populateCommentatorSelectors();
     el<HTMLInputElement>('set-volume').value = String(s.soundVolume);
     el<HTMLSpanElement>('vol-label').textContent = Math.round(s.soundVolume * 100) + '%';
     el<HTMLInputElement>('set-goalgif').value = s.goalGifUrl || '';
@@ -3902,6 +3959,9 @@ class OpenHaxApp {
       ['#set-music-vol', 'musicVolLabel'],
       ['#set-commentator', 'commentatorEnable'],
       ['#set-commentator-voice', 'commentatorVoice'],
+      ['#set-commentator-lang', 'commentatorLangLabel'],
+      ['#set-commentator-tone', 'commentatorToneLabel'],
+      ['#set-commentator-actor', 'commentatorActorLabel'],
       ['#set-volume', 'soundVolume'],
       ['#set-gfx-quality', 'gfxQuality'],
       ['#set-viewport', 'viewportMode'],
@@ -3977,8 +4037,84 @@ class OpenHaxApp {
     setText('#btn-debug-clear', 'btnClear');
     setText('#btn-debug-close', 'close');
 
+    setText('#btn-test-commentator', 'commentatorTestBtn');
+    setOpt('#set-commentator-tone', 'hype', 'commentatorToneHype');
+    setOpt('#set-commentator-tone', 'classic', 'commentatorToneClassic');
+    setOpt('#set-commentator-tone', 'baritone', 'commentatorToneBaritone');
+    this.populateCommentatorSelectors();
+    this.syncWeatherModalUI();
+
     const pauseBtn = document.querySelector('#btn-pause');
     if (pauseBtn && !this.paused) pauseBtn.textContent = t(lang, 'pause');
+  }
+
+  private syncWeatherModalUI(): void {
+    const l = this.settings.lang || 'tr';
+    const isSleet = this.currentWeather === 'sleet' || this.selectedWeatherModes.includes('sleet');
+    document.querySelectorAll<HTMLInputElement>('.weather-chk').forEach((chk) => {
+      const val = chk.value as WeatherType;
+      if (this.selectedWeatherModes.length > 0) {
+        chk.checked = this.selectedWeatherModes.includes(val) || (isSleet && (val === 'rain' || val === 'snow'));
+      } else {
+        chk.checked = (val === this.currentWeather) || (isSleet && (val === 'rain' || val === 'snow'));
+      }
+    });
+    const hint = document.getElementById('weather-active-hint');
+    if (hint) {
+      if (this.currentWeather === 'sleet' && !this.weatherEnabled) {
+        hint.textContent = t(l, 'weatherSleet');
+      } else if (this.weatherEnabled && this.selectedWeatherModes.length > 1) {
+        hint.textContent = isSleet ? `${t(l, 'weatherSleet')} + ...` : '';
+      } else {
+        hint.textContent = '';
+      }
+    }
+  }
+
+  private populateCommentatorSelectors(): void {
+    const l = this.settings.lang || 'tr';
+    const baseSelect = document.getElementById('select-lang') as HTMLSelectElement | null;
+    const savedCommLang = (this.settings.commentatorLang || 'auto') as string;
+
+    const fillLangSelect = (sel: HTMLSelectElement | null) => {
+      if (!sel || !baseSelect) return;
+      sel.textContent = '';
+      const autoOpt = document.createElement('option');
+      autoOpt.value = 'auto';
+      autoOpt.textContent = t(l, 'commentatorAutoLang');
+      sel.appendChild(autoOpt);
+      for (const opt of Array.from(baseSelect.options)) {
+        const clone = document.createElement('option');
+        clone.value = opt.value;
+        clone.textContent = opt.textContent;
+        sel.appendChild(clone);
+      }
+      sel.value = savedCommLang;
+    };
+
+    fillLangSelect(document.getElementById('set-commentator-lang') as HTMLSelectElement | null);
+    fillLangSelect(document.getElementById('stage-commentator-lang') as HTMLSelectElement | null);
+
+    const actorSel = document.getElementById('set-commentator-actor') as HTMLSelectElement | null;
+    if (actorSel) {
+      const effLang: Lang = this.settings.commentatorLang && this.settings.commentatorLang !== 'auto'
+        ? this.settings.commentatorLang
+        : l;
+      const voices = this.commentator.getMaleVoiceOptions(effLang);
+      const savedUri = this.settings.commentatorVoiceUri || 'auto';
+      actorSel.textContent = '';
+      const autoOpt = document.createElement('option');
+      autoOpt.value = 'auto';
+      autoOpt.textContent = t(l, 'commentatorAutoActor');
+      actorSel.appendChild(autoOpt);
+      for (const v of voices) {
+        const opt = document.createElement('option');
+        opt.value = v.uri;
+        opt.textContent = `${v.confirmedMale ? '👨' : '🎙️'} ${v.label} (${v.lang})`;
+        actorSel.appendChild(opt);
+      }
+      actorSel.value = voices.some((v) => v.uri === savedUri) ? savedUri : 'auto';
+    }
   }
 
   private applyLanguage(): void {
@@ -4189,6 +4325,9 @@ class OpenHaxApp {
     this.matchEnded = false;
     this.goalPending = false;
     this.goalBannerTeam = null;
+    this.goalScorerName = null;
+    this.goalAssistName = null;
+    this.goalIsOwn = false;
     this.goalResetTicks = 0;
     this.lastTouchId = '';
     this.assistTouchId = '';
@@ -4368,7 +4507,7 @@ class OpenHaxApp {
     );
     if (res.kickoffCleared) {
       if (this.weatherEnabled && performance.now() > this.weatherChangeAt) {
-        const modes: WeatherType[] = ['rain', 'snow', 'clear'];
+        const modes = this.selectedWeatherModes.length > 0 ? this.selectedWeatherModes : (['rain', 'snow', 'clear'] as WeatherType[]);
         this.currentWeather = modes[Math.floor(Math.random() * modes.length)];
         this.weatherChangeAt = performance.now() + 25000 + Math.random() * 20000;
         this.soundtrack.setWeatherAmbience(this.currentWeather, !this.paused);
@@ -4516,7 +4655,7 @@ class OpenHaxApp {
       this.goalPending = true;
       this.offsideTracker.reset();
       if (this.weatherEnabled && performance.now() > this.weatherChangeAt) {
-        const modes: WeatherType[] = ['rain', 'snow', 'clear'];
+        const modes = this.selectedWeatherModes.length > 0 ? this.selectedWeatherModes : (['rain', 'snow', 'clear'] as WeatherType[]);
         this.currentWeather = modes[Math.floor(Math.random() * modes.length)];
         this.weatherChangeAt = performance.now() + 25000 + Math.random() * 20000;
         this.soundtrack.setWeatherAmbience(this.currentWeather, !this.paused);
@@ -4528,8 +4667,8 @@ class OpenHaxApp {
       if (res.goalTeam === 'red') this.scoreRed++;
       else this.scoreBlue++;
 
-      // Credit goal & assist to human players if touched within 6s
-      const scorer = this.lastTouchId && this.tick - this.lastTouchTick <= Math.round(6 * physicsHz)
+      // Credit goal & assist within 12s touch window
+      const scorer = this.lastTouchId && this.tick - this.lastTouchTick <= Math.round(12 * physicsHz)
         ? this.players.find((p) => p.id === this.lastTouchId)
         : undefined;
       const assister = this.assistTouchId ? this.players.find((p) => p.id === this.assistTouchId) : undefined;
@@ -4540,10 +4679,26 @@ class OpenHaxApp {
         }
       }
       const isOwnGoal = Boolean(scorer && scorer.team !== res.goalTeam && scorer.team !== 'spec');
+      const assistName = !isOwnGoal && assister && assister.id !== scorer?.id && assister.team === res.goalTeam
+        ? assister.name
+        : undefined;
+      this.goalScorerName = scorer?.name || null;
+      this.goalAssistName = assistName || null;
+      this.goalIsOwn = isOwnGoal;
+
+      const goalTeamTag = res.goalTeam === 'red' ? '🔴' : '🔵';
+      const goalChatMsg = isOwnGoal && scorer
+        ? `⚽ ${goalTeamTag} ${scorer.name} (${t(this.settings.lang || 'tr', 'ownGoalTag')}) [${this.scoreRed}-${this.scoreBlue}]`
+        : `⚽ ${goalTeamTag} ${scorer?.name || (res.goalTeam === 'red' ? 'Red' : 'Blue')}${assistName ? ` (${t(this.settings.lang || 'tr', 'assistTag')}: ${assistName})` : ''} [${this.scoreRed}-${this.scoreBlue}]`;
+      this.addChat('Sistem', goalChatMsg, true);
+      if (role === 'host') {
+        this.peerMgr.broadcastChat('Sistem', goalChatMsg, undefined);
+      }
+
       this.emitCommentary({
         k: isOwnGoal ? 'own_goal' : 'goal',
         p: scorer?.name || (res.goalTeam === 'red' ? 'Kırmızı Oyuncu' : 'Mavi Oyuncu'),
-        a: !isOwnGoal && assister && assister.id !== scorer?.id && assister.team === res.goalTeam ? assister.name : undefined,
+        a: assistName,
         tm: res.goalTeam,
         s: res.powerKickType || undefined
       });
@@ -4594,6 +4749,9 @@ class OpenHaxApp {
       if (this.goalResetTicks <= 0) {
         this.goalPending = false;
         this.goalBannerTeam = null;
+        this.goalScorerName = null;
+        this.goalAssistName = null;
+        this.goalIsOwn = false;
         if (this.matchEnded) {
           this.resetMatch();
         } else {
@@ -4630,6 +4788,9 @@ class OpenHaxApp {
       cm: this.pendingCommentary,
       wt: this.currentWeather,
       gt: this.goalBannerTeam,
+      gs: this.goalScorerName,
+      ga: this.goalAssistName,
+      go: this.goalIsOwn || undefined,
       pu: this.fieldPowerup,
       bf: this.ballFireType,
       b: [
@@ -4706,6 +4867,7 @@ class OpenHaxApp {
       this.matchSeconds !== snap.sec ||
       this.paused !== snap.p ||
       this.goalBannerTeam !== snap.gt ||
+      this.goalScorerName !== (snap.gs || null) ||
       ofvChanged;
 
     this.scoreRed = snap.sc[0];
@@ -4729,6 +4891,9 @@ class OpenHaxApp {
       this.roomMobileBadge.classList.toggle('hidden', !this.roomMobileOnly);
     }
     this.goalBannerTeam = snap.gt;
+    this.goalScorerName = snap.gs || null;
+    this.goalAssistName = snap.ga || null;
+    this.goalIsOwn = Boolean(snap.go);
     this.fieldPowerup = snap.pu || null;
     this.ballFireType = snap.bf || null;
 
@@ -4888,7 +5053,7 @@ class OpenHaxApp {
       const trimmed = (raw || '').trim();
       return /^https?:\/\/[^\s"'<>]+$/i.test(trimmed) ? trimmed : '';
     };
-    const renderBanner = (gifUrl: string, labelText?: string) => {
+    const renderBanner = (gifUrl: string, labelText?: string, subText?: string) => {
       this.goalBannerEl.textContent = '';
       const wrap = document.createElement('div');
       wrap.style.textAlign = 'center';
@@ -4910,6 +5075,12 @@ class OpenHaxApp {
         span.textContent = labelText;
         wrap.appendChild(span);
       }
+      if (subText) {
+        const sub = document.createElement('div');
+        sub.className = 'goal-scorer-sub';
+        sub.textContent = subText;
+        wrap.appendChild(sub);
+      }
       this.goalBannerEl.appendChild(wrap);
     };
 
@@ -4923,7 +5094,13 @@ class OpenHaxApp {
       const me = this.players.find((p) => p.id === this.myPlayerId);
       const isConcede = Boolean(me && me.team !== 'spec' && me.team !== this.goalBannerTeam && this.settings.concedeGifUrl);
       const activeGif = isConcede ? (this.settings.concedeGifUrl || '') : (this.settings.goalGifUrl || '');
-      renderBanner(activeGif, this.goalBannerTeam === 'red' ? t(l, 'goalRed') : t(l, 'goalBlue'));
+      let scorerLine = '';
+      if (this.goalScorerName) {
+        scorerLine = this.goalIsOwn
+          ? `⚽ ${this.goalScorerName} (${t(l, 'ownGoalTag')})`
+          : `⚽ ${this.goalScorerName}${this.goalAssistName ? `  ·  🎯 ${t(l, 'assistTag')}: ${this.goalAssistName}` : ''}`;
+      }
+      renderBanner(activeGif, this.goalBannerTeam === 'red' ? t(l, 'goalRed') : t(l, 'goalBlue'), scorerLine);
     } else if (((this as unknown as { chantBannerUntil?: number }).chantBannerUntil || 0) > performance.now() && this.settings.chantGifUrl) {
       this.goalBannerEl.className = 'overlay-banner';
       renderBanner(this.settings.chantGifUrl);

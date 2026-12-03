@@ -172,6 +172,7 @@ export class StadiumSoundtrackEngine {
     if (this.weatherBus) {
       const weatherLevel =
         this.currentWeather === 'rain' ? 0.28 :
+        this.currentWeather === 'sleet' ? 0.27 :
         this.currentWeather === 'snow' ? 0.25 :
         this.currentWeather === 'night' ? 0.13 :
         this.currentWeather === 'sunny' ? 0.08 :
@@ -320,18 +321,18 @@ export class StadiumSoundtrackEngine {
       lp.connect(g);
       g.connect(this.masterComp || ctx.destination);
       src.start(t0, 0, 1.9);
-    } else if (weather === 'snow') {
-      // Sweeping icy winter gust
+    } else if (weather === 'snow' || weather === 'sleet') {
+      // Sweeping icy winter gust (paired with light rainfall patter in sleet mode)
       const src = ctx.createBufferSource();
       src.buffer = this.noiseBuffer;
       const bp = ctx.createBiquadFilter();
       bp.type = 'bandpass';
-      bp.Q.value = 2.4;
-      bp.frequency.setValueAtTime(360, t0);
-      bp.frequency.linearRampToValueAtTime(920, t0 + 0.65);
-      bp.frequency.exponentialRampToValueAtTime(320, t0 + 1.55);
+      bp.Q.value = weather === 'sleet' ? 1.7 : 2.4;
+      bp.frequency.setValueAtTime(weather === 'sleet' ? 480 : 360, t0);
+      bp.frequency.linearRampToValueAtTime(weather === 'sleet' ? 1150 : 920, t0 + 0.65);
+      bp.frequency.exponentialRampToValueAtTime(340, t0 + 1.55);
       const g = ctx.createGain();
-      const peak = Math.max(0.06, this.effectiveMusicGain() * 0.24);
+      const peak = Math.max(0.06, this.effectiveMusicGain() * (weather === 'sleet' ? 0.26 : 0.24));
       g.gain.setValueAtTime(0.001, t0);
       g.gain.linearRampToValueAtTime(peak, t0 + 0.35);
       g.gain.exponentialRampToValueAtTime(0.001, t0 + 1.6);
@@ -342,12 +343,13 @@ export class StadiumSoundtrackEngine {
     }
   }
 
-  /** Triggers delicate rain droplet micro-splashes during active rain matches. */
+  /** Triggers delicate rain droplet micro-splashes during active rain or sleet matches. */
   tickWeatherDrops(inRoom: boolean, paused: boolean): void {
-    if (!inRoom || paused || this.currentWeather !== 'rain' || !this.masterSound) return;
+    if (!inRoom || paused || (this.currentWeather !== 'rain' && this.currentWeather !== 'sleet') || !this.masterSound) return;
     if (!this.crowdEnabled && !this.musicEnabled) return;
     const nowMs = performance.now();
-    if (nowMs - this.lastDropAt < 110 + Math.random() * 140) return;
+    const interval = this.currentWeather === 'sleet' ? 175 + Math.random() * 200 : 110 + Math.random() * 140;
+    if (nowMs - this.lastDropAt < interval) return;
     this.lastDropAt = nowMs;
 
     const ctx = this.getCtx();
@@ -530,6 +532,13 @@ export class StadiumSoundtrackEngine {
       this.weatherFilterAir.type = 'highpass';
       this.weatherFilterAir.frequency.setTargetAtTime(3600, now, 0.2);
       this.weatherLfoGain.gain.setTargetAtTime(90, now, 0.2);
+    } else if (weather === 'sleet') {
+      this.weatherFilterMain.type = 'bandpass';
+      this.weatherFilterMain.frequency.setTargetAtTime(920, now, 0.22);
+      this.weatherFilterMain.Q.setTargetAtTime(1.05, now, 0.22);
+      this.weatherFilterAir.type = 'highpass';
+      this.weatherFilterAir.frequency.setTargetAtTime(3100, now, 0.22);
+      this.weatherLfoGain.gain.setTargetAtTime(145, now, 0.22);
     } else if (weather === 'snow') {
       this.weatherFilterMain.type = 'bandpass';
       this.weatherFilterMain.frequency.setTargetAtTime(440, now, 0.25);

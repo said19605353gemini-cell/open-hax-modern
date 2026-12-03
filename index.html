@@ -674,7 +674,8 @@
             Kapalı</button>
           <button type="button" id="btn-toggle-sound" class="stage-toggle-btn" title="Sesi Aç/Kapat">🔊 Ses</button>
           <button type="button" id="btn-stage-music" class="stage-toggle-btn" title="Müzik Aç/Kapat">🎵 Müzik: Açık</button>
-          <button type="button" id="btn-toggle-commentator" class="stage-toggle-btn" title="Türkçe Spiker Aç/Kapat">🎙️ Spiker: Açık</button>
+          <button type="button" id="btn-toggle-commentator" class="stage-toggle-btn" title="Spiker Aç/Kapat">🎙️ Spiker: Açık</button>
+          <select id="stage-commentator-lang" class="stage-toggle-btn" title="Spiker Dili"></select>
           <button type="button" id="btn-toggle-fullscreen" class="stage-toggle-btn"
             title="Tarayıcıyı Tam Ekran Yap (F11)">⛶ Tam Ekran</button>
           <button type="button" id="btn-toggle-focus" class="stage-toggle-btn" title="Tam Ekran / Odak Modu">👁️
@@ -915,8 +916,27 @@
             <input type="range" id="set-music-vol" min="0" max="1" step="0.05" />
           </div>
           <hr class="hax-sep" />
-          <label class="hax-check-row"><input type="checkbox" id="set-commentator" /><span>🎙️ Türkçe Spiker Sistemi (Canlı Anlatım)</span></label>
-          <label class="hax-check-row"><input type="checkbox" id="set-commentator-voice" /><span>🔊 Spiker Sesli Okuma (Türkçe Ses)</span></label>
+          <label class="hax-check-row"><input type="checkbox" id="set-commentator" /><span>🎙️ Canlı Spiker Sistemi (Anlatım)</span></label>
+          <label class="hax-check-row"><input type="checkbox" id="set-commentator-voice" /><span>🔊 Erkek Spiker Sesli Okuma</span></label>
+          <div class="hax-opt-row">
+            <span>Spiker Dili:</span>
+            <select id="set-commentator-lang"></select>
+          </div>
+          <div class="hax-opt-row">
+            <span>Erkek Spiker Tarzı:</span>
+            <select id="set-commentator-tone">
+              <option value="hype">🔥 Coşkulu Spiker (Erkek)</option>
+              <option value="classic">🎙️ Klasik TV Spikeri (Erkek)</option>
+              <option value="baritone">📢 Kalın Bariton Spiker (Erkek)</option>
+            </select>
+          </div>
+          <div class="hax-opt-row">
+            <span>Erkek Spiker Sesi:</span>
+            <div style="display:flex;gap:6px;align-items:center;flex:1;justify-content:flex-end;">
+              <select id="set-commentator-actor" style="max-width:190px;"></select>
+              <button type="button" id="btn-test-commentator" class="btn">▶ Test</button>
+            </div>
+          </div>
         </div>
 
         <!-- INPUT TAB -->
@@ -1203,6 +1223,7 @@
           <input type="checkbox" class="weather-chk" value="night" />
           <span>🌙 Gece (Stadyum Işıkları, +3% Şut)</span>
         </label>
+        <div id="weather-active-hint" style="margin-top:4px;font-size:12px;color:#93c5fd;min-height:16px;"></div>
       </div>
     </div>
   </div>

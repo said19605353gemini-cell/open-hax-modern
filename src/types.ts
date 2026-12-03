@@ -10,7 +10,8 @@ export type BallStyle = 'classic' | 'soccer' | 'champions' | 'fire' | 'neon' | '
 export type GoalNetStyle = 'classic' | 'diamond' | 'team' | 'neon' | 'gold';
 export type GoalPostStyle = 'classic' | 'white' | 'team' | 'neon' | 'gold' | 'carbon';
 export type PowerupMode = 'none' | 'hawk' | 'fire' | 'speed' | 'magnet' | 'giant' | 'all';
-export type WeatherType = 'clear' | 'rain' | 'snow' | 'sunny' | 'night';
+export type WeatherType = 'clear' | 'rain' | 'snow' | 'sleet' | 'sunny' | 'night';
+export type CommentatorTone = 'hype' | 'classic' | 'baritone';
 export type ChantKind = 'uclu' | 'ole' | 'clap' | 'entrance' | 'goal_anthem';
 export type MenuMusicTrack = 'pes_anthem' | 'pes_electro' | 'off';
 
@@ -79,6 +80,9 @@ export interface GameSettings {
   menuTrack?: MenuMusicTrack;
   commentatorEnabled?: boolean;
   commentatorVoice?: boolean;
+  commentatorLang?: 'auto' | Lang;
+  commentatorTone?: CommentatorTone;
+  commentatorVoiceUri?: string;
   nickname: string;
   avatar: string;
   country: string;
@@ -228,6 +232,9 @@ export interface MatchSnapshot {
   cm?: CommentaryPacket | null;
   wt?: WeatherType;
   gt: Team | null;
+  gs?: string | null;
+  ga?: string | null;
+  go?: boolean;
   pu?: FieldPowerup | null;
   bf?: PowerupType | null;
   b: [number, number, number, number];

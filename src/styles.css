@@ -628,6 +628,35 @@ body {
   background: rgba(45, 126, 255, 0.92);
 }
 
+.overlay-banner .goal-scorer-sub {
+  margin-top: 8px;
+  display: inline-block;
+  padding: 5px 16px;
+  border-radius: 999px;
+  background: rgba(10, 18, 28, 0.9);
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
+  color: #f8fafc;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+  animation: goalBannerPop 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (max-width: 760px), (pointer: coarse) {
+  .overlay-banner .goal-scorer-sub {
+    font-size: 13px;
+    padding: 4px 12px;
+    margin-top: 6px;
+  }
+}
+
+.stage-menu-list select.stage-toggle-btn {
+  max-width: 170px;
+  cursor: pointer;
+}
+
 .overlay-banner.offside span {
   background: linear-gradient(135deg, rgba(217, 119, 6, 0.95), rgba(220, 38, 38, 0.94));
   border-color: #fde047;

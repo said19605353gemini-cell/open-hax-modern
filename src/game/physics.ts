@@ -641,6 +641,14 @@ export function stepPhysicsTick(
     cfg.maxPlayerSpeed *= 0.94;
     cfg.maxBallSpeed *= 0.92;
     cfg.kickImpulse *= 0.92;
+  } else if (weather === 'sleet') {
+    cfg.playerDamping = Math.min(0.983, cfg.playerDamping + 0.015);
+    cfg.ballDamping = Math.min(0.995, cfg.ballDamping + 0.003);
+    cfg.accel *= 0.84;
+    cfg.kickAccel *= 0.84;
+    cfg.maxPlayerSpeed *= 0.9;
+    cfg.maxBallSpeed *= 0.9;
+    cfg.kickImpulse *= 0.91;
   } else if (weather === 'sunny') {
     cfg.accel *= 1.08;
     cfg.kickAccel *= 1.08;
