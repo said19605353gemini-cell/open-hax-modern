@@ -290,6 +290,36 @@ body {
   flex: 1;
 }
 
+.create-checks-row {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  margin: 4px 0 14px;
+}
+
+.create-chk {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.create-chk input {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+
 /* Lobby Screen */
 .lobby-screen {
   max-width: 1460px;
@@ -1057,7 +1087,14 @@ body {
 
 /* HaxBall-style Teams Modal */
 .teams-modal-card {
-  width: min(760px, 95vw);
+  width: min(820px, 96vw);
+}
+
+.teams-head-btns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 
 .teams-board {
@@ -1069,8 +1106,16 @@ body {
 .teams-side-actions {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  min-width: 96px;
+  gap: 7px;
+  min-width: 112px;
+}
+
+.teams-main-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
 }
 
 .teams-columns {
@@ -1088,6 +1133,55 @@ body {
   border-radius: 8px;
   padding: 8px;
   min-height: 220px;
+}
+
+.team-col-head-row {
+  display: flex;
+  align-items: stretch;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+
+.team-col-head-row .team-col-head {
+  margin-bottom: 0;
+  flex: 1;
+}
+
+.team-arrow-btn {
+  padding: 4px 8px !important;
+  font-size: 12px !important;
+  font-weight: 800;
+  min-width: 28px;
+}
+
+.teams-match-opts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 14px;
+  padding: 9px 12px;
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+}
+
+.teams-opt-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #cbd5e1;
+}
+
+.teams-opt-row select {
+  background: #1b2838;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+  padding: 4px 8px;
+  font-size: 12px;
+  max-width: 170px;
 }
 
 .team-col-head {

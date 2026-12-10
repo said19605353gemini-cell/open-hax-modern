@@ -296,6 +296,7 @@ export interface MatchSnapshot {
   tl: number; // timeLimitSeconds (0 = unlimited)
   sec: number;
   p: boolean;
+  stp?: boolean; // game stopped (waiting in room setup)
   lk?: boolean;
   rl?: boolean;
   mo?: boolean;

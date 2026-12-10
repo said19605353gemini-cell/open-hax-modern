@@ -554,18 +554,20 @@
               <option value="all">✨ Tüm Özel Güçler (12)</option>
             </select>
           </label>
-          <label class="field" style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-top:4px;">
-            <input type="checkbox" id="create-mobile-only" style="width:18px;height:18px;accent-color:#38bdf8;" />
-            <span style="font-weight:700;color:#38bdf8;">📱 Sadece Mobil Oyuncular Girebilsin</span>
-          </label>
-          <label class="field" style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-top:4px;">
-            <input type="checkbox" id="create-offside" checked style="width:18px;height:18px;accent-color:#facc15;" />
-            <span style="font-weight:700;color:#fde047;">🚩 Ofsayt Kuralı (VAR Çizgisi)</span>
-          </label>
-          <label class="field" style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-top:4px;">
-            <input type="checkbox" id="create-rule3" checked style="width:18px;height:18px;accent-color:#fb923c;" />
-            <span style="font-weight:700;color:#fdba74;">🛡️ 3 Kuralı (2 Rakibe 3. Defans Yasak)</span>
-          </label>
+          <div class="create-checks-row">
+            <label class="create-chk">
+              <input type="checkbox" id="create-mobile-only" style="accent-color:#38bdf8;" />
+              <span style="color:#38bdf8;">📱 Sadece Mobil Oyuncular Girebilsin</span>
+            </label>
+            <label class="create-chk">
+              <input type="checkbox" id="create-offside" checked style="accent-color:#facc15;" />
+              <span style="color:#fde047;">🚩 Ofsayt Kuralı (VAR Çizgisi)</span>
+            </label>
+            <label class="create-chk">
+              <input type="checkbox" id="create-rule3" checked style="accent-color:#fb923c;" />
+              <span style="color:#fdba74;">🛡️ 3 Kuralı (2 Rakibe 3. Defans Yasak)</span>
+            </label>
+          </div>
         </div>
 
         <button type="button" id="btn-create-room" class="btn primary lg full">Oda Oluştur ve Oyuna Gir</button>
@@ -1178,7 +1180,12 @@
     <div class="modal-card teams-modal-card">
       <div class="modal-head">
         <h2 id="teams-modal-title">Oda &amp; Takım Listesi</h2>
-        <button type="button" id="btn-teams-close" class="btn">Kapat</button>
+        <div class="teams-head-btns">
+          <button type="button" id="btn-teams-rec" class="btn">⏺ Kayıt</button>
+          <button type="button" id="btn-teams-copy" class="btn">🔗 Davet Linki</button>
+          <button type="button" id="btn-teams-leave" class="btn danger">🚪 Odadan Çık</button>
+          <button type="button" id="btn-teams-close" class="btn">Kapat</button>
+        </div>
       </div>
       <div class="teams-board">
         <div class="teams-side-actions" id="teams-admin-actions">
@@ -1209,25 +1216,67 @@
             style="border:1px dashed #ef4444;color:#fca5a5;border-radius:5px;padding:6px;text-align:center;font-size:11px;margin-top:4px;">
             🗑️ Atmak İçin Buraya Sürükle</div>
         </div>
-        <div class="teams-columns">
-          <div class="team-col">
-            <button type="button" id="btn-join-red" class="btn team-btn red team-col-head">Kırmızı (Red)</button>
-            <div id="teams-list-red" class="team-col-list"></div>
+        <div class="teams-main-area">
+          <div class="teams-columns">
+            <div class="team-col">
+              <div class="team-col-head-row">
+                <button type="button" id="btn-join-red" class="btn team-btn red team-col-head">Kırmızı (Red)</button>
+                <button type="button" id="btn-teams-red-clear" class="btn team-arrow-btn" title="Kırmızıyı İzleyiciye Al">▶</button>
+              </div>
+              <div id="teams-list-red" class="team-col-list"></div>
+            </div>
+            <div class="team-col">
+              <button type="button" id="btn-join-spec" class="btn team-col-head">İzleyiciler (Spectators)</button>
+              <div id="teams-list-spec" class="team-col-list"></div>
+            </div>
+            <div class="team-col">
+              <div class="team-col-head-row">
+                <button type="button" id="btn-teams-blue-clear" class="btn team-arrow-btn" title="Maviyi İzleyiciye Al">◀</button>
+                <button type="button" id="btn-join-blue" class="btn team-btn blue team-col-head">Mavi (Blue)</button>
+              </div>
+              <div id="teams-list-blue" class="team-col-list"></div>
+            </div>
           </div>
-          <div class="team-col">
-            <button type="button" id="btn-join-spec" class="btn team-col-head">İzleyiciler (Spectators)</button>
-            <div id="teams-list-spec" class="team-col-list"></div>
-          </div>
-          <div class="team-col">
-            <button type="button" id="btn-join-blue" class="btn team-btn blue team-col-head">Mavi (Blue)</button>
-            <div id="teams-list-blue" class="team-col-list"></div>
+
+          <div class="teams-match-opts" id="teams-match-opts">
+            <label class="teams-opt-row">
+              <span id="lbl-teams-timelimit">Süre Limiti:</span>
+              <select id="teams-timelimit">
+                <option value="0">Limitsiz</option>
+                <option value="60">1 Dakika</option>
+                <option value="120">2 Dakika</option>
+                <option value="180">3 Dakika</option>
+                <option value="300">5 Dakika</option>
+                <option value="420">7 Dakika</option>
+                <option value="600">10 Dakika</option>
+                <option value="900">15 Dakika</option>
+              </select>
+            </label>
+            <label class="teams-opt-row">
+              <span id="lbl-teams-scorelimit">Skor Limiti:</span>
+              <select id="teams-scorelimit">
+                <option value="0">Limitsiz</option>
+                <option value="1">1 Gol</option>
+                <option value="2">2 Gol</option>
+                <option value="3">3 Gol</option>
+                <option value="5">5 Gol</option>
+                <option value="7">7 Gol</option>
+                <option value="10">10 Gol</option>
+                <option value="15">15 Gol</option>
+              </select>
+            </label>
+            <label class="teams-opt-row">
+              <span id="lbl-teams-stadium">Saha:</span>
+              <select id="teams-stadium"></select>
+            </label>
           </div>
         </div>
       </div>
       <div class="teams-modal-foot" style="gap:8px;flex-wrap:wrap;">
-        <button type="button" id="btn-teams-copy" class="btn">🔗 Davet Linki</button>
-        <button type="button" id="btn-teams-start" class="btn primary">▶ Oyunu Başlat / Devam Et</button>
-        <button type="button" id="btn-teams-leave" class="btn danger">🚪 Odadan Çık</button>
+        <button type="button" id="btn-teams-stop" class="btn danger">■ Oyunu Kapat</button>
+        <button type="button" id="btn-teams-restart" class="btn">↻ Tekrar Başlat</button>
+        <button type="button" id="btn-teams-pause" class="btn">⏸ Duraklat</button>
+        <button type="button" id="btn-teams-start" class="btn primary">▶ Oyunu Başlat</button>
       </div>
     </div>
   </div>

@@ -119,6 +119,7 @@ class OpenHaxApp {
   private scoreRed = 0;
   private scoreBlue = 0;
   private paused = false;
+  private gameStopped = false;
   private teamsLocked = false;
   private roomEntryLocked = false;
   private roomMobileOnly = false;
@@ -1317,6 +1318,73 @@ class OpenHaxApp {
       el<HTMLButtonElement>('btn-teams-password').textContent = t(lang, this.currentRoomPassword ? 'passSet' : 'passNone');
       this.syncOffsideUI();
       this.syncRule3UI();
+
+      // Sync HaxBall-style match controls inside Teams Modal
+      const recOn = Boolean(this.mediaRecorder && (this.mediaRecorder.state === 'recording' || this.mediaRecorder.state === 'paused'));
+      const teamsRecBtn = document.getElementById('btn-teams-rec') as HTMLButtonElement | null;
+      if (teamsRecBtn) {
+        teamsRecBtn.classList.toggle('danger', recOn);
+        teamsRecBtn.textContent = recOn ? '⏹ Bitir' : t(lang, 'teamsRecBtn');
+      }
+
+      const redClearBtn = document.getElementById('btn-teams-red-clear') as HTMLButtonElement | null;
+      if (redClearBtn) redClearBtn.disabled = !isAdm;
+      const blueClearBtn = document.getElementById('btn-teams-blue-clear') as HTMLButtonElement | null;
+      if (blueClearBtn) blueClearBtn.disabled = !isAdm;
+
+      const setSelectVal = (sel: HTMLSelectElement | null, val: string, labelSuffix: string) => {
+        if (!sel) return;
+        sel.disabled = !isAdm;
+        if (!Array.from(sel.options).some((o) => o.value === val)) {
+          const opt = document.createElement('option');
+          opt.value = val;
+          opt.textContent = val === '0' ? 'Limitsiz' : val + labelSuffix;
+          sel.appendChild(opt);
+        }
+        sel.value = val;
+      };
+      const tTimeSel = document.getElementById('teams-timelimit') as HTMLSelectElement | null;
+      setSelectVal(tTimeSel, String(this.roomTimeLimit), 's');
+      const tScoreSel = document.getElementById('teams-scorelimit') as HTMLSelectElement | null;
+      setSelectVal(tScoreSel, String(this.roomScoreLimit), '');
+
+      const tStadSel = document.getElementById('teams-stadium') as HTMLSelectElement | null;
+      if (tStadSel) {
+        if (tStadSel.options.length !== this.roomStadium.options.length) {
+          tStadSel.innerHTML = this.roomStadium.innerHTML;
+        }
+        tStadSel.disabled = !isAdm;
+        tStadSel.value = this.stadium.id;
+      }
+
+      const stopBtn = document.getElementById('btn-teams-stop') as HTMLButtonElement | null;
+      if (stopBtn) {
+        stopBtn.textContent = t(lang, 'teamsStopGame');
+        stopBtn.classList.toggle('hidden', this.gameStopped || !isAdm);
+      }
+      const restartBtn = document.getElementById('btn-teams-restart') as HTMLButtonElement | null;
+      if (restartBtn) {
+        restartBtn.textContent = t(lang, 'teamsRestartGame');
+        restartBtn.classList.toggle('hidden', this.gameStopped || !isAdm);
+      }
+      const tPauseBtn = document.getElementById('btn-teams-pause') as HTMLButtonElement | null;
+      if (tPauseBtn) {
+        tPauseBtn.textContent = t(lang, this.paused ? 'teamsResumeGame' : 'teamsPauseBtn');
+        tPauseBtn.classList.toggle('hidden', this.gameStopped || !isAdm);
+      }
+      const startBtn = document.getElementById('btn-teams-start') as HTMLButtonElement | null;
+      if (startBtn) {
+        if (this.gameStopped) {
+          startBtn.textContent = t(lang, 'teamsStartGame');
+          startBtn.disabled = !isAdm;
+        } else if (this.paused) {
+          startBtn.textContent = t(lang, 'teamsResumeGame');
+          startBtn.disabled = false;
+        } else {
+          startBtn.textContent = t(lang, 'teamsBackToGame');
+          startBtn.disabled = false;
+        }
+      }
       for (const p of this.players) {
         const row = document.createElement('div');
         row.className = 'team-player-row';
@@ -1395,14 +1463,64 @@ class OpenHaxApp {
     el<HTMLButtonElement>('btn-teams-copy').addEventListener('click', () => {
       this.btnCopyLink.click();
     });
+    document.getElementById('btn-teams-rec')?.addEventListener('click', () => {
+      this.toggleMatchRecording();
+      setTimeout(renderTeamsModal, 40);
+    });
     el<HTMLButtonElement>('btn-teams-leave').addEventListener('click', () => {
       teamsModal.classList.add('hidden');
       this.leaveCurrentRoom();
     });
     el<HTMLButtonElement>('btn-teams-close').addEventListener('click', () => teamsModal.classList.add('hidden'));
+    document.getElementById('btn-teams-stop')?.addEventListener('click', () => {
+      if (!this.isMeAdmin()) return;
+      this.dispatchAdminAction('stop_game');
+      setTimeout(renderTeamsModal, 50);
+    });
+    document.getElementById('btn-teams-restart')?.addEventListener('click', () => {
+      if (!this.isMeAdmin()) return;
+      this.dispatchAdminAction('reset_match');
+      teamsModal.classList.add('hidden');
+    });
+    document.getElementById('btn-teams-pause')?.addEventListener('click', () => {
+      if (!this.isMeAdmin() || this.gameStopped) return;
+      this.dispatchAdminAction('toggle_pause');
+      setTimeout(renderTeamsModal, 40);
+    });
     el<HTMLButtonElement>('btn-teams-start').addEventListener('click', () => {
+      if (this.gameStopped) {
+        if (!this.isMeAdmin()) return;
+        this.dispatchAdminAction('start_game');
+        teamsModal.classList.add('hidden');
+        return;
+      }
       teamsModal.classList.add('hidden');
       if (this.paused && this.isMeAdmin()) this.dispatchAdminAction('toggle_pause');
+    });
+    document.getElementById('btn-teams-red-clear')?.addEventListener('click', () => {
+      if (!this.isMeAdmin()) return;
+      this.dispatchAdminAction('clear_team', undefined, 'red');
+      setTimeout(renderTeamsModal, 50);
+    });
+    document.getElementById('btn-teams-blue-clear')?.addEventListener('click', () => {
+      if (!this.isMeAdmin()) return;
+      this.dispatchAdminAction('clear_team', undefined, 'blue');
+      setTimeout(renderTeamsModal, 50);
+    });
+    document.getElementById('teams-timelimit')?.addEventListener('change', (e) => {
+      if (!this.isMeAdmin()) return;
+      const val = Number((e.target as HTMLSelectElement).value) || 0;
+      this.dispatchAdminAction('set_timelimit', undefined, val);
+    });
+    document.getElementById('teams-scorelimit')?.addEventListener('change', (e) => {
+      if (!this.isMeAdmin()) return;
+      const val = Number((e.target as HTMLSelectElement).value) || 0;
+      this.dispatchAdminAction('set_scorelimit', undefined, val);
+    });
+    document.getElementById('teams-stadium')?.addEventListener('change', (e) => {
+      if (!this.isMeAdmin()) return;
+      const stId = (e.target as HTMLSelectElement).value as StadiumId;
+      this.dispatchAdminAction('set_stadium', undefined, stId);
     });
     teamsModal.addEventListener('click', (e) => {
       if (e.target === teamsModal) teamsModal.classList.add('hidden');
@@ -2775,6 +2893,7 @@ class OpenHaxApp {
         tick: this.tick,
         tickInSecond: this.tickInSecond,
         paused: this.paused,
+        gameStopped: this.gameStopped,
         matchEnded: this.matchEnded,
         teamsLocked: this.teamsLocked,
         roomEntryLocked: this.roomEntryLocked,
@@ -2844,6 +2963,7 @@ class OpenHaxApp {
     this.roomMobileOnly = mobileOnly;
     this.offsideEnabled = offsideEnabled;
     this.rule3Enabled = rule3Enabled;
+    this.gameStopped = false;
     this.customTuningActive = false;
 
     if (this.myProfile && this.myProfile.key) {
@@ -2922,6 +3042,7 @@ class OpenHaxApp {
             tick?: number;
             tickInSecond?: number;
             paused?: boolean;
+            gameStopped?: boolean;
             matchEnded?: boolean;
             teamsLocked?: boolean;
             roomEntryLocked?: boolean;
@@ -2953,6 +3074,7 @@ class OpenHaxApp {
           this.tick = Number(st.tick) || 0;
           this.tickInSecond = Number(st.tickInSecond) || 0;
           this.paused = Boolean(st.paused);
+          this.gameStopped = Boolean(st.gameStopped);
           this.matchEnded = Boolean(st.matchEnded);
           this.teamsLocked = Boolean(st.teamsLocked);
           this.roomEntryLocked = Boolean(st.roomEntryLocked);
@@ -3127,6 +3249,7 @@ class OpenHaxApp {
     this.stopRoomHeartbeat();
     this.teamsLocked = false;
     this.roomEntryLocked = false;
+    this.gameStopped = false;
     this.offsideTracker.reset();
     this.offsidePending = false;
     this.offsideVisual = null;
@@ -3459,8 +3582,41 @@ class OpenHaxApp {
         this.chatInput.focus();
         this.addChat('Sistem', '🔍 Makro Testi: Şimdi 1 kere X tuşuna basın (seri/makro basanlar sohbete xxxx yazacaktır).', true);
       }
+    } else if (cmd === 'stop_game') {
+      this.stopGame();
+    } else if (cmd === 'start_game') {
+      if (this.gameStopped) {
+        this.gameStopped = false;
+        this.resetMatch();
+      } else if (this.paused) {
+        this.togglePause();
+      }
+      this.renderTeamsModalFn?.();
     } else if (cmd === 'reset_match') {
       this.resetMatch();
+    } else if (cmd === 'clear_team' && (value === 'red' || value === 'blue')) {
+      for (const pl of this.players) {
+        if (pl.team === value) {
+          pl.team = 'spec';
+          pl.vx = 0;
+          pl.vy = 0;
+        }
+      }
+      this.updateRoomUI();
+    } else if (cmd === 'set_timelimit' && typeof value === 'number') {
+      this.roomTimeLimit = Math.max(0, Math.round(value));
+      const msg = this.roomTimeLimit > 0 ? `⏱️ Süre limiti ${Math.round(this.roomTimeLimit / 60)} dk olarak ayarlandı.` : '⏱️ Süre limiti: Limitsiz.';
+      this.addChat('Sistem', msg, true);
+      this.peerMgr.broadcastChat('Sistem', msg, undefined);
+      this.syncScoreboardUI();
+      this.renderTeamsModalFn?.();
+    } else if (cmd === 'set_scorelimit' && typeof value === 'number') {
+      this.roomScoreLimit = Math.max(0, Math.round(value));
+      const msg = this.roomScoreLimit > 0 ? `🥅 Skor limiti ${this.roomScoreLimit} gol olarak ayarlandı.` : '🥅 Skor limiti: Limitsiz.';
+      this.addChat('Sistem', msg, true);
+      this.peerMgr.broadcastChat('Sistem', msg, undefined);
+      this.syncScoreboardUI();
+      this.renderTeamsModalFn?.();
     } else if (cmd === 'add_bot' && (value === 'red' || value === 'blue')) {
       this.addBot(value);
     } else if (cmd === 'remove_bot') {
@@ -3476,6 +3632,7 @@ class OpenHaxApp {
       this.updateSettings({ stadium: nextStadium.id });
       resetPositionsForKickoff(this.players, this.ball, this.stadium);
       this.roomStadium.value = nextStadium.id;
+      this.renderTeamsModalFn?.();
     } else if (cmd === 'set_physics' && typeof value === 'string') {
       this.customTuningActive = false;
       this.updateSettings({ physicsProfile: value as PhysicsProfile });
@@ -4076,6 +4233,9 @@ class OpenHaxApp {
     setText('#btn-join-blue', 'blueTeamCol');
     setText('#btn-teams-copy', 'inviteLinkBtn');
     setText('#btn-teams-leave', 'leaveRoom');
+    setText('#lbl-teams-timelimit', 'teamsTimeLimitLbl');
+    setText('#lbl-teams-scorelimit', 'teamsScoreLimitLbl');
+    setText('#lbl-teams-stadium', 'teamsStadiumLbl');
     setText('#btn-teams-lock', this.teamsLocked ? 'teamsLockClosed' : 'teamsLockOpen');
     setText('#btn-teams-roomlock', this.roomEntryLocked ? 'roomLockClosed' : 'roomLockOpen');
     setText('#btn-teams-mobilelock', this.roomMobileOnly ? 'mobileOnlyOn' : 'mobileOnlyOff');
@@ -4486,8 +4646,52 @@ class OpenHaxApp {
     this.syncScoreboardUI();
   }
 
+  private stopGame(): void {
+    if (this.peerMgr.getRole() === 'guest') return;
+    this.gameStopped = true;
+    this.paused = false;
+    this.matchEnded = false;
+    this.dropLockTicks = 0;
+    this.goalPending = false;
+    this.goalBannerTeam = null;
+    this.goalScorerName = null;
+    this.goalAssistName = null;
+    this.goalIsOwn = false;
+    this.goalResetTicks = 0;
+    this.scoreRed = 0;
+    this.scoreBlue = 0;
+    this.matchSeconds = 0;
+    this.tickInSecond = 0;
+    this.lastTouchId = '';
+    this.assistTouchId = '';
+    this.lastTouchKicked = false;
+    this.teamPassStreak = 0;
+    this.teamPassTeam = null;
+    this.matchGoalsByPlayer.clear();
+    this.lastPressureTick = 0;
+    this.offsideTracker.reset();
+    this.offsidePending = false;
+    this.offsideResetTicks = 0;
+    this.offsideVisual = null;
+    this.rule3Tracker.reset();
+    this.rule3Visual = null;
+    this.rule3BannerUntil = 0;
+    this.particles = [];
+    this.fieldPowerup = null;
+    this.ballFireType = null;
+    this.ballFireUntilTick = 0;
+    this.renderer.clearHeliDrops();
+    this.renderer.clearChoreography();
+    resetPositionsForKickoff(this.players, this.ball, this.stadium);
+    this.addChat('Sistem', '⏹️ Oyun kapatıldı / durduruldu. Başlatmak için "Oyunu Başlat"a basın.', true);
+    this.peerMgr.broadcastChat('Sistem', '⏹️ Oyun kapatıldı / durduruldu.', undefined);
+    this.syncScoreboardUI();
+    this.renderTeamsModalFn?.();
+  }
+
   private resetMatch(): void {
     if (this.peerMgr.getRole() === 'guest') return;
+    this.gameStopped = false;
     this.scoreRed = 0;
     this.scoreBlue = 0;
     this.matchSeconds = 0;
@@ -4499,8 +4703,6 @@ class OpenHaxApp {
     this.goalScorerName = null;
     this.goalAssistName = null;
     this.goalIsOwn = false;
-    this.matchGoalsByPlayer.clear();
-    this.lastPressureTick = 0;
     this.goalResetTicks = 0;
     this.lastTouchId = '';
     this.assistTouchId = '';
@@ -4603,7 +4805,7 @@ class OpenHaxApp {
       return;
     }
 
-    if (this.paused) {
+    if (this.paused || this.gameStopped) {
       if (role === 'host') this.broadcastHostSnapshot();
       return;
     }
@@ -5067,6 +5269,7 @@ class OpenHaxApp {
       tl: this.roomTimeLimit,
       sec: this.matchSeconds,
       p: this.paused,
+      stp: this.gameStopped,
       lk: this.teamsLocked,
       rl: this.roomEntryLocked,
       mo: this.roomMobileOnly,
@@ -5154,6 +5357,12 @@ class OpenHaxApp {
       Boolean(snap.r3v) !== Boolean(this.rule3Visual) ||
       snap.r3v?.offenderId !== this.rule3Visual?.offenderId;
 
+    const stpChanged = Boolean(snap.stp) !== this.gameStopped;
+    const limitsOrStadChanged =
+      (typeof snap.sl === 'number' && snap.sl !== this.roomScoreLimit) ||
+      (typeof snap.tl === 'number' && snap.tl !== this.roomTimeLimit) ||
+      snap.st !== this.stadium.id;
+
     const scoreOrGoalChanged =
       this.scoreRed !== snap.sc[0] ||
       this.scoreBlue !== snap.sc[1] ||
@@ -5162,12 +5371,15 @@ class OpenHaxApp {
       this.goalBannerTeam !== snap.gt ||
       this.goalScorerName !== (snap.gs || null) ||
       ofvChanged ||
-      r3vChanged;
+      r3vChanged ||
+      stpChanged ||
+      limitsOrStadChanged;
 
     this.scoreRed = snap.sc[0];
     this.scoreBlue = snap.sc[1];
     this.matchSeconds = snap.sec;
     this.paused = snap.p;
+    this.gameStopped = Boolean(snap.stp);
     this.teamsLocked = Boolean(snap.lk);
     this.roomEntryLocked = Boolean(snap.rl);
     this.roomMobileOnly = Boolean(snap.mo);
@@ -5297,9 +5509,16 @@ class OpenHaxApp {
     if (snap.cm) this.commentator.trigger(snap.cm, snap.sc[0], snap.sc[1]);
 
     if (scoreOrGoalChanged) {
-      this.soundtrack.setCrowdActive(this.activeScreen === 'room' && !this.paused);
-      this.soundtrack.setWeatherAmbience(this.currentWeather, this.activeScreen === 'room' && !this.paused);
+      if (stpChanged && this.gameStopped) {
+        this.renderer.clearHeliDrops();
+        this.renderer.clearChoreography();
+      }
+      this.soundtrack.setCrowdActive(this.activeScreen === 'room' && !this.paused && !this.gameStopped);
+      this.soundtrack.setWeatherAmbience(this.currentWeather, this.activeScreen === 'room' && !this.paused && !this.gameStopped);
       this.syncScoreboardUI();
+      if (!el<HTMLDivElement>('teams-modal').classList.contains('hidden')) {
+        this.renderTeamsModalFn?.();
+      }
     }
     if (rosterChanged) this.updateRoomUI();
   }
@@ -5468,6 +5687,10 @@ class OpenHaxApp {
       const r3 = this.rule3Visual;
       const who = r3?.offenderName ? ` — ${r3.offenderName}` : '';
       renderBanner('', `${t(l, 'rule3BannerTitle')}${who}`, t(l, 'rule3BannerSub'));
+    } else if (this.gameStopped) {
+      const l = this.settings.lang || 'tr';
+      this.goalBannerEl.className = 'overlay-banner';
+      renderBanner('', t(l, 'gameStoppedBanner'));
     } else if (((this as unknown as { chantBannerUntil?: number }).chantBannerUntil || 0) > performance.now() && this.settings.chantGifUrl) {
       this.goalBannerEl.className = 'overlay-banner';
       renderBanner(this.settings.chantGifUrl);
@@ -5673,6 +5896,7 @@ class OpenHaxApp {
       btn.textContent = '⏺ Kaydet';
       pauseBtn.classList.add('hidden');
       pauseBtn.textContent = '⏸';
+      this.renderTeamsModalFn?.();
       return;
     }
     try {
@@ -5728,6 +5952,7 @@ class OpenHaxApp {
       btn.textContent = '⏹ Bitir & Yayınla';
       pauseBtn.classList.remove('hidden');
       pauseBtn.textContent = '⏸';
+      this.renderTeamsModalFn?.();
     } catch {
       this.addChat('Sistem', 'Tarayıcınız video kaydını desteklemiyor.', true);
     }
