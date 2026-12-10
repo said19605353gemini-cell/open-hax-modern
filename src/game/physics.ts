@@ -610,7 +610,9 @@ export function stepPhysicsTick(
   kickoffTeam: Team | null = null,
   weather: WeatherType = 'clear',
   fieldPowerup: FieldPowerup | null = null,
-  offsideEnabled = false
+  offsideEnabled = false,
+  goalBannerTeam: Team | null = null,
+  goalScorerName: string | null = null
 ): StepResult {
   const hz = Math.max(30, Math.min(500, physicsHz || 60));
   const dtScale = 60 / hz;
@@ -689,32 +691,72 @@ export function stepPhysicsTick(
   const redDanger = prevBallVx < -2.1 && ball.x < stadium.pitchX + stadium.pitchWidth * 0.25 && inDangerZoneY;
   const blueDanger = prevBallVx > 2.1 && ball.x > stadium.pitchX + stadium.pitchWidth * 0.75 && inDangerZoneY;
 
+  const celebTeam = goalPending ? goalBannerTeam : null;
+  const celebTeamPlayers = celebTeam ? activePlayers.filter((ap) => ap.team === celebTeam) : [];
+  const celebAnchor = celebTeam
+    ? celebTeamPlayers.find((ap) => Boolean(goalScorerName) && ap.name === goalScorerName) || celebTeamPlayers[0]
+    : undefined;
+
   for (let i = 0; i < activePlayers.length; i++) {
     const p = activePlayers[i];
     let bits = p.inputBits;
     let botSpeedScale = 1.0;
 
     if (p.isBot) {
-      const teamList = p.team === 'red' ? redBots : blueBots;
-      const botIndex = teamList.indexOf(p);
-      const botDecision = computeBotInput(
-        p,
-        Math.max(0, botIndex),
-        teamList.length,
-        activePlayers,
-        ball,
-        stadium,
-        botDifficulty,
-        currentTick,
-        botAvoidMemory,
-        dtScale,
-        kickoffTeam,
-        weather,
-        fieldPowerup,
-        offsideEnabled
-      );
-      bits = botDecision.bits;
-      botSpeedScale = botDecision.speedScale;
+      if (goalPending && celebTeam) {
+        if (p.team === celebTeam && celebAnchor) {
+          // Scoring bots huddle together around scorer or lead celebratory sprint to touchline!
+          let tx: number;
+          let ty: number;
+          if (p.id === celebAnchor.id) {
+            const pcx = stadium.pitchX + stadium.pitchWidth / 2;
+            const pcy = stadium.pitchY + stadium.pitchHeight / 2;
+            tx = pcx + (p.team === 'red' ? 75 : -75);
+            ty = p.y < pcy ? stadium.pitchY + 34 : stadium.pitchY + stadium.pitchHeight - 34;
+            botSpeedScale = 1.05;
+          } else {
+            const mateIdx = Math.max(0, celebTeamPlayers.findIndex((m) => m.id === p.id));
+            const ang = (mateIdx * Math.PI * 2) / Math.max(1, celebTeamPlayers.length) + currentTick * 0.04;
+            tx = celebAnchor.x + Math.cos(ang) * 32;
+            ty = celebAnchor.y + Math.sin(ang) * 32;
+            botSpeedScale = 1.12;
+          }
+          const ddx = tx - p.x;
+          const ddy = ty - p.y;
+          bits = 0;
+          if (Math.hypot(ddx, ddy) > 10) {
+            if (ddx < -5) bits |= INPUT_LEFT;
+            else if (ddx > 5) bits |= INPUT_RIGHT;
+            if (ddy < -5) bits |= INPUT_UP;
+            else if (ddy > 5) bits |= INPUT_DOWN;
+          }
+        } else {
+          // Conceding bots pause motionless in disappointment
+          bits = 0;
+          botSpeedScale = 0.5;
+        }
+      } else {
+        const teamList = p.team === 'red' ? redBots : blueBots;
+        const botIndex = teamList.indexOf(p);
+        const botDecision = computeBotInput(
+          p,
+          Math.max(0, botIndex),
+          teamList.length,
+          activePlayers,
+          ball,
+          stadium,
+          botDifficulty,
+          currentTick,
+          botAvoidMemory,
+          dtScale,
+          kickoffTeam,
+          weather,
+          fieldPowerup,
+          offsideEnabled
+        );
+        bits = botDecision.bits;
+        botSpeedScale = botDecision.speedScale;
+      }
     }
 
     let dx = 0;

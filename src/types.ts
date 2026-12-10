@@ -99,6 +99,7 @@ export interface GameSettings {
   goalPostStyle?: GoalPostStyle;
   crowdEnabled?: boolean;
   goalChoreography?: boolean;
+  helicopterIntro?: boolean;
   stadium: StadiumId;
   physicsProfile: PhysicsProfile;
   physicsFeel?: PhysicsFeelMode;

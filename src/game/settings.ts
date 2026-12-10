@@ -145,6 +145,7 @@ export const DEFAULT_SETTINGS: GameSettings = Object.freeze({
   goalPostStyle: 'classic',
   crowdEnabled: true,
   goalChoreography: true,
+  helicopterIntro: true,
   stadium: 'classic',
   physicsProfile: 'classic_hax',
   physicsFeel: 'standard',

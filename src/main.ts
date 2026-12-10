@@ -161,6 +161,8 @@ class OpenHaxApp {
   private saveCooldownTick = 0;
   private lastPressureTick = 0;
   private matchGoalsByPlayer = new Map<string, number>();
+  private dropLockTicks = 0;
+  private guestRosterInitialized = false;
   private enabledPowerups: PowerupType[] = [];
   private fieldPowerup: FieldPowerup | null = null;
   private mediaRecorder: MediaRecorder | null = null;
@@ -2015,6 +2017,7 @@ class OpenHaxApp {
     bindCheck('set-shadows', (v) => this.updateSettings({ shadows: v }));
     bindCheck('set-particles', (v) => this.updateSettings({ particles: v }));
     bindCheck('set-choreography', (v) => this.updateSettings({ goalChoreography: v }));
+    bindCheck('set-helicopter-intro', (v) => this.updateSettings({ helicopterIntro: v }));
     bindCheck('set-kickflash', (v) => this.updateSettings({ kickFlash: v }));
     bindCheck('set-hud', (v) => this.updateSettings({ showHud: v }));
     bindCheck('set-blurpause', (v) => this.updateSettings({ pauseOnBlur: v }));
@@ -3028,6 +3031,7 @@ class OpenHaxApp {
     this.lobbyError.classList.add('hidden');
     this.chatBox.innerHTML = '';
     this.players = [];
+    this.guestRosterInitialized = false;
     this.roomKind = 'public';
     this.pendingJoinCode = code;
     this.currentRoomPassword = password;
@@ -3114,7 +3118,10 @@ class OpenHaxApp {
     this.weatherEnabled = false;
     this.selectedWeatherModes = [];
     this.currentWeather = 'clear';
+    this.dropLockTicks = 0;
+    this.guestRosterInitialized = false;
     this.commentator.stopSpeech();
+    this.renderer.clearHeliDrops();
     this.renderer.clearChoreography();
     if (this.spikerHideTimer !== null) {
       clearTimeout(this.spikerHideTimer);
@@ -3219,6 +3226,11 @@ class OpenHaxApp {
     bot.prevX = bot.x;
     bot.prevY = bot.y;
     this.players.push(bot);
+    if (this.settings.helicopterIntro !== false) {
+      this.renderer.triggerPlayerHeliDrop(bot, this.stadium);
+      this.audio.playHelicopterDrop(false);
+      this.pendingNetEvents |= 64;
+    }
     this.addChat('Sistem', label + ' (' + (team === 'red' ? 'Kırmızı' : 'Mavi') + ') oyuna eklendi.', true);
     this.updateRoomUI();
   }
@@ -3596,6 +3608,7 @@ class OpenHaxApp {
     el<HTMLInputElement>('set-shadows').checked = s.shadows;
     el<HTMLInputElement>('set-particles').checked = s.particles;
     el<HTMLInputElement>('set-choreography').checked = s.goalChoreography !== false;
+    el<HTMLInputElement>('set-helicopter-intro').checked = s.helicopterIntro !== false;
     el<HTMLInputElement>('set-kickflash').checked = s.kickFlash;
     el<HTMLInputElement>('set-hud').checked = s.showHud;
     el<HTMLInputElement>('set-blurpause').checked = s.pauseOnBlur;
@@ -4094,6 +4107,7 @@ class OpenHaxApp {
       ['#set-shadows', 'shadows'],
       ['#set-particles', 'particles'],
       ['#set-choreography', 'goalChoreographyLabel'],
+      ['#set-helicopter-intro', 'helicopterIntroLabel'],
       ['#set-kickflash', 'kickFlash'],
       ['#set-hud', 'hudLabel'],
       ['#set-blurpause', 'blurPause'],
@@ -4375,6 +4389,11 @@ class OpenHaxApp {
     player.prevY = player.y;
 
     this.players.push(player);
+    if (this.settings.helicopterIntro !== false && (team === 'red' || team === 'blue')) {
+      this.renderer.triggerPlayerHeliDrop(player, this.stadium);
+      this.audio.playHelicopterDrop(false);
+      this.pendingNetEvents |= 64;
+    }
     this.addChat('Sistem', name + ' odaya katildi (' + (team === 'red' ? 'Kirmizi' : 'Mavi') + ').', true);
     this.peerMgr.broadcastChat('Sistem', name + ' odaya katildi.', undefined);
     this.updateRoomUI();
@@ -4400,6 +4419,7 @@ class OpenHaxApp {
     const p = this.players.find((pl) => pl.id === peerId);
     if (!p || p.team === team) return;
     if (this.teamsLocked && !bypassLock && !p.isAdmin) return;
+    const prevTeam = p.team;
     p.team = team;
     p.vx = 0;
     p.vy = 0;
@@ -4410,6 +4430,11 @@ class OpenHaxApp {
       p.y = cy;
       p.prevX = p.x;
       p.prevY = p.y;
+      if (this.settings.helicopterIntro !== false && prevTeam === 'spec') {
+        this.renderer.triggerPlayerHeliDrop(p, this.stadium);
+        this.audio.playHelicopterDrop(false);
+        this.pendingNetEvents |= 64;
+      }
     }
     this.updateRoomUI();
   }
@@ -4465,12 +4490,21 @@ class OpenHaxApp {
     }
     this.kickoffTeam = 'red';
     resetPositionsForKickoff(this.players, this.ball, this.stadium);
+    this.renderer.clearChoreography();
     this.pendingNetEvents |= 4;
-    this.audio.playStart();
     this.soundtrack.stopMenuMusic();
     this.soundtrack.setCrowdActive(true);
     this.soundtrack.setWeatherAmbience(this.currentWeather, true);
     this.soundtrack.playChant('entrance');
+    if (this.settings.helicopterIntro !== false && this.players.some((p) => p.team !== 'spec')) {
+      this.dropLockTicks = Math.round(2.05 * hz);
+      this.renderer.triggerTeamHeliDrop(this.players, this.stadium);
+      this.audio.playHelicopterDrop(true);
+    } else {
+      this.dropLockTicks = 0;
+      this.renderer.clearHeliDrops();
+      this.audio.playStart();
+    }
     window.setTimeout(() => {
       if (this.activeScreen === 'room' && !this.paused) {
         this.emitCommentary({ k: 'start' });
@@ -4528,6 +4562,16 @@ class OpenHaxApp {
     }
 
     if (this.paused) {
+      if (role === 'host') this.broadcastHostSnapshot();
+      return;
+    }
+
+    if (this.dropLockTicks > 0) {
+      this.dropLockTicks--;
+      if (this.dropLockTicks === 0) {
+        this.audio.playStart();
+      }
+      this.updateParticles();
       if (role === 'host') this.broadcastHostSnapshot();
       return;
     }
@@ -4625,7 +4669,9 @@ class OpenHaxApp {
       this.kickoffTeam,
       this.currentWeather,
       this.fieldPowerup,
-      this.offsideEnabled
+      this.offsideEnabled,
+      this.goalBannerTeam,
+      this.goalScorerName
     );
     if (res.kickoffCleared) {
       if (this.weatherEnabled && performance.now() > this.weatherChangeAt) {
@@ -4904,11 +4950,12 @@ class OpenHaxApp {
           }
         }
       } else {
-        this.goalResetTicks = Math.round(1.6 * physicsHz);
+        this.goalResetTicks = Math.round(2.2 * physicsHz);
         this.audio.playGoal();
       }
       this.soundtrack.playChant('goal_anthem');
       this.spawnGoalParticles(res.goalTeam);
+      this.renderer.triggerTeamCelebration(res.goalTeam, scorer?.name || null, reachedLimit ? 3400 : 2150);
       this.renderer.triggerChoreography(res.goalTeam, this.stadium, true);
       this.pendingNetEvents |= 2;
       this.syncScoreboardUI();
@@ -5076,6 +5123,7 @@ class OpenHaxApp {
 
     const existingMap = new Map(this.players.map((p) => [p.id, p]));
     const updated: PlayerEntity[] = [];
+    const newlyEntered: PlayerEntity[] = [];
     let rosterChanged = this.players.length !== snap.pl.length;
 
     for (let i = 0; i < snap.pl.length; i++) {
@@ -5083,6 +5131,7 @@ class OpenHaxApp {
       const cur = existingMap.get(sp.id);
       if (cur) {
         if (cur.team !== sp.team || cur.name !== sp.name || Boolean(cur.isAdmin) !== Boolean(sp.adm)) rosterChanged = true;
+        const enteredFromSpec = cur.team === 'spec' && (sp.team === 'red' || sp.team === 'blue');
         cur.prevX = cur.x;
         cur.prevY = cur.y;
         cur.x = sp.x;
@@ -5102,6 +5151,7 @@ class OpenHaxApp {
         cur.radius = sp.pw === 'giant' ? 21 : sp.pw === 'shrink' ? 10 : 15;
         cur.kickFlashTicks = sp.kf;
         updated.push(cur);
+        if (enteredFromSpec) newlyEntered.push(cur);
       } else {
         rosterChanged = true;
         const fresh = this.createPlayer(sp.id, sp.name, sp.avatar, sp.team, sp.isBot, Boolean(sp.adm), sp.ct, sp.pg, Boolean(sp.mb));
@@ -5115,22 +5165,47 @@ class OpenHaxApp {
         fresh.radius = sp.pw === 'giant' ? 21 : sp.pw === 'shrink' ? 10 : 15;
         fresh.kickFlashTicks = sp.kf;
         updated.push(fresh);
+        if (fresh.team !== 'spec' && (this.guestRosterInitialized || fresh.id === this.myPlayerId)) {
+          newlyEntered.push(fresh);
+        }
       }
     }
     this.players = updated;
+    const isInitialJoin = !this.guestRosterInitialized;
+    this.guestRosterInitialized = true;
 
     if (snap.ev & 1) this.audio.playKick();
     if (snap.ev & 2) {
       this.audio.playGoal();
       this.soundtrack.playChant('goal_anthem');
       if (snap.gt) {
+        const guestWon = snap.sl > 0 && (snap.sc[0] >= snap.sl || snap.sc[1] >= snap.sl);
         this.spawnGoalParticles(snap.gt);
+        this.renderer.triggerTeamCelebration(snap.gt, snap.gs || null, guestWon ? 3400 : 2150);
         this.renderer.triggerChoreography(snap.gt, this.stadium, true);
       }
     }
     if (snap.ev & 4) {
-      this.audio.playStart();
+      this.renderer.clearChoreography();
+      if (this.settings.helicopterIntro !== false && this.players.some((p) => p.team !== 'spec')) {
+        this.renderer.triggerTeamHeliDrop(this.players, this.stadium);
+        this.audio.playHelicopterDrop(true);
+        window.setTimeout(() => {
+          if (this.activeScreen === 'room' && !this.paused) this.audio.playStart();
+        }, 2000);
+      } else {
+        this.audio.playStart();
+      }
       this.soundtrack.playChant('entrance');
+    } else if (this.settings.helicopterIntro !== false && ((snap.ev & 64) || newlyEntered.length > 0)) {
+      if (newlyEntered.length > 0) {
+        for (const np of newlyEntered) {
+          this.renderer.triggerPlayerHeliDrop(np, this.stadium);
+        }
+        if (!isInitialJoin || newlyEntered.some((p) => p.id === this.myPlayerId)) {
+          this.audio.playHelicopterDrop(false);
+        }
+      }
     }
     if (snap.ev & 16) this.audio.playWhistle();
     if (snap.ev & 32) this.audio.playPowerup();

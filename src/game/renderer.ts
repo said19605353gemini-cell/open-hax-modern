@@ -83,6 +83,58 @@ interface ChoreoState {
   sparks: ChoreoSpark[];
 }
 
+interface HeliCraft {
+  team: Team | 'both';
+  startAt: number;
+  hoverAt: number;
+  departAt: number;
+  until: number;
+  fromX: number;
+  fromY: number;
+  hoverX: number;
+  hoverY: number;
+  exitX: number;
+  exitY: number;
+}
+
+interface ParachuteDrop {
+  playerId: string;
+  team: Team;
+  jumpAt: number;
+  landAt: number;
+  fadeUntil: number;
+  initialAlt: number;
+  swayPhase: number;
+  landedDustSpawned: boolean;
+}
+
+interface LandingDustRing {
+  x: number;
+  y: number;
+  color: string;
+  startedAt: number;
+  until: number;
+}
+
+interface TeamCelebSpark {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  glyph: string;
+  life: number;
+  maxLife: number;
+}
+
+interface TeamCelebrationState {
+  team: Team;
+  scorerName: string | null;
+  style: 0 | 1 | 2;
+  startedAt: number;
+  until: number;
+  sparks: TeamCelebSpark[];
+}
+
 export class CanvasRenderer {
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
@@ -97,6 +149,11 @@ export class CanvasRenderer {
   private weatherTracks: Array<{ x: number; y: number; r: number; alpha: number; kind: 'rain' | 'snow' | 'sleet' }> = [];
   private lastRenderedWeather: WeatherType = 'clear';
   private choreo: ChoreoState | null = null;
+  private teamCelebration: TeamCelebrationState | null = null;
+  private celebStyleSeq = 0;
+  private helicopters: HeliCraft[] = [];
+  private parachuteDrops = new Map<string, ParachuteDrop>();
+  private landingDusts: LandingDustRing[] = [];
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -719,7 +776,47 @@ export class CanvasRenderer {
       ctx.restore();
     }
 
-    // 3. Render players
+    // 3. Render players (ground pass; airborne parachutists render above ball in pass 4.5)
+    const now = performance.now();
+    const celeb = this.teamCelebration && now < this.teamCelebration.until ? this.teamCelebration : null;
+    if (this.teamCelebration && !celeb) {
+      this.teamCelebration = null;
+    }
+
+    if (celeb) {
+      this.renderTeamHuddleLinks(ctx, players, celeb, alpha, now);
+    }
+
+    if (settings.helicopterIntro === false) {
+      if (this.helicopters.length > 0 || this.parachuteDrops.size > 0) {
+        this.clearHeliDrops();
+      }
+    } else if (this.parachuteDrops.size > 0) {
+      for (const [pid, drop] of this.parachuteDrops) {
+        if (now >= drop.fadeUntil) {
+          this.parachuteDrops.delete(pid);
+        }
+      }
+    }
+
+    const airbornePlayers: Array<{
+      player: PlayerEntity;
+      rx: number;
+      ry: number;
+      isLocal: boolean;
+      kickActive: boolean;
+      drop: ParachuteDrop;
+      progress: number;
+      alt: number;
+    }> = [];
+    const detachedCanopies: Array<{
+      rx: number;
+      ry: number;
+      team: Team;
+      driftT: number;
+      swayPhase: number;
+    }> = [];
+
     for (let i = 0; i < players.length; i++) {
       const p = players[i];
       if (p.team === 'spec') continue;
@@ -728,81 +825,105 @@ export class CanvasRenderer {
       const ry = p.prevY + (p.y - p.prevY) * alpha;
       const isLocal = localPlayerIds.has(p.id);
       const kickActive = settings.kickFlash && (p.kickArmed || p.kickFlashTicks > 0);
+      const drop = settings.helicopterIntro === false ? undefined : this.parachuteDrops.get(p.id);
 
-      if (settings.shadows) {
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
-        ctx.beginPath();
-        ctx.arc(rx + 2, ry + 3, p.radius, 0, Math.PI * 2);
-        ctx.fill();
+      if (drop && now < drop.jumpAt) {
+        // Still inside approaching helicopter — draw drop-zone marker on the grass
+        this.renderDropTargetReticle(ctx, rx, ry, p.radius, p.team, 0.15, now);
+        continue;
       }
 
-      if (p.powerup) {
-        ctx.save();
-        if (p.powerup === 'freeze') {
-          ctx.setLineDash([6, 6]);
-          ctx.strokeStyle = 'rgba(103, 232, 249, 0.22)';
-          ctx.lineWidth = 1.6;
+      if (drop && now < drop.landAt) {
+        const u = Math.max(0, Math.min(1, (now - drop.jumpAt) / Math.max(1, drop.landAt - drop.jumpAt)));
+        const alt = drop.initialAlt * Math.pow(1 - u, 1.35);
+        const swayX = Math.sin(u * Math.PI * 3.1 + drop.swayPhase) * (1 - u) * 16;
+
+        // Ground shadow shrinking/focusing onto drop point
+        if (settings.shadows) {
+          ctx.fillStyle = `rgba(0, 0, 0, ${(0.1 + 0.16 * u).toFixed(3)})`;
           ctx.beginPath();
-          ctx.arc(rx, ry, 155, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.setLineDash([]);
+          ctx.ellipse(rx + swayX * 0.25, ry + 3, p.radius * (0.45 + 0.55 * u), p.radius * (0.28 + 0.35 * u), 0, 0, Math.PI * 2);
+          ctx.fill();
         }
-        ctx.strokeStyle = POWERUP_AURA_COLORS[p.powerup] || '#facc15';
-        ctx.lineWidth = 3.5;
-        ctx.beginPath();
-        ctx.arc(rx, ry, p.radius + 5, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
+        this.renderDropTargetReticle(ctx, rx, ry, p.radius, p.team, u, now);
+
+        airbornePlayers.push({ player: p, rx, ry, isLocal, kickActive, drop, progress: u, alt });
+        continue;
       }
 
-      if (isLocal) {
-        ctx.strokeStyle = kickActive ? 'rgba(255, 255, 255, 0.5)' : 'rgba(255, 255, 255, 0.2)';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.arc(rx, ry, p.radius + 9, 0, Math.PI * 2);
-        ctx.stroke();
+      if (drop && now >= drop.landAt && now < drop.fadeUntil) {
+        if (!drop.landedDustSpawned) {
+          drop.landedDustSpawned = true;
+          this.landingDusts.push({
+            x: rx,
+            y: ry,
+            color: p.team === 'red' ? 'rgba(252, 165, 165, 0.75)' : 'rgba(147, 197, 253, 0.75)',
+            startedAt: now,
+            until: now + 460
+          });
+        }
+        const driftT = Math.max(0, Math.min(1, (now - drop.landAt) / Math.max(1, drop.fadeUntil - drop.landAt)));
+        detachedCanopies.push({ rx, ry, team: p.team, driftT, swayPhase: drop.swayPhase });
       }
 
-      ctx.fillStyle = p.customColor || (p.team === 'red' ? '#ea4141' : '#2d7eff');
-      ctx.beginPath();
-      ctx.arc(rx, ry, p.radius, 0, Math.PI * 2);
-      ctx.fill();
+      if (celeb) {
+        const isScoringSide = p.team === celeb.team;
+        if (isScoringSide) {
+          const tSec = (now - celeb.startedAt) * 0.001;
+          const phase = celeb.style === 1 ? 0 : celeb.style === 2 ? i * 0.85 : i * 0.55;
+          const speed = celeb.style === 1 ? 10.5 : 9.4;
+          const hop = Math.abs(Math.sin(tSec * speed + phase)) * (celeb.style === 1 ? 11.5 : 8.5);
+          const swayTiltX = celeb.style === 0 ? Math.sin(tSec * 12 + i) * 3 : 0;
+          const isScorer = Boolean(celeb.scorerName && p.name === celeb.scorerName);
 
-      ctx.lineWidth = 2.2;
-      ctx.strokeStyle = kickActive ? '#ffffff' : '#111111';
-      ctx.stroke();
-
-      // Upright avatar
-      if (settings.showPlayerAvatars !== false) {
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 13px "Segoe UI", Arial, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(p.avatar, rx, ry + 0.5);
-      }
-
-      // Active superpower icon badge on top-right edge of player
-      if (p.powerup) {
-        const pwStyle = POWERUP_ORB_STYLES[p.powerup];
-        if (pwStyle) {
+          if (settings.shadows) {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+            ctx.beginPath();
+            ctx.ellipse(rx + 2, ry + 3, p.radius * (1 - hop * 0.015), p.radius * 0.68, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          // Joyful expanding ring on turf
+          const pulseR = ((tSec * 1.9 + i * 0.22) % 1);
           ctx.save();
-          ctx.font = '11px "Segoe UI Emoji", Arial, sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(pwStyle.icon, rx + p.radius * 0.78, ry - p.radius * 0.85);
+          ctx.strokeStyle = isScorer
+            ? `rgba(250, 204, 21, ${(0.55 * (1 - pulseR)).toFixed(2)})`
+            : celeb.team === 'red'
+              ? `rgba(248, 113, 113, ${(0.45 * (1 - pulseR)).toFixed(2)})`
+              : `rgba(96, 165, 250, ${(0.45 * (1 - pulseR)).toFixed(2)})`;
+          ctx.lineWidth = isScorer ? 2.6 : 1.8;
+          ctx.beginPath();
+          ctx.arc(rx, ry, p.radius + 4 + pulseR * 16, 0, Math.PI * 2);
+          ctx.stroke();
           ctx.restore();
+
+          this.drawPlayerDisc(ctx, p, rx + swayTiltX, ry - hop, 1 + hop * 0.008, isLocal, kickActive, settings, players.length, 0);
+
+          if (isScorer) {
+            ctx.save();
+            ctx.font = '15px "Segoe UI Emoji", Arial, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('👑', rx + swayTiltX, ry - hop - p.radius - 11);
+            ctx.restore();
+          }
+
+          if (celeb.sparks.length < 48 && Math.random() < (isScorer ? 0.22 : 0.12)) {
+            const glyphs = isScorer ? ['⚽', '🔥', '👑', '⭐', '🎉'] : ['🙌', '🎉', '⭐', '🔥'];
+            celeb.sparks.push({
+              x: rx + (Math.random() - 0.5) * 14,
+              y: ry - hop - p.radius - 4,
+              vx: (Math.random() - 0.5) * 0.9,
+              vy: -(0.95 + Math.random() * 0.8),
+              glyph: glyphs[Math.floor(Math.random() * glyphs.length)],
+              life: 32,
+              maxLife: 32
+            });
+          }
+          continue;
         }
       }
 
-      // Nickname below players (with [BOT] indicator if AI)
-      if (!isLocal || players.length > 2 || p.isBot) {
-        const label = p.isBot ? '[BOT] ' + p.name : p.name;
-        ctx.font = '600 12px "Segoe UI", Arial, sans-serif';
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
-        ctx.fillText(label, rx + 1, ry + p.radius + 11);
-        ctx.fillStyle = p.isBot ? '#fde68a' : '#ffffff';
-        ctx.fillText(label, rx, ry + p.radius + 10);
-      }
+      this.drawPlayerDisc(ctx, p, rx, ry, 1, isLocal, kickActive, settings, players.length, 1);
     }
 
     // 4. Render ball (+ optional motion trail & 3D soccer ball style)
@@ -957,13 +1078,680 @@ export class CanvasRenderer {
     ctx.strokeStyle = '#111111';
     ctx.stroke();
 
+    // 4.5 Render touchdown dust rings, airborne parachutists & detached canopies, helicopters, and team celebration sparks
+    if (this.landingDusts.length > 0 || airbornePlayers.length > 0 || detachedCanopies.length > 0 || this.helicopters.length > 0) {
+      this.renderAerialDrops(ctx, settings, now, airbornePlayers, detachedCanopies, players.length);
+    }
+
+    if (celeb && celeb.sparks.length > 0) {
+      this.renderTeamCelebSparks(ctx, celeb);
+    }
+
     if (this.choreo) {
       this.renderChoreography(ctx, stadium, settings, performance.now());
     }
   }
 
+  clearHeliDrops(): void {
+    this.helicopters = [];
+    this.parachuteDrops.clear();
+    this.landingDusts = [];
+  }
+
+  /**
+   * Launches Red & Blue tactical team helicopters that fly over their kickoff zones
+   * and drop every active player via team-colored parachutes onto the turf.
+   */
+  triggerTeamHeliDrop(players: PlayerEntity[], stadium: StadiumConfig): void {
+    this.clearHeliDrops();
+    const now = performance.now();
+    const cy = stadium.pitchY + stadium.pitchHeight / 2;
+
+    const reds = players.filter((p) => p.team === 'red');
+    const blues = players.filter((p) => p.team === 'blue');
+
+    if (reds.length > 0) {
+      const avgX = reds.reduce((s, p) => s + p.x, 0) / reds.length;
+      const avgY = reds.reduce((s, p) => s + p.y, 0) / reds.length;
+      this.helicopters.push({
+        team: 'red',
+        startAt: now,
+        hoverAt: now + 520,
+        departAt: now + 1020,
+        until: now + 2200,
+        fromX: -75,
+        fromY: Math.max(-45, stadium.pitchY - 40),
+        hoverX: avgX || stadium.pitchX + stadium.pitchWidth * 0.34,
+        hoverY: (avgY || cy) - 24,
+        exitX: Math.max(stadium.pitchX + stadium.pitchWidth * 0.16, avgX - 60),
+        exitY: -95
+      });
+      reds.forEach((p, idx) => {
+        const jumpAt = now + 250 + Math.min(idx, 5) * 105;
+        this.parachuteDrops.set(p.id, {
+          playerId: p.id,
+          team: 'red',
+          jumpAt,
+          landAt: jumpAt + 1280,
+          fadeUntil: jumpAt + 1840,
+          initialAlt: 158 + (idx % 2) * 18,
+          swayPhase: idx * 1.45,
+          landedDustSpawned: false
+        });
+      });
+    }
+
+    if (blues.length > 0) {
+      const avgX = blues.reduce((s, p) => s + p.x, 0) / blues.length;
+      const avgY = blues.reduce((s, p) => s + p.y, 0) / blues.length;
+      this.helicopters.push({
+        team: 'blue',
+        startAt: now,
+        hoverAt: now + 520,
+        departAt: now + 1020,
+        until: now + 2200,
+        fromX: stadium.canvasWidth + 75,
+        fromY: Math.max(-45, stadium.pitchY - 40),
+        hoverX: avgX || stadium.pitchX + stadium.pitchWidth * 0.66,
+        hoverY: (avgY || cy) - 24,
+        exitX: Math.min(stadium.pitchX + stadium.pitchWidth * 0.84, avgX + 60),
+        exitY: -95
+      });
+      blues.forEach((p, idx) => {
+        const jumpAt = now + 250 + Math.min(idx, 5) * 105;
+        this.parachuteDrops.set(p.id, {
+          playerId: p.id,
+          team: 'blue',
+          jumpAt,
+          landAt: jumpAt + 1280,
+          fadeUntil: jumpAt + 1840,
+          initialAlt: 158 + (idx % 2) * 18,
+          swayPhase: idx * 1.45 + 0.8,
+          landedDustSpawned: false
+        });
+      });
+    }
+  }
+
+  /**
+   * Swoops a quick reinforcement helicopter in to parachute-drop a newly joined player or bot.
+   */
+  triggerPlayerHeliDrop(player: PlayerEntity, stadium: StadiumConfig): void {
+    if (player.team === 'spec') return;
+    const now = performance.now();
+    const existing = this.parachuteDrops.get(player.id);
+    if (existing && now < existing.landAt - 120) return;
+
+    const fromLeft = player.team === 'red';
+    const startX = fromLeft ? -70 : stadium.canvasWidth + 70;
+    const startY = Math.max(-50, player.y - 125);
+    const exitX = fromLeft
+      ? Math.min(stadium.canvasWidth + 80, player.x + 220)
+      : Math.max(-80, player.x - 220);
+
+    this.helicopters.push({
+      team: player.team,
+      startAt: now,
+      hoverAt: now + 360,
+      departAt: now + 680,
+      until: now + 1520,
+      fromX: startX,
+      fromY: startY,
+      hoverX: player.x,
+      hoverY: player.y - 20,
+      exitX,
+      exitY: -90
+    });
+
+    const jumpAt = now + 260;
+    this.parachuteDrops.set(player.id, {
+      playerId: player.id,
+      team: player.team,
+      jumpAt,
+      landAt: jumpAt + 940,
+      fadeUntil: jumpAt + 1420,
+      initialAlt: 146,
+      swayPhase: Math.random() * Math.PI * 2,
+      landedDustSpawned: false
+    });
+  }
+
+  private drawPlayerDisc(
+    ctx: CanvasRenderingContext2D,
+    p: PlayerEntity,
+    dx: number,
+    dy: number,
+    elevScale: number,
+    isLocal: boolean,
+    kickActive: boolean,
+    settings: GameSettings,
+    totalPlayers: number,
+    groundShadowAlpha = 1
+  ): void {
+    const r = p.radius * elevScale;
+
+    if (settings.shadows && groundShadowAlpha > 0.02) {
+      ctx.fillStyle = `rgba(0, 0, 0, ${(0.22 * groundShadowAlpha).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(dx + 2, dy + 3, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (p.powerup) {
+      ctx.save();
+      if (p.powerup === 'freeze' && elevScale < 1.04) {
+        ctx.setLineDash([6, 6]);
+        ctx.strokeStyle = 'rgba(103, 232, 249, 0.22)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(dx, dy, 155, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.strokeStyle = POWERUP_AURA_COLORS[p.powerup] || '#facc15';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(dx, dy, r + 5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (isLocal) {
+      ctx.strokeStyle = kickActive ? 'rgba(255, 255, 255, 0.5)' : 'rgba(255, 255, 255, 0.2)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(dx, dy, r + 9, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = p.customColor || (p.team === 'red' ? '#ea4141' : '#2d7eff');
+    ctx.beginPath();
+    ctx.arc(dx, dy, r, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = kickActive ? '#ffffff' : '#111111';
+    ctx.stroke();
+
+    if (settings.showPlayerAvatars !== false) {
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `bold ${Math.round(13 * elevScale)}px "Segoe UI", Arial, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(p.avatar, dx, dy + 0.5);
+    }
+
+    if (p.powerup) {
+      const pwStyle = POWERUP_ORB_STYLES[p.powerup];
+      if (pwStyle) {
+        ctx.save();
+        ctx.font = '11px "Segoe UI Emoji", Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(pwStyle.icon, dx + r * 0.78, dy - r * 0.85);
+        ctx.restore();
+      }
+    }
+
+    if (!isLocal || totalPlayers > 2 || p.isBot) {
+      const label = p.isBot ? '[BOT] ' + p.name : p.name;
+      ctx.font = '600 12px "Segoe UI", Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+      ctx.fillText(label, dx + 1, dy + r + 11);
+      ctx.fillStyle = p.isBot ? '#fde68a' : '#ffffff';
+      ctx.fillText(label, dx, dy + r + 10);
+    }
+  }
+
+  private renderDropTargetReticle(
+    ctx: CanvasRenderingContext2D,
+    rx: number,
+    ry: number,
+    radius: number,
+    team: Team,
+    progress: number,
+    now: number
+  ): void {
+    ctx.save();
+    const alpha = 0.36 * (1 - progress * 0.65);
+    ctx.strokeStyle = team === 'red' ? `rgba(248, 113, 113, ${alpha.toFixed(2)})` : `rgba(96, 165, 250, ${alpha.toFixed(2)})`;
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([4, 4]);
+    ctx.lineDashOffset = -(now * 0.02);
+    ctx.beginPath();
+    ctx.arc(rx, ry, radius + 5 * (1 - progress), 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  private renderParachuteCanopy(
+    ctx: CanvasRenderingContext2D,
+    cx: number,
+    cy: number,
+    span: number,
+    archH: number,
+    team: Team,
+    tiltRad: number,
+    alpha: number
+  ): void {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(tiltRad);
+    ctx.globalAlpha = alpha;
+
+    const primary = team === 'red' ? '#ef4444' : '#3b82f6';
+    const secondary = team === 'red' ? '#b91c1c' : '#1d4ed8';
+    const gores = 5;
+    const startX = -span;
+    const stepW = (span * 2) / gores;
+
+    for (let g = 0; g < gores; g++) {
+      const x0 = startX + g * stepW;
+      const x1 = x0 + stepW;
+      const norm0 = (g / gores) * 2 - 1;
+      const norm1 = ((g + 1) / gores) * 2 - 1;
+      const topY0 = -archH * Math.sqrt(Math.max(0.08, 1 - norm0 * norm0 * 0.85));
+      const topY1 = -archH * Math.sqrt(Math.max(0.08, 1 - norm1 * norm1 * 0.85));
+
+      ctx.fillStyle = g % 2 === 0 ? primary : '#f8fafc';
+      ctx.beginPath();
+      ctx.moveTo(x0, 0);
+      ctx.quadraticCurveTo((x0 + x1) * 0.5, Math.min(topY0, topY1) - 4, x1, 0);
+      ctx.quadraticCurveTo((x0 + x1) * 0.5, -3.5, x0, 0);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Main outer dome highlight & crisp outline
+    ctx.strokeStyle = secondary;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-span, 0);
+    ctx.quadraticCurveTo(0, -archH * 1.9, span, 0);
+    ctx.quadraticCurveTo(0, -5, -span, 0);
+    ctx.closePath();
+    ctx.stroke();
+
+    // Subtle specular crest on canopy crown
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(-span * 0.45, -archH * 0.7);
+    ctx.quadraticCurveTo(0, -archH * 0.92, span * 0.45, -archH * 0.7);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  private renderHelicopter(
+    ctx: CanvasRenderingContext2D,
+    heli: HeliCraft,
+    now: number,
+    shadows: boolean
+  ): void {
+    let hx = heli.hoverX;
+    let hy = heli.hoverY;
+    let vxDir = heli.exitX - heli.fromX;
+    let speedTilt = 0;
+
+    if (now < heli.hoverAt) {
+      const raw = Math.max(0, Math.min(1, (now - heli.startAt) / Math.max(1, heli.hoverAt - heli.startAt)));
+      const smooth = raw * raw * (3 - 2 * raw);
+      hx = heli.fromX + (heli.hoverX - heli.fromX) * smooth;
+      hy = heli.fromY + (heli.hoverY - heli.fromY) * smooth;
+      vxDir = heli.hoverX - heli.fromX;
+      speedTilt = Math.sin(raw * Math.PI) * 0.14;
+    } else if (now < heli.departAt) {
+      const hoverT = (now - heli.hoverAt) * 0.006;
+      hx = heli.hoverX + Math.sin(hoverT) * 3.5;
+      hy = heli.hoverY + Math.cos(hoverT * 1.2) * 2.5;
+      vxDir = heli.team === 'blue' ? -1 : 1;
+      speedTilt = Math.sin(hoverT * 0.8) * 0.04;
+    } else {
+      const raw = Math.max(0, Math.min(1, (now - heli.departAt) / Math.max(1, heli.until - heli.departAt)));
+      const accel = Math.pow(raw, 1.55);
+      hx = heli.hoverX + (heli.exitX - heli.hoverX) * accel;
+      hy = heli.hoverY + (heli.exitY - heli.hoverY) * accel;
+      vxDir = heli.exitX - heli.hoverX || (heli.team === 'blue' ? -1 : 1);
+      speedTilt = Math.min(0.22, raw * 0.25);
+    }
+
+    const facingSign = vxDir >= 0 ? 1 : -1;
+    const isRed = heli.team === 'red';
+    const bodyMain = isRed ? '#dc2626' : heli.team === 'blue' ? '#2563eb' : '#475569';
+    const bodyDark = isRed ? '#7f1d1d' : heli.team === 'blue' ? '#1e3a8a' : '#1e293b';
+    const bodyAccent = isRed ? '#fca5a5' : heli.team === 'blue' ? '#93c5fd' : '#fde047';
+
+    // 1. Ground shadow below helicopter
+    if (shadows) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+      ctx.beginPath();
+      ctx.ellipse(hx + 28, hy + 52, 26, 12, facingSign * 0.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 2. Rotor downwash ring on air/turf while hovering low
+    if (now >= heli.hoverAt - 180 && now <= heli.departAt + 240) {
+      const pulse = (now * 0.005) % 1;
+      ctx.save();
+      ctx.strokeStyle = `rgba(226, 232, 240, ${(0.22 * (1 - pulse)).toFixed(3)})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(hx, hy + 24, 18 + pulse * 30, 8 + pulse * 14, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.translate(hx, hy);
+    ctx.scale(facingSign, 1);
+    ctx.rotate(speedTilt);
+
+    // Landing skids
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-14, 13);
+    ctx.lineTo(18, 13);
+    ctx.moveTo(-8, 8);
+    ctx.lineTo(-10, 13);
+    ctx.moveTo(8, 8);
+    ctx.lineTo(10, 13);
+    ctx.stroke();
+
+    // Tail boom
+    ctx.fillStyle = bodyDark;
+    ctx.beginPath();
+    ctx.moveTo(-10, -2);
+    ctx.lineTo(-34, -5);
+    ctx.lineTo(-36, 0);
+    ctx.lineTo(-10, 4);
+    ctx.closePath();
+    ctx.fill();
+
+    // Vertical tail fin
+    ctx.fillStyle = bodyMain;
+    ctx.beginPath();
+    ctx.moveTo(-31, -4);
+    ctx.lineTo(-38, -14);
+    ctx.lineTo(-30, -14);
+    ctx.lineTo(-27, -3);
+    ctx.closePath();
+    ctx.fill();
+
+    // Spinning tail rotor
+    const tailSpin = Math.sin(now * 0.055) * 7;
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-34, -9 - tailSpin);
+    ctx.lineTo(-34, -9 + tailSpin);
+    ctx.stroke();
+
+    // Fuselage pod
+    ctx.fillStyle = bodyMain;
+    ctx.beginPath();
+    ctx.ellipse(2, 0, 20, 11, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = '#0f172a';
+    ctx.stroke();
+
+    // Trim stripe
+    ctx.fillStyle = bodyAccent;
+    ctx.fillRect(-10, 2, 22, 2.5);
+
+    // Canopy windshield
+    const glassGrad = ctx.createLinearGradient(6, -8, 20, 4);
+    glassGrad.addColorStop(0, '#bae6fd');
+    glassGrad.addColorStop(1, '#0284c7');
+    ctx.fillStyle = glassGrad;
+    ctx.beginPath();
+    ctx.moveTo(6, -8);
+    ctx.quadraticCurveTo(21, -6, 20, 3);
+    ctx.lineTo(6, 3);
+    ctx.closePath();
+    ctx.fill();
+
+    // Open side hatch glow during troop release
+    if (now >= heli.hoverAt - 280 && now <= heli.departAt) {
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.85)';
+      ctx.fillRect(-5, -2, 7, 7);
+    }
+
+    // Anti-collision strobe light on tail
+    if (Math.floor(now / 180) % 2 === 0) {
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(-34, -14, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Main rotor mast & translucent rotor blur disc + spinning cross blades
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(-2, -14, 4, 4);
+
+    ctx.save();
+    ctx.translate(0, -14);
+    ctx.scale(1, 0.38);
+
+    const blurGrad = ctx.createRadialGradient(0, 0, 6, 0, 0, 44);
+    blurGrad.addColorStop(0, 'rgba(226, 232, 240, 0.08)');
+    blurGrad.addColorStop(0.75, 'rgba(226, 232, 240, 0.22)');
+    blurGrad.addColorStop(1, 'rgba(226, 232, 240, 0.02)');
+    ctx.fillStyle = blurGrad;
+    ctx.beginPath();
+    ctx.arc(0, 0, 44, 0, Math.PI * 2);
+    ctx.fill();
+
+    const rAngle = now * 0.038;
+    ctx.strokeStyle = 'rgba(241, 245, 249, 0.72)';
+    ctx.lineWidth = 3;
+    for (let b = 0; b < 2; b++) {
+      const a = rAngle + (b * Math.PI) / 2;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * -42, Math.sin(a) * -42);
+      ctx.lineTo(Math.cos(a) * 42, Math.sin(a) * 42);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  private renderAerialDrops(
+    ctx: CanvasRenderingContext2D,
+    settings: GameSettings,
+    now: number,
+    airbornePlayers: Array<{
+      player: PlayerEntity;
+      rx: number;
+      ry: number;
+      isLocal: boolean;
+      kickActive: boolean;
+      drop: ParachuteDrop;
+      progress: number;
+      alt: number;
+    }>,
+    detachedCanopies: Array<{
+      rx: number;
+      ry: number;
+      team: Team;
+      driftT: number;
+      swayPhase: number;
+    }>,
+    totalPlayers: number
+  ): void {
+    // 1. Touchdown grass dust rings
+    for (let i = this.landingDusts.length - 1; i >= 0; i--) {
+      const d = this.landingDusts[i];
+      if (now >= d.until) {
+        this.landingDusts.splice(i, 1);
+        continue;
+      }
+      const u = (now - d.startedAt) / Math.max(1, d.until - d.startedAt);
+      ctx.save();
+      ctx.globalAlpha = 0.72 * (1 - u);
+      ctx.strokeStyle = d.color;
+      ctx.lineWidth = 2.4 * (1 - u * 0.5);
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, 14 + u * 22, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 2. Airborne parachutists sorted lowest altitude -> highest altitude (proper painter's order)
+    airbornePlayers.sort((a, b) => a.alt - b.alt);
+    for (let i = 0; i < airbornePlayers.length; i++) {
+      const item = airbornePlayers[i];
+      const u = item.progress;
+      const alt = item.alt;
+      const swayX = Math.sin(u * Math.PI * 3.1 + item.drop.swayPhase) * (1 - u) * 16;
+      const drawX = item.rx + swayX;
+      const drawY = item.ry - alt;
+      const elevScale = 1 + (alt / 180) * 0.22;
+      const chuteOpen = Math.min(1, u / 0.14);
+      const canopySpan = (18 + chuteOpen * 10) * (0.95 + elevScale * 0.1);
+      const canopyArch = 14 + chuteOpen * 6;
+      const canopyX = drawX - swayX * 0.25;
+      const canopyY = drawY - 26 - alt * 0.06;
+      const tiltRad = swayX * 0.015;
+
+      // Suspension cords behind canopy dome
+      if (chuteOpen > 0.08) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(241, 245, 249, 0.8)';
+        ctx.lineWidth = 1.1;
+        const r = item.player.radius * elevScale;
+        const anchors = [-0.88, -0.35, 0.35, 0.88];
+        for (const frac of anchors) {
+          ctx.beginPath();
+          ctx.moveTo(drawX + frac * r * 0.55, drawY - r * 0.25);
+          ctx.lineTo(canopyX + frac * canopySpan * 0.92, canopyY - 1);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      this.drawPlayerDisc(ctx, item.player, drawX, drawY, elevScale, item.isLocal, item.kickActive, settings, totalPlayers, 0);
+
+      if (chuteOpen > 0.05) {
+        this.renderParachuteCanopy(ctx, canopyX, canopyY, canopySpan, canopyArch, item.player.team, tiltRad, 0.96);
+      }
+    }
+
+    // 3. Detached canopies drifting softly after player touches turf
+    for (let i = 0; i < detachedCanopies.length; i++) {
+      const dc = detachedCanopies[i];
+      const windSign = dc.team === 'red' ? -1 : 1;
+      const driftX = dc.rx + windSign * dc.driftT * 24 + Math.sin(dc.swayPhase) * 4;
+      const driftY = dc.ry - 24 + dc.driftT * 10;
+      const scaleFade = 1 - dc.driftT * 0.42;
+      this.renderParachuteCanopy(
+        ctx,
+        driftX,
+        driftY,
+        24 * scaleFade,
+        16 * scaleFade,
+        dc.team,
+        windSign * dc.driftT * 0.38,
+        Math.max(0, 0.82 * (1 - dc.driftT))
+      );
+    }
+
+    // 4. Active helicopters overhead
+    for (let i = this.helicopters.length - 1; i >= 0; i--) {
+      const heli = this.helicopters[i];
+      if (now >= heli.until) {
+        this.helicopters.splice(i, 1);
+        continue;
+      }
+      this.renderHelicopter(ctx, heli, now, settings.shadows);
+    }
+  }
+
   clearChoreography(): void {
     this.choreo = null;
+    this.teamCelebration = null;
+  }
+
+  /** Starts a coordinated team goal celebration on the scoring squad. */
+  triggerTeamCelebration(team: Team, scorerName: string | null, durationMs = 2350): void {
+    const now = performance.now();
+    this.teamCelebration = {
+      team,
+      scorerName,
+      style: (this.celebStyleSeq++ % 3) as 0 | 1 | 2,
+      startedAt: now,
+      until: now + durationMs,
+      sparks: []
+    };
+  }
+
+  private renderTeamHuddleLinks(
+    ctx: CanvasRenderingContext2D,
+    players: PlayerEntity[],
+    celeb: TeamCelebrationState,
+    alpha: number,
+    now: number
+  ): void {
+    const mates = players.filter((p) => p.team === celeb.team);
+    if (mates.length < 2) return;
+    const tSec = (now - celeb.startedAt) * 0.001;
+    const remain = Math.max(0, Math.min(1, (celeb.until - now) / 400));
+    const colRgb = celeb.team === 'red' ? '248, 113, 113' : '96, 165, 250';
+
+    ctx.save();
+    for (let i = 0; i < mates.length; i++) {
+      const a = mates[i];
+      const ax = a.prevX + (a.x - a.prevX) * alpha;
+      const ay = a.prevY + (a.y - a.prevY) * alpha;
+      for (let j = i + 1; j < mates.length; j++) {
+        const b = mates[j];
+        const bx = b.prevX + (b.x - b.prevX) * alpha;
+        const by = b.prevY + (b.y - b.prevY) * alpha;
+        const dist = Math.hypot(bx - ax, by - ay);
+        if (dist <= 135) {
+          const strength = (1 - dist / 135) * remain;
+          ctx.strokeStyle = dist < 72
+            ? `rgba(250, 204, 21, ${(0.55 * strength).toFixed(2)})`
+            : `rgba(${colRgb}, ${(0.35 * strength).toFixed(2)})`;
+          ctx.lineWidth = dist < 72 ? 2.6 : 1.6;
+          ctx.setLineDash([6, 5]);
+          ctx.lineDashOffset = -(tSec * 36);
+          ctx.beginPath();
+          ctx.moveTo(ax, ay);
+          ctx.lineTo(bx, by);
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+
+  private renderTeamCelebSparks(ctx: CanvasRenderingContext2D, celeb: TeamCelebrationState): void {
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '13px "Segoe UI Emoji", Arial, sans-serif';
+    for (let i = celeb.sparks.length - 1; i >= 0; i--) {
+      const sp = celeb.sparks[i];
+      sp.x += sp.vx;
+      sp.y += sp.vy;
+      sp.life--;
+      if (sp.life <= 0) {
+        celeb.sparks.splice(i, 1);
+        continue;
+      }
+      ctx.globalAlpha = Math.max(0, Math.min(1, sp.life / sp.maxLife));
+      ctx.fillText(sp.glyph, sp.x, sp.y);
+    }
+    ctx.restore();
   }
 
   /**

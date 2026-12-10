@@ -147,7 +147,8 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     crowdAudioLabel: '🏟️ Canlı Tribün Uğultusu & Marşlar',
     menuTrackLabel: 'Giriş / Lobi Müziği:',
     musicVolLabel: 'Müzik & Tribün Ses Seviyesi:',
-    goalChoreographyLabel: '🎆 Gol Koreografisi (Meşale, Konfeti & Işık)'
+    goalChoreographyLabel: '🎆 Gol Koreografisi (Meşale, Konfeti & Işık)',
+    helicopterIntroLabel: '🚁 Helikopter & Paraşüt Girişi'
   },
   en: {
     navNews: 'News',
@@ -242,7 +243,8 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     crowdAudioLabel: '🏟️ Live Stadium Crowd & Chants',
     menuTrackLabel: 'Menu / Intro Track:',
     musicVolLabel: 'Music & Crowd Volume:',
-    goalChoreographyLabel: '🎆 Goal Choreography (Flares, Confetti & Lights)'
+    goalChoreographyLabel: '🎆 Goal Choreography (Flares, Confetti & Lights)',
+    helicopterIntroLabel: '🚁 Helicopter & Parachute Entry'
   },
   fr: {
     navNews: 'Actualités',
