@@ -313,7 +313,9 @@ export const PERFORMANCE_PRESETS: Record<string, Partial<GameSettings>> = {
 
 export function isLikelyMobileDevice(): boolean {
   if (typeof window === 'undefined') return false;
-  return 'ontouchstart' in window || navigator.maxTouchPoints > 0 || window.innerWidth <= 900;
+  const smallViewport = window.innerWidth <= 1024;
+  const coarsePointer = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+  return smallViewport || coarsePointer;
 }
 
 export function loadSettings(): GameSettings {

@@ -520,8 +520,8 @@
           </label>
           <label class="field">
             <span>Oda FPS Limiti (Hazır / Elle)</span>
-            <div style="display:flex;gap:6px;">
-              <select id="create-roommaxfps" style="flex:1;">
+            <div style="display:flex;gap:6px;min-width:0;width:100%;">
+              <select id="create-roommaxfps" style="flex:1;min-width:0;">
                 <option value="60" selected>60 FPS (Varsayılan)</option>
                 <option value="75">75 FPS</option>
                 <option value="100">100 FPS</option>
@@ -532,7 +532,7 @@
                 <option value="0">Sınırsız</option>
               </select>
               <input type="number" id="create-roommaxfps-custom" min="0" max="1000" step="1" placeholder="Elle (0=∞)"
-                style="width:92px;" title="Elle FPS gir (0 = Sınırsız)" />
+                style="width:76px;flex:0 0 76px;" title="Elle FPS gir (0 = Sınırsız)" />
             </div>
           </label>
           <label class="field">

@@ -34,7 +34,8 @@ import {
   loadSettings,
   PERFORMANCE_PRESETS,
   saveSettings,
-  DEFAULT_SETTINGS
+  DEFAULT_SETTINGS,
+  isLikelyMobileDevice
 } from './game/settings';
 import { censorText } from './game/profanity';
 import { getStadium, parseHbsToStadium, setCustomHbsStadium, STADIUMS, stadiumToHbsJson } from './game/stadiums';
@@ -656,8 +657,7 @@ class OpenHaxApp {
 
   private bindMobileControls(): void {
     const syncMobileClass = () => {
-      const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0 || window.innerWidth <= 1024;
-      document.body.classList.toggle('is-mobile', isTouch);
+      document.body.classList.toggle('is-mobile', isLikelyMobileDevice());
     };
     syncMobileClass();
     window.addEventListener('resize', syncMobileClass);
@@ -3014,7 +3014,7 @@ class OpenHaxApp {
     el<HTMLSelectElement>('room-fps-select').value = String(roomMaxFps);
     el<HTMLInputElement>('room-fps-custom').value = String(roomMaxFps);
 
-    const isMyMobile = 'ontouchstart' in window || navigator.maxTouchPoints > 0 || window.innerWidth <= 1024;
+    const isMyMobile = isLikelyMobileDevice();
     this.myPlayerId = 'host';
     this.players = [
       this.createPlayer('host', this.settings.nickname, this.settings.avatar, 'red', false, true, this.settings.country || 'TR', 0, isMyMobile)
@@ -3182,7 +3182,7 @@ class OpenHaxApp {
       window.sessionStorage.setItem('openhax_active_room', JSON.stringify({ role: 'guest', code, password }));
     } catch { /* ignore */ }
     this.netStatusEl.textContent = 'Bağlanıyor...';
-    const isMob = 'ontouchstart' in window || navigator.maxTouchPoints > 0 || window.innerWidth <= 1024;
+    const isMob = isLikelyMobileDevice();
     this.peerMgr.joinRoom(code, this.settings.nickname, this.settings.avatar, password, this.settings.country || 'TR', isMob);
   }
 
