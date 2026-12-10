@@ -38,44 +38,44 @@ const DIFFICULTY_CFG: Record<BotDifficulty, DifficultyProfile> = {
     leadFactor: 0.35
   },
   easy: {
-    lookAhead: 7,
-    speedScale: 0.72,
-    kickBias: 11,
-    aimPrecision: 0.65,
+    lookAhead: 8,
+    speedScale: 0.74,
+    kickBias: 10,
+    aimPrecision: 0.66,
     reactionMask: 1,
-    passSkill: 0.58,
-    laneAwareness: 0.5,
-    leadFactor: 0.6
+    passSkill: 0.6,
+    laneAwareness: 0.52,
+    leadFactor: 0.62
   },
   medium: {
-    lookAhead: 12,
-    speedScale: 0.9,
+    lookAhead: 13,
+    speedScale: 0.91,
     kickBias: 4,
-    aimPrecision: 0.85,
+    aimPrecision: 0.86,
     reactionMask: 0,
-    passSkill: 0.82,
-    laneAwareness: 0.78,
-    leadFactor: 0.88
+    passSkill: 0.85,
+    laneAwareness: 0.8,
+    leadFactor: 0.9
   },
   hard: {
-    lookAhead: 16,
+    lookAhead: 18,
     speedScale: 1.0,
     kickBias: 1,
-    aimPrecision: 0.95,
+    aimPrecision: 0.96,
     reactionMask: 0,
-    passSkill: 0.95,
-    laneAwareness: 0.94,
-    leadFactor: 1.0
+    passSkill: 0.96,
+    laneAwareness: 0.95,
+    leadFactor: 1.02
   },
   pro: {
-    lookAhead: 20,
+    lookAhead: 24,
     speedScale: 1.0,
     kickBias: 0,
     aimPrecision: 1.0,
     reactionMask: 0,
-    passSkill: 1.0,
+    passSkill: 1.05,
     laneAwareness: 1.0,
-    leadFactor: 1.06
+    leadFactor: 1.08
   }
 };
 
@@ -94,7 +94,14 @@ function reflectCoord(val: number, minVal: number, maxVal: number): number {
   return minVal + rel;
 }
 
-/** Simulates damped ball trajectory with wall reflections to find the earliest reachable point. */
+function getWeatherBallDamping(weather: WeatherType): number {
+  return weather === 'snow' ? 0.994 : weather === 'sleet' ? 0.993 : weather === 'rain' ? 0.992 : 0.99;
+}
+
+/**
+ * Simulates damped ball trajectory (including curve spin & wall bounces)
+ * to locate the earliest point the bot can intercept cleanly.
+ */
 function predictBallInterception(
   bot: PlayerEntity,
   ball: BallEntity,
@@ -112,15 +119,23 @@ function predictBallInterception(
   let by = ball.y;
   let bvx = ball.vx;
   let bvy = ball.vy;
-  const ballDamp = weather === 'snow' ? 0.994 : weather === 'rain' ? 0.992 : 0.99;
+  const spin = ball.spin || 0;
+  const ballDamp = getWeatherBallDamping(weather);
   const speedMul =
-    (bot.powerup === 'speed' ? 1.5 :
-     bot.powerup === 'shrink' || bot.powerup === 'star' ? 1.3 :
-     bot.powerup === 'dash' ? 1.25 : 1.0) *
-    (weather === 'snow' ? 0.86 : weather === 'sleet' ? 0.9 : 1.0);
-  const estBotSpeed = 3.55 * speedMul;
+    (bot.powerup === 'speed' ? 1.54 :
+     bot.powerup === 'shrink' || bot.powerup === 'star' ? 1.32 :
+     bot.powerup === 'dash' ? 1.28 : 1.0) *
+    (weather === 'snow' ? 0.86 : weather === 'sleet' ? 0.9 : weather === 'rain' ? 0.94 : weather === 'sunny' ? 1.06 : 1.0);
+  const estBotSpeed = 3.65 * speedMul;
 
   for (let t = 1; t <= maxLookAhead; t++) {
+    if (Math.abs(spin) > 0.002) {
+      const bSpd = Math.hypot(bvx, bvy);
+      if (bSpd > 1.2) {
+        bvx += (-bvy / bSpd) * (spin * 0.16);
+        bvy += (bvx / bSpd) * (spin * 0.16);
+      }
+    }
     bx += bvx;
     by += bvy;
     bvx *= ballDamp;
@@ -133,8 +148,12 @@ function predictBallInterception(
       bx = clamp(bx, minX - 18, maxX + 18);
     }
 
-    const dist = Math.hypot(bx - bot.x, by - bot.y);
-    if (dist <= estBotSpeed * t + bot.radius + ball.radius) {
+    const dx = bx - bot.x;
+    const dy = by - bot.y;
+    const dist = Math.hypot(dx, dy);
+    const invD = dist > 1 ? 1 / dist : 0;
+    const closingBonus = (bot.vx * dx + bot.vy * dy) * invD * 2.2;
+    if (dist <= estBotSpeed * t + closingBonus + bot.radius + ball.radius) {
       return { x: bx, y: by };
     }
   }
@@ -144,35 +163,46 @@ function predictBallInterception(
   };
 }
 
-/** Projects incoming ball trajectory to own goal line to detect dangerous long/bank shots. */
+/** Projects incoming ball trajectory (with spin & side bounces) to own goal line. */
 function predictGoalLineThreat(
   ball: BallEntity,
   ownGoalX: number,
   stadium: StadiumConfig,
-  isBlue: boolean
-): { threatening: boolean; crossY: number } {
+  isBlue: boolean,
+  weather: WeatherType = 'clear'
+): { threatening: boolean; crossY: number; ticksToGoal: number } {
   const minY = stadium.pitchY + ball.radius;
   const maxY = stadium.pitchY + stadium.pitchHeight - ball.radius;
   const centerY = stadium.pitchY + stadium.pitchHeight / 2;
-  const towardOwn = isBlue ? ball.vx > 0.95 : ball.vx < -0.95;
-  if (!towardOwn) return { threatening: false, crossY: centerY };
+  const towardOwn = isBlue ? ball.vx > 0.85 : ball.vx < -0.85;
+  if (!towardOwn) return { threatening: false, crossY: centerY, ticksToGoal: 999 };
 
   let bx = ball.x;
   let by = ball.y;
   let bvx = ball.vx;
   let bvy = ball.vy;
-  for (let t = 1; t <= 42; t++) {
+  const spin = ball.spin || 0;
+  const damp = getWeatherBallDamping(weather);
+
+  for (let t = 1; t <= 48; t++) {
+    if (Math.abs(spin) > 0.002) {
+      const bSpd = Math.hypot(bvx, bvy);
+      if (bSpd > 1.2) {
+        bvx += (-bvy / bSpd) * (spin * 0.16);
+        bvy += (bvx / bSpd) * (spin * 0.16);
+      }
+    }
     bx += bvx;
     by += bvy;
-    bvx *= 0.99;
-    bvy *= 0.99;
+    bvx *= damp;
+    bvy *= damp;
     by = reflectCoord(by, minY, maxY);
     if (isBlue ? bx >= ownGoalX - 6 : bx <= ownGoalX + 6) {
-      const inMouth = Math.abs(by - centerY) <= stadium.goalHalfHeight + 34;
-      return { threatening: inMouth, crossY: by };
+      const inMouth = Math.abs(by - centerY) <= stadium.goalHalfHeight + 36;
+      return { threatening: inMouth, crossY: by, ticksToGoal: t };
     }
   }
-  return { threatening: false, crossY: centerY };
+  return { threatening: false, crossY: centerY, ticksToGoal: 999 };
 }
 
 function wouldScoreOwnGoal(
@@ -184,12 +214,12 @@ function wouldScoreOwnGoal(
   goalHalfHeight: number,
   isBlue: boolean
 ): boolean {
-  const towardOwn = isBlue ? shotDirX > 0.18 : shotDirX < -0.18;
+  const towardOwn = isBlue ? shotDirX > 0.16 : shotDirX < -0.16;
   if (!towardOwn || Math.abs(shotDirX) < 1e-4) return false;
   const stepsToGoal = (ownGoalX - ball.x) / shotDirX;
-  if (stepsToGoal < 0 || stepsToGoal > 300) return false;
+  if (stepsToGoal < 0 || stepsToGoal > 320) return false;
   const projY = ball.y + shotDirY * stepsToGoal;
-  return Math.abs(projY - centerY) <= goalHalfHeight + 28;
+  return Math.abs(projY - centerY) <= goalHalfHeight + 30;
 }
 
 /**
@@ -220,9 +250,8 @@ function scoreLaneClearance(
     const t = proj / len;
     if (t <= 0.04 || t >= 1.04) continue;
     const perp = Math.abs(ox * -uy + oy * ux);
-    // Longer passes give defenders more time to step into the lane
-    const travelTicks = proj / 7.2;
-    const interceptReach = opp.radius + ballRadius + 8 + Math.min(26, travelTicks * 0.85);
+    const travelTicks = proj / 7.4;
+    const interceptReach = opp.radius + ballRadius + 7 + Math.min(24, travelTicks * 0.8);
     const margin = perp - interceptReach;
     if (margin < minMargin) minMargin = margin;
   }
@@ -251,11 +280,11 @@ function getFormationHome(
   const pw = stadium.pitchWidth;
   const ph = stadium.pitchHeight;
   const ballProgress = isBlue ? (px + pw - ballX) / pw : (ballX - px) / pw;
-  const teamShift = (ballProgress - 0.5) * 0.24;
+  const teamShift = (ballProgress - 0.5) * 0.25;
 
   if (isKeeper) {
     return {
-      x: isBlue ? px + pw - 28 : px + 28,
+      x: isBlue ? px + pw - 26 : px + 26,
       y: py + ph * 0.5
     };
   }
@@ -266,11 +295,11 @@ function getFormationHome(
 
   let lineDepths: number[];
   if (outfieldCount === 1) {
-    lineDepths = [0.54];
+    lineDepths = [0.55];
   } else if (outfieldCount <= 3) {
-    lineDepths = [0.3, 0.68];
+    lineDepths = [0.3, 0.7];
   } else {
-    lineDepths = [0.24, 0.52, 0.78];
+    lineDepths = [0.24, 0.52, 0.8];
   }
 
   const lineCount = lineDepths.length;
@@ -326,7 +355,7 @@ function evaluateBestPass(
   const maxX = stadium.pitchX + stadium.pitchWidth - 18;
   const minY = stadium.pitchY + 20;
   const maxY = stadium.pitchY + stadium.pitchHeight - 20;
-  const maxPassDist = stadium.pitchWidth * 0.72;
+  const maxPassDist = stadium.pitchWidth * 0.74;
   const distBallGoal = Math.hypot(targetGoalX - ball.x, centerY - ball.y);
 
   let best: PassCandidate | null = null;
@@ -342,14 +371,14 @@ function evaluateBestPass(
       continue;
     }
     const rawMateDist = Math.hypot(mate.x - ball.x, mate.y - ball.y);
-    if (rawMateDist < 48 || rawMateDist > maxPassDist) continue;
+    if (rawMateDist < 46 || rawMateDist > maxPassDist) continue;
 
-    // Lead point into teammate's run path
-    const travelTicks = Math.min(24, rawMateDist / 7.2);
+    // Lead target dynamically into teammate's sprint channel
+    const travelTicks = Math.min(24, rawMateDist / 7.5);
     let tx = mate.x + mate.vx * travelTicks * cfg.leadFactor;
     let ty = mate.y + mate.vy * travelTicks * cfg.leadFactor;
-    if (mate.vx * atkDir > 0.35 || mate.x * atkDir > ball.x * atkDir + 30) {
-      tx += atkDir * 14 * cfg.leadFactor;
+    if (mate.vx * atkDir > 0.35 || mate.x * atkDir > ball.x * atkDir + 28) {
+      tx += atkDir * 16 * cfg.leadFactor;
     }
     tx = clamp(tx, minX, maxX);
     ty = clamp(ty, minY, maxY);
@@ -368,12 +397,11 @@ function evaluateBestPass(
     const lateralSpan = Math.abs(ty - ball.y);
     const mateDistToGoal = Math.hypot(targetGoalX - tx, centerY - ty);
 
-    // Reject risky central backward passes inside our own defensive third
+    // Reject risky central backward passes inside own defensive third
     const inOwnThird = (ball.x - ownGoalX) * atkDir < stadium.pitchWidth * 0.34;
-    if (forwardGain < -35 && inOwnThird && Math.abs(ty - centerY) < stadium.goalHalfHeight + 52) {
+    if (forwardGain < -30 && inOwnThird && Math.abs(ty - centerY) < stadium.goalHalfHeight + 54) {
       continue;
     }
-    // Reject negative passes only if receiver has less space/worse angle and we aren't pressured or switching wings
     if (
       forwardGain < -55 &&
       !underPressure &&
@@ -385,45 +413,45 @@ function evaluateBestPass(
     }
 
     const clearance = scoreLaneClearance(ball.x, ball.y, tx, ty, opponents, ball.radius);
-    if (cfg.laneAwareness >= 0.45 && clearance < 0) {
+    if (cfg.laneAwareness >= 0.45 && clearance < -2) {
       continue;
     }
 
-    const mateOpenness = Math.min(145, minOpponentDistToPoint(tx, ty, opponents));
-    if (mateOpenness < 28 && !underPressure) continue;
+    const mateOpenness = Math.min(155, minOpponentDistToPoint(tx, ty, opponents));
+    if (mateOpenness < 26 && !underPressure) continue;
 
     let score = 0;
-    score += mateOpenness * 0.55;
-    score += clamp(clearance, -25, 45) * (0.9 + cfg.laneAwareness * 0.6);
-    score += clamp(forwardGain, -70, 220) * 0.48;
+    score += mateOpenness * 0.56;
+    score += clamp(clearance, -25, 48) * (0.95 + cfg.laneAwareness * 0.6);
+    score += clamp(forwardGain, -60, 230) * 0.5;
 
     // Cut-back / square pass into central danger zone for tap-in finish
     const mateInFinishZone =
-      mateDistToGoal < stadium.pitchWidth * 0.34 && Math.abs(ty - centerY) < stadium.goalHalfHeight + 52;
+      mateDistToGoal < stadium.pitchWidth * 0.36 && Math.abs(ty - centerY) < stadium.goalHalfHeight + 56;
     if (mateInFinishZone) {
       const mateGoalClearance = scoreLaneClearance(tx, ty, targetGoalX, centerY, opponents, ball.radius);
-      if (mateGoalClearance > -2) score += 78;
-      else if (nearWingOrCorner) score += 48;
+      if (mateGoalClearance > -2) score += 84;
+      else if (nearWingOrCorner) score += 52;
     }
 
     // Wing switch across crowded middle/touchline
-    if (lateralSpan > stadium.pitchHeight * 0.28 && mateOpenness > 58) {
-      score += 30;
+    if (lateralSpan > stadium.pitchHeight * 0.28 && mateOpenness > 56) {
+      score += 34;
     }
 
-    // Escape pressure / double-team
-    if (underPressure || minOppToBall < 74) {
-      score += 44;
+    // Escape double-team or pressing trap
+    if (underPressure || minOppToBall < 72) {
+      score += 48;
     }
 
-    // Prefer passing to human teammates so humans stay involved in combinations
+    // Prioritize feeding human teammates so AI builds combinations with players
     if (!mate.isBot) {
-      score += 24;
+      score += 26;
     }
 
-    // Ideal medium-distance crisp passes outperform overly tiny pokes or hail-mary launches
-    if (passDist >= 85 && passDist <= stadium.pitchWidth * 0.42) {
-      score += 18;
+    // Ideal medium-distance crisp passes beat short wall pokes
+    if (passDist >= 85 && passDist <= stadium.pitchWidth * 0.45) {
+      score += 20;
     }
 
     if (!best || score > best.score) {
@@ -434,26 +462,47 @@ function evaluateBestPass(
   return best;
 }
 
+interface ShotEvalResult {
+  x: number;
+  y: number;
+  score: number;
+  clearance: number;
+  cosAngle: number;
+  isBank: boolean;
+}
+
 function evaluateBestGoalShot(
   ball: BallEntity,
   opponents: PlayerEntity[],
+  stadium: StadiumConfig,
   targetGoalX: number,
   centerY: number,
   goalHalfHeight: number,
   aimPrecision: number,
-  pitchWidth: number,
-  hasPowerShot: boolean
-): { x: number; y: number; score: number; clearance: number; cosAngle: number } {
-  const cornerSpread = goalHalfHeight * 0.68 * aimPrecision;
-  const candidateYs = [centerY - cornerSpread, centerY, centerY + cornerSpread];
-  const maxEffDist = pitchWidth * (hasPowerShot ? 0.5 : 0.33);
+  hasPowerShot: boolean,
+  hasLongshot: boolean
+): ShotEvalResult {
+  const spreadOuter = goalHalfHeight * 0.74 * aimPrecision;
+  const spreadInner = goalHalfHeight * 0.38 * aimPrecision;
+  const candidateYs = [
+    centerY - spreadOuter,
+    centerY - spreadInner,
+    centerY,
+    centerY + spreadInner,
+    centerY + spreadOuter
+  ];
+  const pitchWidth = stadium.pitchWidth;
+  const maxEffDist = pitchWidth * (hasLongshot ? 0.58 : hasPowerShot ? 0.52 : 0.36);
   const distToGoal = Math.hypot(targetGoalX - ball.x, centerY - ball.y);
 
-  let bestX = targetGoalX;
-  let bestY = centerY;
-  let bestScore = -Infinity;
-  let bestClear = -999;
-  let bestCos = 0;
+  let best: ShotEvalResult = {
+    x: targetGoalX,
+    y: centerY,
+    score: -Infinity,
+    clearance: -999,
+    cosAngle: 0,
+    isBank: false
+  };
 
   let oppKeeperDist = 999;
   for (let j = 0; j < opponents.length; j++) {
@@ -467,7 +516,24 @@ function evaluateBestGoalShot(
     const gy = cy - ball.y;
     const gDist = Math.hypot(gx, gy) || 1;
     const cosAngle = Math.abs(gx) / gDist;
-    const clearance = scoreLaneClearance(ball.x, ball.y, targetGoalX, cy, opponents, ball.radius);
+    const wallYMargin = stadium.pitchY + ball.radius;
+    const rawClearance = scoreLaneClearance(ball.x, ball.y, targetGoalX, cy, opponents, ball.radius);
+    // Slightly penalize long shots against a positioned keeper without blocking close/angled box finishes
+    const shotTravelTicks = gDist / (hasPowerShot || hasLongshot ? 9.4 : 6.4);
+    let maxKeeperClose = 999;
+    if (gDist > pitchWidth * 0.22) {
+      for (let j = 0; j < opponents.length; j++) {
+        const opp = opponents[j];
+        if (Math.abs(opp.x - targetGoalX) < pitchWidth * 0.22) {
+          const lineYAtOpp = ball.y + (gy * (opp.x - ball.x)) / (gx || 1);
+          const reachNeed = Math.abs(opp.y - lineYAtOpp) - (opp.radius + ball.radius + 4);
+          const oppMoveRange = Math.min(34, Math.max(0, shotTravelTicks - 6) * 1.15);
+          maxKeeperClose = Math.min(maxKeeperClose, reachNeed - oppMoveRange);
+        }
+      }
+    }
+    const clearance = Math.min(rawClearance, maxKeeperClose);
+    void wallYMargin;
 
     let defenderNearTarget = 999;
     for (let j = 0; j < opponents.length; j++) {
@@ -475,33 +541,57 @@ function evaluateBestGoalShot(
       if (od < defenderNearTarget) defenderNearTarget = od;
     }
 
-    // Distance factor: strong only inside realistic shooting zone; open empty net extends range
-    const emptyNetBonus = oppKeeperDist > 135 && clearance > 18 ? 38 : 0;
+    const emptyNetBonus = oppKeeperDist > 125 && clearance > 12 ? 46 : 0;
     const distNorm = clamp(gDist / maxEffDist, 0, 1.5);
-    let score = 92 * Math.max(0, 1 - distNorm * 0.92) + emptyNetBonus;
-    score += clamp(clearance, -45, 28) * 1.1;
-    score += (cosAngle - 0.5) * 32;
-    score += Math.min(85, defenderNearTarget) * 0.35;
-    if (i !== 1) score += 10 * aimPrecision;
-    if (hasPowerShot) score += 18;
-    // Penalize low-percentage long shots outside range when defenders are in position
+    let score = 96 * Math.max(0, 1 - distNorm * 0.82) + emptyNetBonus;
+    if (gDist < pitchWidth * 0.24 && rawClearance > -3) score += 26;
+    score += clamp(clearance, -35, 32) * 1.15;
+    score += (cosAngle - 0.5) * 30;
+    score += Math.min(90, defenderNearTarget) * 0.38;
+    if (i === 0 || i === 4) score += 14 * aimPrecision;
+    if (hasPowerShot || hasLongshot) score += 20;
     if (distToGoal > maxEffDist) {
-      score -= (distToGoal - maxEffDist) * 0.45;
+      score -= (distToGoal - maxEffDist) * 0.44;
     }
-    if (clearance < 2) {
-      score -= 28;
+    if (clearance < -2) {
+      score -= 22;
     }
 
-    if (score > bestScore) {
-      bestScore = score;
-      bestX = targetGoalX;
-      bestY = cy;
-      bestClear = clearance;
-      bestCos = cosAngle;
+    if (score > best.score) {
+      best = { x: targetGoalX, y: cy, score, clearance, cosAngle, isBank: false };
     }
   }
 
-  return { x: bestX, y: bestY, score: bestScore, clearance: bestClear, cosAngle: bestCos };
+  // Advanced 1-wall bank shots on Hard/Pro when direct lane is tight or angle is acute
+  if (aimPrecision >= 0.9 && best.clearance < 6 && distToGoal < pitchWidth * 0.44) {
+    const wallYs = [stadium.pitchY + ball.radius, stadium.pitchY + stadium.pitchHeight - ball.radius];
+    for (const wallY of wallYs) {
+      const mirrorGoalY = 2 * wallY - centerY;
+      const gx = targetGoalX - ball.x;
+      if (Math.abs(gx) < 25) continue;
+      const tWall = (wallY - ball.y) / (mirrorGoalY - ball.y || 1);
+      if (tWall <= 0.12 || tWall >= 0.88) continue;
+      const bounceX = ball.x + gx * tWall;
+      const c1 = scoreLaneClearance(ball.x, ball.y, bounceX, wallY, opponents, ball.radius);
+      const c2 = scoreLaneClearance(bounceX, wallY, targetGoalX, centerY, opponents, ball.radius);
+      const bankClear = Math.min(c1, c2);
+      if (bankClear > best.clearance + 6 && bankClear > 2) {
+        const bScore = 76 + clamp(bankClear, 0, 26) * 1.1 + (oppKeeperDist > 120 ? 18 : 0);
+        if (bScore > best.score) {
+          best = {
+            x: bounceX,
+            y: wallY,
+            score: bScore,
+            clearance: bankClear,
+            cosAngle: Math.abs(bounceX - ball.x) / (Math.hypot(bounceX - ball.x, wallY - ball.y) || 1),
+            isBank: true
+          };
+        }
+      }
+    }
+  }
+
+  return best;
 }
 
 export function computeBotInput(
@@ -529,6 +619,11 @@ export function computeBotInput(
   const maxX = stadium.pitchX + stadium.pitchWidth - 10;
   const minY = stadium.pitchY + 10;
   const maxY = stadium.pitchY + stadium.pitchHeight - 10;
+  // Players in HaxBall can step outside pitch boundary lines into the outer apron to play line-hugging balls!
+  const moveMinX = Math.max(14, stadium.pitchX - 18);
+  const moveMaxX = Math.min(stadium.canvasWidth - 14, stadium.pitchX + stadium.pitchWidth + 18);
+  const moveMinY = Math.max(14, stadium.pitchY - 18);
+  const moveMaxY = Math.min(stadium.canvasHeight - 14, stadium.pitchY + stadium.pitchHeight + 18);
   const centerX = stadium.pitchX + stadium.pitchWidth / 2;
   const centerY = stadium.pitchY + stadium.pitchHeight / 2;
   const ownGoalX = isBlue ? stadium.pitchX + stadium.pitchWidth : stadium.pitchX;
@@ -569,7 +664,6 @@ export function computeBotInput(
     }
   }
 
-  // Determine whether a human teammate is already guarding our goal
   let humanInGoal = false;
   let humanControllingBall = false;
   for (let i = 0; i < teammates.length; i++) {
@@ -584,18 +678,16 @@ export function computeBotInput(
     }
   }
 
-  // Dynamic role assignment across both humans and bots on the team
+  // Dynamic role assignment across humans and bots
   let isKeeper = false;
   let outfieldIdx = botTeamIndex;
   let outfieldCount = botTeamCount;
   if (teamSize >= 2 && !humanInGoal) {
-    // Only assign dedicated keeper when 3+ players or 2 bots without a deeper human defender
     if (teammates.some((m) => m.isBot) && botTeamCount >= 2) {
       isKeeper = botTeamIndex === 0;
       outfieldIdx = Math.max(0, botTeamIndex - 1);
       outfieldCount = Math.max(1, botTeamCount - 1);
     } else if (teamSize === 2 && !teammates[0].isBot) {
-      // 1 Human + 1 Bot pair: never abandon the ball if bot is closest teammate to it!
       const mate = teammates[0];
       const mateBallDist = Math.hypot(ball.x - mate.x, ball.y - mate.y);
       const minOppDistQuick = minOpponentDistToPoint(ball.x, ball.y, opponents);
@@ -611,7 +703,7 @@ export function computeBotInput(
 
   const home = getFormationHome(outfieldIdx, outfieldCount, isKeeper, isBlue, stadium, ball.x);
 
-  // Determine whether a teammate has priority on the ball (strict tie-breaker prevents double-chasing)
+  // Strict primary-chaser arbitration prevents double-committing on the ball
   let hasCloserOutfieldMate = false;
   let closestTeammate: PlayerEntity | null = null;
   let minMateDist = Infinity;
@@ -624,7 +716,7 @@ export function computeBotInput(
     }
     const mateDeepKeeper = Math.abs(mate.x - ownGoalX) < 82 && Math.abs(ball.x - ownGoalX) > 155;
     if (mateDeepKeeper) continue;
-    const effDist = mate.isBot ? d : Math.max(0, d - 18); // yield gracefully when human is near ball
+    const effDist = mate.isBot ? d : Math.max(0, d - 18);
     if (effDist < rawDist - 2 || (Math.abs(effDist - rawDist) <= 2 && mate.id < bot.id)) {
       hasCloserOutfieldMate = true;
     }
@@ -636,7 +728,6 @@ export function computeBotInput(
     if (d < minOppToBall) minOppToBall = d;
   }
 
-  // Incoming pass reception detection: ball traveling swiftly straight toward this bot
   const ballSpeed = Math.hypot(ball.vx, ball.vy);
   let receivingIncomingPass = false;
   if (!isKeeper && ballSpeed > 1.75 && rawDist < stadium.pitchWidth * 0.5) {
@@ -656,7 +747,6 @@ export function computeBotInput(
   const teamHasPossession =
     minMateDist < 120 && minMateDist < minOppToBall + 18 && rawDist > minMateDist + 16 && closestTeammate !== null;
 
-  // Pressure & danger assessments
   const oppBlockingFront = scoreLaneClearance(
     ball.x,
     ball.y,
@@ -669,35 +759,39 @@ export function computeBotInput(
   const distToOppGoal = Math.hypot(targetGoalX - ball.x, centerY - ball.y);
   const nearWingOrCorner =
     Math.abs(ball.y - centerY) > stadium.goalHalfHeight + 28 && distToOppGoal < stadium.pitchWidth * 0.44;
+  const stuckOnSideWall =
+    (ball.y < minY + 22 || ball.y > maxY - 22 || ball.x < minX + 18 || ball.x > maxX - 18) && minOppToBall < 62;
 
-  const ballHeadingToOwnGoal = isBlue ? ball.vx > 0.7 : ball.vx < -0.7;
+  const ballHeadingToOwnGoal = isBlue ? ball.vx > 0.65 : ball.vx < -0.65;
   const ballNearOwnGoal = Math.abs(ball.x - ownGoalX) < stadium.pitchWidth * 0.34;
-  const emergencyDefend = !mustHoldAttackHalfForRule3 && ((ballHeadingToOwnGoal && ballNearOwnGoal) || Math.abs(ball.x - ownGoalX) < 120);
-  const goalThreat = predictGoalLineThreat(ball, ownGoalX, stadium, isBlue);
+  const emergencyDefend =
+    !mustHoldAttackHalfForRule3 && ((ballHeadingToOwnGoal && ballNearOwnGoal) || Math.abs(ball.x - ownGoalX) < 120);
+  const goalThreat = predictGoalLineThreat(ball, ownGoalX, stadium, isBlue, weather);
 
-  // Per-bot pass cooldown (immune to match tick resets)
   const passCdKey = 'passCd:' + bot.id;
   const passCdUntil = avoidMemory.get(passCdKey) ?? -1;
   const maxCdWindow = Math.round(120 / dtScale);
   const onPassCooldown = passCdUntil > currentTick && passCdUntil - currentTick <= maxCdWindow;
 
-  // Tactical decision: Shoot vs Pass vs Clear vs Dribble
+  const hasLongshot = bot.powerup === 'longshot';
   const hasPowerShot =
     bot.powerup === 'hawk' ||
     bot.powerup === 'fire' ||
-    bot.powerup === 'longshot' ||
+    hasLongshot ||
     bot.powerup === 'curve' ||
     bot.powerup === 'heavy' ||
     bot.powerup === 'star';
+
   const shotEval = evaluateBestGoalShot(
     ball,
     opponents,
+    stadium,
     targetGoalX,
     centerY,
     stadium.goalHalfHeight,
     cfg.aimPrecision,
-    stadium.pitchWidth,
-    hasPowerShot
+    hasPowerShot,
+    hasLongshot
   );
 
   const offsideInfo = offsideEnabled
@@ -732,24 +826,30 @@ export function computeBotInput(
   const canOneTouchPass =
     receivingIncomingPass &&
     passEval !== null &&
-    passEval.score * cfg.passSkill > 52 &&
-    shotEval.score < 88;
+    passEval.score * cfg.passSkill > 50 &&
+    shotEval.score < 86;
+  const canOneTimerShot =
+    receivingIncomingPass &&
+    distToOppGoal < stadium.pitchWidth * 0.36 &&
+    shotEval.score > 64 &&
+    shotEval.clearance > 0;
 
   if (emergencyDefend) {
-    if (passEval && passEval.score > 30 && passEval.clearance > 6) {
+    if (passEval && passEval.score > 30 && passEval.clearance > 4) {
       intent = 'pass';
       aimTargetX = passEval.x;
       aimTargetY = passEval.y;
     } else {
       intent = 'clear';
-      aimTargetX = ownGoalX + atkDir * 260;
-      aimTargetY = predY >= centerY ? Math.min(maxY - 30, predY + 95) : Math.max(minY + 30, predY - 95);
+      aimTargetX = ownGoalX + atkDir * 265;
+      aimTargetY = predY >= centerY ? Math.min(maxY - 28, predY + 105) : Math.max(minY + 28, predY - 105);
     }
   } else if (
-    shotEval.score > 68 &&
-    shotEval.clearance > (difficulty === 'pro' ? 0 : -2) &&
-    shotEval.cosAngle > 0.45 &&
-    !(passEval && passEval.score * cfg.passSkill > shotEval.score + 12)
+    canOneTimerShot ||
+    (shotEval.score > 67 &&
+      shotEval.clearance > (difficulty === 'pro' ? -1 : -2) &&
+      shotEval.cosAngle > (shotEval.isBank ? 0.32 : 0.44) &&
+      !(passEval && passEval.score * cfg.passSkill > shotEval.score + 14))
   ) {
     intent = 'shoot';
     aimTargetX = shotEval.x;
@@ -758,31 +858,29 @@ export function computeBotInput(
     canOneTouchPass ||
     (passEval &&
       passEval.score * cfg.passSkill >
-        Math.max(underPressure || nearWingOrCorner || shotEval.clearance < 4 ? 28 : 42, shotEval.score * 0.88))
+        Math.max(underPressure || nearWingOrCorner || stuckOnSideWall || shotEval.clearance < 4 ? 26 : 42, shotEval.score * 0.88))
   ) {
     if (passEval) {
       intent = 'pass';
       aimTargetX = passEval.x;
       aimTargetY = passEval.y;
     }
-  } else if (distToOppGoal < stadium.pitchWidth * (hasPowerShot ? 0.52 : 0.32) && shotEval.score > 52) {
-    intent = 'shoot';
-    aimTargetX = shotEval.x;
-    aimTargetY = shotEval.y;
-  } else {
-    // Dribble forward while weaving around defenders blocking the forward lane
-    intent = 'dribble';
-    aimTargetX = targetGoalX;
+  } else if (stuckOnSideWall) {
+    // Rebound ball inward out of wall-pinch trap
+    intent = 'clear';
+    aimTargetX = ball.x + atkDir * 110;
     aimTargetY = centerY;
+  } else if (bot.powerup !== 'magnet' && bot.powerup !== 'star') {
+    // Steer diagonally past closest frontal blocker or angle across goal to pull keeper out
     for (let i = 0; i < opponents.length; i++) {
       const opp = opponents[i];
       const relX = (opp.x - ball.x) * atkDir;
       const relY = opp.y - ball.y;
-      if (relX > 8 && relX < 135 && Math.abs(relY) < 48) {
+      if (relX > 6 && relX < 155 && Math.abs(relY) < 52) {
         const goTop =
           ball.y - minY < 62 ? false : maxY - ball.y < 62 ? true : relY >= 0;
-        aimTargetX = ball.x + atkDir * 150;
-        aimTargetY = clamp(ball.y + (goTop ? -85 : 85), minY + 32, maxY - 32);
+        aimTargetX = ball.x + atkDir * 145;
+        aimTargetY = clamp(ball.y + (goTop ? -96 : 96), minY + 30, maxY - 30);
         break;
       }
     }
@@ -791,7 +889,7 @@ export function computeBotInput(
   let desiredX = home.x;
   let desiredY = home.y;
 
-  // Kickoff positioning discipline so defending bots don't slam center circle and attackers support kickoff
+  // Kickoff positioning discipline + Attack / Keeper / Defender smart roles
   if (kickoffTeam && kickoffTeam !== bot.team) {
     const kR = (stadium.centerCircleRadius || 70) + bot.radius + 14;
     if (isKeeper) {
@@ -806,8 +904,13 @@ export function computeBotInput(
     desiredY = clamp(home.y, minY + 24, maxY - 24);
   } else if (isKeeper) {
     const ballInBox =
-      Math.abs(ball.x - ownGoalX) < 155 && Math.abs(ball.y - centerY) < stadium.goalHalfHeight + 80;
-    const keeperShouldRush = ballInBox && (isBlue ? bot.x >= ball.x - 4 : bot.x <= ball.x + 4) && minOppToBall > rawDist - 22;
+      Math.abs(ball.x - ownGoalX) < 155 && Math.abs(ball.y - centerY) < stadium.goalHalfHeight + 82;
+    const oppThreatClose = minOppToBall < 130;
+    const keeperShouldRush =
+      ballInBox &&
+      (isBlue ? bot.x >= ball.x - 4 : bot.x <= ball.x + 4) &&
+      (minOppToBall > rawDist - 18 || !oppThreatClose);
+
     if (keeperShouldRush) {
       const gx = predX - aimTargetX;
       const gy = predY - aimTargetY;
@@ -815,18 +918,18 @@ export function computeBotInput(
       desiredX = clamp(predX + (gx / gDist) * 19, isBlue ? predX : minX, isBlue ? maxX : predX);
       desiredY = predY + (gy / gDist) * 19;
     } else {
-      let guardX = isBlue ? ownGoalX - 24 : ownGoalX + 24;
+      let guardX = isBlue ? ownGoalX - 22 : ownGoalX + 22;
       const ballPastMid = (ball.x - centerX) * atkDir > stadium.pitchWidth * 0.08;
       if (ballPastMid && !goalThreat.threatening) {
-        // Sweeper-keeper steps up to edge of box to recycle clears and cover counter-attacks
         guardX = ownGoalX + atkDir * Math.min(115, stadium.pitchWidth * 0.14);
       }
       let targetBlockY: number;
       if (goalThreat.threatening) {
         targetBlockY = goalThreat.crossY;
       } else {
+        // Bisect shooting angle between ball and near post/center
         const t = clamp(Math.abs(guardX - ownGoalX) / Math.max(20, Math.abs(predX - ownGoalX)), 0, 1);
-        targetBlockY = centerY + (predY - centerY) * (0.45 + t * 0.55);
+        targetBlockY = centerY + (predY - centerY) * (0.48 + t * 0.52);
       }
       desiredX = guardX;
       desiredY = clamp(
@@ -836,15 +939,14 @@ export function computeBotInput(
       );
     }
   } else if (!isPrimaryChaser) {
-    // Intelligent off-ball play: offer open passing triangles when team has ball, or mark goal-side when defending
     let handledOffBall = false;
 
     if (
       fieldPowerup &&
       !emergencyDefend &&
-      Math.hypot(fieldPowerup.x - bot.x, fieldPowerup.y - bot.y) < 130 &&
+      Math.hypot(fieldPowerup.x - bot.x, fieldPowerup.y - bot.y) < 175 &&
       minOpponentDistToPoint(fieldPowerup.x, fieldPowerup.y, opponents) >
-        Math.hypot(fieldPowerup.x - bot.x, fieldPowerup.y - bot.y) - 10
+        Math.hypot(fieldPowerup.x - bot.x, fieldPowerup.y - bot.y) - 8
     ) {
       desiredX = fieldPowerup.x;
       desiredY = fieldPowerup.y;
@@ -852,19 +954,19 @@ export function computeBotInput(
     }
 
     if (!handledOffBall && (teamHasPossession || humanControllingBall)) {
-      const nearOppEndline = Math.abs(ball.x - targetGoalX) < stadium.pitchWidth * 0.25;
+      const nearOppEndline = Math.abs(ball.x - targetGoalX) < stadium.pitchWidth * 0.26;
       let baseAhead = nearOppEndline
-        ? targetGoalX - atkDir * Math.max(70, stadium.pitchWidth * 0.14)
-        : clamp(ball.x + atkDir * clamp(stadium.pitchWidth * 0.24, 90, 215), minX + 45, maxX - 45);
+        ? targetGoalX - atkDir * Math.max(68, stadium.pitchWidth * 0.14)
+        : clamp(ball.x + atkDir * clamp(stadium.pitchWidth * 0.25, 92, 220), minX + 42, maxX - 42);
       if (offsideEnabled && offsideInfo.hasTwoDefenders && cfg.laneAwareness >= 0.45) {
         const safeLimit = offsideInfo.lineX - atkDir * (bot.radius + 10);
         baseAhead = isBlue ? Math.max(baseAhead, safeLimit) : Math.min(baseAhead, safeLimit);
         baseAhead = clamp(baseAhead, minX + 28, maxX - 28);
       }
       const lanes = [
-        stadium.pitchY + stadium.pitchHeight * 0.2,
+        stadium.pitchY + stadium.pitchHeight * 0.18,
         stadium.pitchY + stadium.pitchHeight * 0.5,
-        stadium.pitchY + stadium.pitchHeight * 0.8
+        stadium.pitchY + stadium.pitchHeight * 0.82
       ];
 
       let bestSpotX = baseAhead;
@@ -872,18 +974,18 @@ export function computeBotInput(
       let bestSpotScore = -Infinity;
       for (let i = 0; i < lanes.length; i++) {
         const cy = lanes[i];
-        const laneOpenness = Math.min(130, minOpponentDistToPoint(baseAhead, cy, opponents));
+        const laneOpenness = Math.min(140, minOpponentDistToPoint(baseAhead, cy, opponents));
         const laneClear = scoreLaneClearance(ball.x, ball.y, baseAhead, cy, opponents, ball.radius);
         const yDiffFromBall = Math.abs(cy - ball.y);
         let matePenalty = 0;
         for (let j = 0; j < teammates.length; j++) {
-          if (Math.hypot(baseAhead - teammates[j].x, cy - teammates[j].y) < 68) matePenalty += 55;
+          if (Math.hypot(baseAhead - teammates[j].x, cy - teammates[j].y) < 68) matePenalty += 58;
         }
-        const backPostBonus = nearOppEndline && yDiffFromBall > 70 ? 40 : 0;
+        const backPostBonus = nearOppEndline && yDiffFromBall > 68 ? 44 : 0;
         const channelScore =
-          laneOpenness * 0.7 +
-          clamp(laneClear, -30, 45) * 1.1 +
-          (yDiffFromBall > 55 ? 24 : -20) +
+          laneOpenness * 0.72 +
+          clamp(laneClear, -30, 48) * 1.15 +
+          (yDiffFromBall > 55 ? 26 : -20) +
           backPostBonus -
           matePenalty;
         if (channelScore > bestSpotScore) {
@@ -895,22 +997,38 @@ export function computeBotInput(
       desiredX = bestSpotX;
       desiredY = bestSpotY;
     } else if (!handledOffBall) {
-      // Defending phase off-ball: guard central lane between ball and own goal (plus home anchor)
-      const shadowX = clamp(ball.x - atkDir * clamp(stadium.pitchWidth * 0.2, 85, 190), minX + 35, maxX - 35);
-      const shadowY = centerY + (ball.y - centerY) * 0.42;
-      desiredX = home.x * 0.45 + shadowX * 0.55;
-      desiredY = home.y * 0.45 + shadowY * 0.55;
+      // Defensive phase off-ball: either man-mark dangerous open attacker or hold shadow cover
+      let dangerousAttacker: PlayerEntity | null = null;
+      if (opponents.length >= 2 && cfg.laneAwareness >= 0.75 && !mustHoldAttackHalfForRule3) {
+        let bestThreat = -Infinity;
+        for (const op of opponents) {
+          const distOppBall = Math.hypot(op.x - ball.x, op.y - ball.y);
+          if (distOppBall < 55) continue; // primary chaser presses ball carrier
+          const threatScore = (isBlue ? op.x - stadium.pitchX : stadium.pitchX + stadium.pitchWidth - op.x) - Math.hypot(op.x - bot.x, op.y - bot.y) * 0.45;
+          if (threatScore > bestThreat) {
+            bestThreat = threatScore;
+            dangerousAttacker = op;
+          }
+        }
+      }
+      if (dangerousAttacker) {
+        desiredX = dangerousAttacker.x * 0.68 + ownGoalX * 0.32;
+        desiredY = dangerousAttacker.y * 0.72 + centerY * 0.28;
+      } else {
+        const shadowX = clamp(ball.x - atkDir * clamp(stadium.pitchWidth * 0.2, 85, 190), minX + 35, maxX - 35);
+        const shadowY = centerY + (ball.y - centerY) * 0.42;
+        desiredX = home.x * 0.45 + shadowX * 0.55;
+        desiredY = home.y * 0.45 + shadowY * 0.55;
+      }
     }
   } else if (emergencyDefend && (isBlue ? bot.x < ball.x + 8 : bot.x > ball.x - 8)) {
-    // Primary defender caught ahead of ball: sprint cleanly inside/around to goal-side
     const side = bot.y < predY ? -1 : 1;
     desiredX = isBlue ? Math.min(maxX, predX + 36) : Math.max(minX, predX - 36);
     desiredY = clamp(predY + side * 42, minY + 14, maxY - 14);
   } else {
-    // Primary chaser / ball carrier: align cleanly behind (ball -> aimTarget) vector
     const kickApproachPoint =
       rawDist < 55
-        ? { x: ball.x + ball.vx * 1.8, y: ball.y + ball.vy * 1.8 }
+        ? { x: ball.x + ball.vx * 1.85, y: ball.y + ball.vy * 1.85 }
         : { x: predX, y: predY };
     const gx = kickApproachPoint.x - aimTargetX;
     const gy = kickApproachPoint.y - aimTargetY;
@@ -918,26 +1036,28 @@ export function computeBotInput(
     const dirX = gx / gDist;
     const dirY = gy / gDist;
 
+    const magnetTight = bot.powerup === 'magnet' || bot.powerup === 'star' ? 4 : 0;
     const approachDist =
-      intent === 'pass' || intent === 'shoot' ? (rawDist > 80 ? 25 : 19) : rawDist > 80 ? 24 : 16;
+      (intent === 'pass' || intent === 'shoot' ? (rawDist > 80 ? 25 : 19) : rawDist > 80 ? 24 : 15) - magnetTight;
     desiredX = kickApproachPoint.x + dirX * approachDist;
     desiredY = kickApproachPoint.y + dirY * approachDist;
 
-    // Orbit cleanly around the ball instead of pushing through it when misaligned
+    // Smart inward-facing orbit avoids wall traps & never circles into touchlines
     if (rawDist > 0.5 && rawDist < bot.radius + ball.radius + 36) {
       const bx = (bot.x - ball.x) / rawDist;
       const by = (bot.y - ball.y) / rawDist;
       const alignApproach = bx * dirX + by * dirY;
       if (alignApproach < 0.45) {
         let side = avoidMemory.get(bot.id) ?? 1;
-        if (ball.y - minY < 56) side = 1;
-        else if (maxY - ball.y < 56) side = -1;
+        const wallRoomTop = ball.y - minY;
+        const wallRoomBot = maxY - ball.y;
+        if (wallRoomTop < bot.radius * 2 + 12) side = 1;
+        else if (wallRoomBot < bot.radius * 2 + 12) side = -1;
 
         let tanX = -by;
         let tanY = bx;
         const tanDot = tanX * dirX + tanY * dirY;
-        if (Math.abs(tanDot) < 0.15) {
-          // Head-on wrong side: use persistent side around the ball
+        if (Math.abs(tanDot) < 0.16) {
           if (tanY * side < 0) {
             tanX = -tanX;
             tanY = -tanY;
@@ -950,15 +1070,20 @@ export function computeBotInput(
           tanX = -tanX;
           tanY = -tanY;
         }
+        // Flip away if chosen tangent goes outside playable arena bounds
+        const candY = ball.y + tanY * (bot.radius + ball.radius + 14);
+        if (candY < moveMinY + 4 || candY > moveMaxY - 4) {
+          tanX = -tanX;
+          tanY = -tanY;
+        }
         avoidMemory.set(bot.id, tanY >= 0 ? 1 : -1);
         const orbitR = bot.radius + ball.radius + 14;
-        desiredX = ball.x + (bx * 0.42 + tanX * 0.92) * orbitR;
-        desiredY = ball.y + (by * 0.42 + tanY * 0.92) * orbitR;
+        desiredX = ball.x + (bx * 0.4 + tanX * 0.92) * orbitR;
+        desiredY = ball.y + (by * 0.4 + tanY * 0.92) * orbitR;
       }
     }
   }
 
-  // Teammate anti-clumping separation
   for (let i = 0; i < teammates.length; i++) {
     const mate = teammates[i];
     const mdx = desiredX - mate.x;
@@ -979,27 +1104,25 @@ export function computeBotInput(
     desiredX = isBlue ? Math.min(desiredX, centerX - 24) : Math.max(desiredX, centerX + 24);
   }
 
-  desiredX = clamp(desiredX, minX, maxX);
-  desiredY = clamp(desiredY, minY, maxY);
+  desiredX = clamp(desiredX, moveMinX, moveMaxX);
+  desiredY = clamp(desiredY, moveMinY, moveMaxY);
 
-  // Weather- & speed-compensated PD steering for crisp cornering without skidding
   const velLook =
-    (weather === 'snow' ? 3.4 : weather === 'rain' ? 2.9 : weather === 'sleet' ? 3.1 : 2.45) *
+    (weather === 'snow' ? 3.45 : weather === 'rain' ? 2.9 : weather === 'sleet' ? 3.1 : 2.45) *
     (bot.powerup === 'speed' || bot.powerup === 'shrink' || bot.powerup === 'dash' || bot.powerup === 'star' ? 1.2 : 1.0);
   const dx = desiredX - (bot.x + bot.vx * velLook);
   const dy = desiredY - (bot.y + bot.vy * velLook);
   const dist = Math.hypot(dx, dy);
 
   let bits = 0;
-  if (dist > 2.6) {
-    const thresh = Math.max(1.7, dist * 0.15);
+  if (dist > 2.5) {
+    const thresh = Math.max(1.6, dist * 0.14);
     if (dx < -thresh) bits |= INPUT_LEFT;
     else if (dx > thresh) bits |= INPUT_RIGHT;
     if (dy < -thresh) bits |= INPUT_UP;
     else if (dy > thresh) bits |= INPUT_DOWN;
   }
 
-  // Rising-edge kick triggering (!bot.prevKick guarantees clean re-arming of kickArmed)
   const ballDx = ball.x - bot.x;
   const ballDy = ball.y - bot.y;
   const ballDist = Math.hypot(ballDx, ballDy) || 1;
@@ -1022,15 +1145,16 @@ export function computeBotInput(
 
   const scaledBias = Math.round(cfg.kickBias / dtScale);
   const kickCooldownReady = currentTick >= bot.nextKickTick + scaledBias;
-  const reachLimit = bot.radius + ball.radius + 7;
+  const reachBonus = bot.powerup === 'longshot' ? 12 : bot.powerup === 'star' ? 6 : 0;
+  const reachLimit = bot.radius + ball.radius + 7 + reachBonus;
 
   let wantKick = false;
   if (ballDist <= reachLimit && safeFromOwnGoal && kickCooldownReady && !bot.prevKick) {
     if (intent === 'pass') {
       const reqAlign = underPressure || receivingIncomingPass
-        ? 0.78
+        ? 0.76
         : difficulty === 'pro' || difficulty === 'hard'
-          ? 0.94
+          ? 0.93
           : difficulty === 'medium'
             ? 0.9
             : 0.76;
@@ -1038,13 +1162,13 @@ export function computeBotInput(
         wantKick = true;
       }
     } else if (intent === 'shoot') {
-      const closeBox = distToOppGoal < stadium.pitchWidth * 0.24;
-      const reqAlign = closeBox
+      const closeBox = distToOppGoal < stadium.pitchWidth * 0.25;
+      const reqAlign = closeBox || canOneTimerShot
         ? difficulty === 'pro' || difficulty === 'hard'
-          ? 0.68
+          ? 0.64
           : 0.56
         : difficulty === 'pro'
-          ? 0.8
+          ? 0.78
           : difficulty === 'hard'
             ? 0.74
             : difficulty === 'medium'
@@ -1055,10 +1179,29 @@ export function computeBotInput(
       }
     } else if (intent === 'clear') {
       const aimedAwayFromOwn = isBlue ? ballDx < 1 : ballDx > -1;
-      if (aimedAwayFromOwn && (alignment > 0.36 || isKeeper || minOppToBall < 54)) {
+      if (aimedAwayFromOwn && (alignment > 0.34 || isKeeper || minOppToBall < 54)) {
+        wantKick = true;
+      }
+    } else if (intent === 'dribble') {
+      // Snap quick beat-the-press knock or close-range punch if heavily pressured or in tight box
+      const pressuredKnock = minOppToBall < 42 && (isBlue ? shotDirX < -0.25 : shotDirX > 0.25);
+      const tightBoxFinish = distToOppGoal < stadium.pitchWidth * 0.22 && alignment > 0.68 && (isBlue ? shotDirX < -0.42 : shotDirX > 0.42);
+      if (pressuredKnock || tightBoxFinish) {
         wantKick = true;
       }
     }
+  } else if (
+    !kickoffTeam &&
+    bot.powerup === 'dash' &&
+    !bot.prevKick &&
+    currentTick >= (bot.nextDashTick || 0) &&
+    ballDist > reachLimit + 16 &&
+    dist > 45 &&
+    (isPrimaryChaser || emergencyDefend) &&
+    (difficulty === 'hard' || difficulty === 'pro' || difficulty === 'medium')
+  ) {
+    // Rocket Dash burst when sprinting for breakaway or emergency recovery
+    wantKick = true;
   }
 
   if (wantKick) {
