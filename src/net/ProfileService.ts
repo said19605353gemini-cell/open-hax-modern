@@ -10,6 +10,7 @@ export interface PlayerProfile {
   avatar: string;
   country: string;
   passHash?: string;
+  isGuest?: boolean;
   goals: number;
   assists: number;
   saves: number;
@@ -101,7 +102,13 @@ export function formatPlayTime(sec = 0): string {
   return `${s}sn`;
 }
 
-export function createEmptyProfile(username: string, avatar: string, country: string, passHash = ''): PlayerProfile {
+export function createEmptyProfile(
+  username: string,
+  avatar: string,
+  country: string,
+  passHash = '',
+  isGuest = !passHash
+): PlayerProfile {
   const now = Date.now();
   return {
     username,
@@ -109,6 +116,7 @@ export function createEmptyProfile(username: string, avatar: string, country: st
     avatar,
     country,
     passHash,
+    isGuest,
     goals: 0,
     assists: 0,
     saves: 0,
@@ -144,6 +152,93 @@ export class ProfileService {
       }
     } catch { /* ignore */ }
     return false;
+  }
+
+  private mergeCounters(remote: PlayerProfile, local: PlayerProfile | null): PlayerProfile {
+    if (!local || local.key !== remote.key || Boolean(local.passHash) !== Boolean(remote.passHash)) {
+      return remote;
+    }
+    const mergedModes: Record<string, number> = { ...(remote.modes || {}) };
+    for (const [k, v] of Object.entries(local.modes || {})) {
+      mergedModes[k] = Math.max(mergedModes[k] || 0, v || 0);
+    }
+    const mergedStadiums: Record<string, number> = { ...(remote.stadiums || {}) };
+    for (const [k, v] of Object.entries(local.stadiums || {})) {
+      mergedStadiums[k] = Math.max(mergedStadiums[k] || 0, v || 0);
+    }
+    return {
+      ...remote,
+      goals: Math.max(remote.goals || 0, local.goals || 0),
+      assists: Math.max(remote.assists || 0, local.assists || 0),
+      saves: Math.max(remote.saves || 0, local.saves || 0),
+      matches: Math.max(remote.matches || 0, local.matches || 0),
+      wins: Math.max(remote.wins || 0, local.wins || 0),
+      playSeconds: Math.max(remote.playSeconds || 0, local.playSeconds || 0),
+      modes: mergedModes,
+      stadiums: mergedStadiums,
+      createdAt: Math.min(remote.createdAt || Date.now(), local.createdAt || Date.now())
+    };
+  }
+
+  async loginOrEnterGuest(
+    username: string,
+    avatar: string,
+    country: string
+  ): Promise<{ ok: true; profile: PlayerProfile } | { ok: false; error: string }> {
+    const key = normalizeUsernameKey(username);
+    if (!key) return { ok: false, error: 'Geçersiz misafir adı.' };
+    this.isGuestSession = true;
+
+    let remote: PlayerProfile | null = null;
+    try {
+      const res = await fetch(`${FIREBASE_DB_URL}/profiles/${encodeURIComponent(key)}.json`, { cache: 'no-store' });
+      if (res.ok) {
+        const data = (await res.json()) as PlayerProfile | null;
+        if (data && data.username) {
+          remote = {
+            ...createEmptyProfile(data.username, avatar, country, data.passHash || '', !data.passHash),
+            ...data,
+            modes: data.modes || {},
+            stadiums: data.stadiums || {}
+          };
+        }
+      }
+    } catch { /* ignore */ }
+
+    if (remote && remote.passHash) {
+      return {
+        ok: false,
+        error: 'Bu kullanıcı adı şifre ile kayıtlı bir üyeye ait! Şifresini girerek giriş yapın veya başka bir ad seçin.'
+      };
+    }
+
+    const local = this.loadLocal();
+    if (remote) {
+      const merged = this.mergeCounters(remote, local);
+      merged.avatar = avatar;
+      merged.country = country;
+      merged.isGuest = true;
+      merged.updatedAt = Date.now();
+      await this.saveProfile(merged);
+      return { ok: true, profile: merged };
+    }
+
+    if (local && !local.passHash && local.key === key) {
+      const restored: PlayerProfile = {
+        ...createEmptyProfile(username, avatar, country, '', true),
+        ...local,
+        username,
+        avatar,
+        country,
+        isGuest: true
+      };
+      await this.saveProfile(restored);
+      return { ok: true, profile: restored };
+    }
+
+    const fresh = createEmptyProfile(username, avatar, country, '', true);
+    await this.saveProfile(fresh);
+    return { ok: true, profile: fresh };
   }
 
   async loginOrRegister(
@@ -183,6 +278,7 @@ export class ProfileService {
       }
       remote.avatar = avatar;
       remote.country = country;
+      remote.isGuest = false;
       remote.updatedAt = Date.now();
       if (!remote.passHash && passHash) remote.passHash = passHash;
       await this.saveProfile(remote);
@@ -197,13 +293,14 @@ export class ProfileService {
       }
       local.avatar = avatar;
       local.country = country;
+      local.isGuest = false;
       local.updatedAt = Date.now();
       if (!local.passHash && passHash) local.passHash = passHash;
       await this.saveProfile(local);
       return { ok: true, profile: local, isNew: false };
     }
 
-    const fresh = createEmptyProfile(username, avatar, country, passHash);
+    const fresh = createEmptyProfile(username, avatar, country, passHash, false);
     await this.saveProfile(fresh);
     return { ok: true, profile: fresh, isNew: true };
   }
@@ -230,14 +327,35 @@ export class ProfileService {
 
   async saveProfile(profile: PlayerProfile): Promise<void> {
     profile.updatedAt = Date.now();
+    if (typeof profile.isGuest !== 'boolean') {
+      profile.isGuest = !profile.passHash;
+    }
     try {
       window.localStorage.setItem(LOCAL_PROFILE_KEY, JSON.stringify(profile));
     } catch { /* ignore */ }
+    const payload = {
+      username: profile.username,
+      key: profile.key,
+      avatar: profile.avatar,
+      country: profile.country,
+      passHash: profile.passHash || '',
+      isGuest: Boolean(profile.isGuest),
+      goals: profile.goals || 0,
+      assists: profile.assists || 0,
+      saves: profile.saves || 0,
+      matches: profile.matches || 0,
+      wins: profile.wins || 0,
+      playSeconds: profile.playSeconds || 0,
+      modes: profile.modes || {},
+      stadiums: profile.stadiums || {},
+      createdAt: profile.createdAt || Date.now(),
+      updatedAt: profile.updatedAt
+    };
     try {
       await fetch(`${FIREBASE_DB_URL}/profiles/${encodeURIComponent(profile.key)}.json`, {
-        method: 'PUT',
+        method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(profile),
+        body: JSON.stringify(payload),
         keepalive: true
       });
     } catch { /* ignore */ }
@@ -272,7 +390,13 @@ export class ProfileService {
         if (data && typeof data === 'object') {
           return Object.values(data)
             .filter((p) => p && p.username)
-            .sort((a, b) => (b.goals || 0) - (a.goals || 0) || (b.saves || 0) - (a.saves || 0))
+            .sort(
+              (a, b) =>
+                (b.goals || 0) - (a.goals || 0) ||
+                (b.saves || 0) - (a.saves || 0) ||
+                (b.playSeconds || 0) - (a.playSeconds || 0) ||
+                (b.updatedAt || 0) - (a.updatedAt || 0)
+            )
             .slice(0, limit);
         }
       }

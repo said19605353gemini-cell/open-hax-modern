@@ -3,15 +3,42 @@
     "rooms": {
       ".read": true,
       "$code": {
-        ".write": "!data.exists() || !data.child('ownerHash').exists() || data.child('ownerHash').val() === newData.child('ownerHash').val()",
+        ".write": "!data.exists() || (!newData.exists() && (!data.child('updatedAt').exists() || (now - data.child('updatedAt').val()) > 20000)) || !data.child('ownerHash').exists() || data.child('ownerHash').val() === newData.child('ownerHash').val()",
         ".validate": "newData.hasChildren(['code', 'name', 'hostName', 'players', 'maxPlayers', 'updatedAt']) && newData.child('name').isString() && newData.child('name').val().length <= 60 && newData.child('players').isNumber() && newData.child('players').val() >= 0 && newData.child('players').val() <= 30 && newData.child('maxPlayers').isNumber() && newData.child('maxPlayers').val() >= 2 && newData.child('maxPlayers').val() <= 30"
       }
     },
     "profiles": {
       ".read": true,
+      ".indexOn": ["goals", "playSeconds"],
       "$key": {
         ".write": true,
-        ".validate": "newData.hasChildren(['username', 'key']) && newData.child('username').isString() && newData.child('username').val().length <= 32 && (!newData.child('goals').exists() || (newData.child('goals').isNumber() && newData.child('goals').val() >= 0)) && (!newData.child('wins').exists() || (newData.child('wins').isNumber() && newData.child('wins').val() >= 0)) && (!newData.child('matches').exists() || (newData.child('matches').isNumber() && newData.child('matches').val() >= 0))"
+        ".validate": "newData.hasChildren(['username', 'key']) && newData.child('username').isString() && newData.child('username').val().length >= 1 && newData.child('username').val().length <= 32 && (!newData.child('goals').exists() || (newData.child('goals').isNumber() && newData.child('goals').val() >= 0)) && (!newData.child('assists').exists() || (newData.child('assists').isNumber() && newData.child('assists').val() >= 0)) && (!newData.child('saves').exists() || (newData.child('saves').isNumber() && newData.child('saves').val() >= 0)) && (!newData.child('wins').exists() || (newData.child('wins').isNumber() && newData.child('wins').val() >= 0)) && (!newData.child('matches').exists() || (newData.child('matches').isNumber() && newData.child('matches').val() >= 0)) && (!newData.child('playSeconds').exists() || (newData.child('playSeconds').isNumber() && newData.child('playSeconds').val() >= 0))"
+      }
+    },
+    "global_chat": {
+      ".read": true,
+      ".indexOn": ["ts"],
+      "$msg": {
+        ".write": true,
+        ".validate": "newData.hasChildren(['author', 'text', 'ts']) && newData.child('author').isString() && newData.child('author').val().length <= 32 && newData.child('text').isString() && newData.child('text').val().length <= 240 && newData.child('ts').isNumber()"
+      }
+    },
+    "room_chats": {
+      ".read": true,
+      "$room": {
+        ".indexOn": ["ts"],
+        "$msg": {
+          ".write": true,
+          ".validate": "newData.hasChildren(['author', 'text', 'ts']) && newData.child('author').isString() && newData.child('author').val().length <= 32 && newData.child('text').isString() && newData.child('text').val().length <= 240 && newData.child('ts').isNumber()"
+        }
+      }
+    },
+    "chat_logs": {
+      ".read": true,
+      ".indexOn": ["ts", "room"],
+      "$msg": {
+        ".write": true,
+        ".validate": "newData.hasChildren(['author', 'text', 'ts']) && newData.child('author').isString() && newData.child('author').val().length <= 40 && newData.child('text').isString() && newData.child('text').val().length <= 320 && newData.child('ts').isNumber()"
       }
     },
     "signaling": {

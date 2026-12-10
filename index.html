@@ -293,6 +293,25 @@
           <input type="text" id="lobby-global-chat-input" maxlength="160" placeholder="Genel sohbete yaz (Enter)..." />
           <button type="button" id="btn-lobby-global-chat-send" class="btn primary">Gönder</button>
         </div>
+        <div id="lobby-top-goals-card" class="lobby-leaders-mini">
+          <div class="lobby-leaders-head">
+            <h3 id="lobby-top-goals-title">🏆 Gol Kralları (Canlı)</h3>
+            <button type="button" id="btn-lobby-leaders-all" class="btn" style="padding:2px 8px;font-size:11px;">Tüm Sıralama</button>
+          </div>
+          <div class="rooms-table-wrap" style="max-height:190px;">
+            <table class="rooms-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Oyuncu</th>
+                  <th>Gol</th>
+                  <th>Kurtarma</th>
+                </tr>
+              </thead>
+              <tbody id="lobby-top-goals"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
 
       <!-- Center: Room List & Direct Join -->

@@ -290,7 +290,9 @@ class OpenHaxApp {
         this.myPlayerId = playerId;
         this.currentRoomName = roomName;
         this.roomTitleLabel.textContent = roomName;
-        this.addChat('Sistem', 'Odaya baglandiniz.', true);
+        const rCode = this.peerMgr.getRoomCode() || this.pendingJoinCode;
+        if (rCode) void this.loadRoomChatHistory(rCode);
+        this.addChat('Sistem', 'Odaya baglandiniz.', true, undefined, false);
         this.switchScreen('room');
       },
       onAuthError: (reason) => {
@@ -358,121 +360,11 @@ class OpenHaxApp {
     );
     this.myProfile = this.profileSvc.loadLocal();
     this.initClientIdentity();
-    void this.profileSvc.fetchLeaderboard(100).then((all) => {
-      const box = el<HTMLDivElement>('auth-top-stats');
-      const goalsBody = el<HTMLTableSectionElement>('auth-top-goals');
-      const timeBody = el<HTMLTableSectionElement>('auth-top-time');
-      const goalsPager = document.getElementById('auth-goals-pager');
-      const timePager = document.getElementById('auth-time-pager');
-      goalsBody.textContent = '';
-      timeBody.textContent = '';
-      if (goalsPager) goalsPager.textContent = '';
-      if (timePager) timePager.textContent = '';
-      if (!all.length) {
-        box.textContent = '';
-        return;
-      }
-      const PAGE_SIZE = 10;
-      const byGoals = [...all].sort((a, b) => (b.goals || 0) - (a.goals || 0));
-      const byTime = [...all].sort((a, b) => (b.playSeconds || 0) - (a.playSeconds || 0));
-
-      const openPlayerProfile = (p: PlayerProfile) => {
-        this.profileModal.classList.remove('hidden');
-        void this.openProfileModal(p);
-      };
-
-      const renderGoalsPage = (page: number) => {
-        goalsBody.textContent = '';
-        const totalPages = Math.max(1, Math.ceil(byGoals.length / PAGE_SIZE));
-        const curPage = Math.max(1, Math.min(page, totalPages));
-        const start = (curPage - 1) * PAGE_SIZE;
-        const slice = byGoals.slice(start, start + PAGE_SIZE);
-        slice.forEach((p, idx) => {
-          const tr = document.createElement('tr');
-          tr.style.cursor = 'pointer';
-          tr.title = 'Profili görüntülemek için tıklayın';
-          tr.addEventListener('click', () => openPlayerProfile(p));
-          const bdg = getTimeBadge(p.playSeconds || 0);
-          const tdRank = document.createElement('td');
-          tdRank.textContent = String(start + idx + 1);
-          const tdPlayer = document.createElement('td');
-          tdPlayer.append(bdg.icon + ' ', createFlagEl(p.country), ' ' + p.username);
-          const tdGoals = document.createElement('td');
-          tdGoals.textContent = String(p.goals || 0);
-          const tdSaves = document.createElement('td');
-          tdSaves.textContent = String(p.saves || 0);
-          tr.append(tdRank, tdPlayer, tdGoals, tdSaves);
-          goalsBody.appendChild(tr);
-        });
-        if (goalsPager) {
-          goalsPager.textContent = '';
-          if (totalPages > 1) {
-            for (let i = 1; i <= totalPages; i++) {
-              const btn = document.createElement('button');
-              btn.type = 'button';
-              btn.className = 'btn' + (i === curPage ? ' primary' : '');
-              btn.style.cssText = 'padding:2px 8px;font-size:11px;';
-              btn.textContent = String(i);
-              btn.addEventListener('click', () => renderGoalsPage(i));
-              goalsPager.appendChild(btn);
-            }
-          }
-        }
-      };
-
-      const renderTimePage = (page: number) => {
-        timeBody.textContent = '';
-        const totalPages = Math.max(1, Math.ceil(byTime.length / PAGE_SIZE));
-        const curPage = Math.max(1, Math.min(page, totalPages));
-        const start = (curPage - 1) * PAGE_SIZE;
-        const slice = byTime.slice(start, start + PAGE_SIZE);
-        slice.forEach((p, idx) => {
-          const tr = document.createElement('tr');
-          tr.style.cursor = 'pointer';
-          tr.title = 'Profili görüntülemek için tıklayın';
-          tr.addEventListener('click', () => openPlayerProfile(p));
-          const bdg = getTimeBadge(p.playSeconds || 0);
-          const tdRank = document.createElement('td');
-          tdRank.textContent = String(start + idx + 1);
-          const tdPlayer = document.createElement('td');
-          tdPlayer.append(createFlagEl(p.country), ' ' + p.username);
-          const tdBdg = document.createElement('td');
-          tdBdg.textContent = bdg.icon;
-          const tdTime = document.createElement('td');
-          tdTime.textContent = formatPlayTime(p.playSeconds || 0);
-          tr.append(tdRank, tdPlayer, tdBdg, tdTime);
-          timeBody.appendChild(tr);
-        });
-        if (timePager) {
-          timePager.textContent = '';
-          if (totalPages > 1) {
-            for (let i = 1; i <= totalPages; i++) {
-              const btn = document.createElement('button');
-              btn.type = 'button';
-              btn.className = 'btn' + (i === curPage ? ' primary' : '');
-              btn.style.cssText = 'padding:2px 8px;font-size:11px;';
-              btn.textContent = String(i);
-              btn.addEventListener('click', () => renderTimePage(i));
-              timePager.appendChild(btn);
-            }
-          }
-        }
-      };
-
-      renderGoalsPage(1);
-      renderTimePage(1);
-      const bestGoal = byGoals[0];
-      const bestTime = byTime[0];
-      box.textContent = '';
-      box.append(
-        '🏆 Gol Kralı: ',
-        createFlagEl(bestGoal.country),
-        ` ${bestGoal.username} (${bestGoal.goals || 0})  ·  ⏱️ En Çok Süre: `,
-        createFlagEl(bestTime.country),
-        ` ${bestTime.username} (${formatPlayTime(bestTime.playSeconds || 0)})`
-      );
-    });
+    void this.refreshLeaderboards();
     window.setInterval(() => {
+      if (this.activeScreen === 'auth' || this.activeScreen === 'lobby') {
+        void this.refreshLeaderboards();
+      }
       if (this.activeScreen === 'room') {
         this.saveMatchSnapshot();
         if (this.myProfile) {
@@ -715,6 +607,7 @@ class OpenHaxApp {
       this.startLobbyPolling();
       this.createName.value = (this.settings.nickname || 'Oyuncu') + "'nun Odasi";
       void this.refreshRoomList();
+      void this.refreshLeaderboards();
     } else if (screen === 'room') {
       this.stopLobbyPolling();
       this.input.attach();
@@ -725,6 +618,7 @@ class OpenHaxApp {
     } else {
       this.stopLobbyPolling();
       this.stopMatchLoop();
+      void this.refreshLeaderboards();
     }
   }
 
@@ -1306,6 +1200,16 @@ class OpenHaxApp {
 
     el<HTMLButtonElement>('btn-profile-mine').addEventListener('click', () => {
       if (this.myProfile) void this.openProfileModal(this.myProfile);
+    });
+    document.getElementById('btn-lobby-leaders-all')?.addEventListener('click', () => {
+      this.profileModal.classList.remove('hidden');
+      if (this.myProfile) {
+        void this.openProfileModal(this.myProfile);
+      } else {
+        void this.profileSvc.fetchLeaderboard(1).then((list) => {
+          if (list[0]) void this.openProfileModal(list[0]);
+        });
+      }
     });
     el<HTMLButtonElement>('btn-profile-search').addEventListener('click', () => {
       const q = el<HTMLInputElement>('profile-search-input').value.trim();
@@ -2306,27 +2210,19 @@ class OpenHaxApp {
 
     const btnGuest = el<HTMLButtonElement>('btn-guest-enter');
     btnGuest.disabled = true;
-    const isLocked = await this.profileSvc.checkMemberLocked(guestNick);
+    const res = await this.profileSvc.loginOrEnterGuest(guestNick, avatar, country);
     btnGuest.disabled = false;
-    if (isLocked) {
-      this.authError.textContent =
-        'Bu kullanıcı adı şifre ile kayıtlı bir üyeye ait! Şifresini girerek giriş yapın veya başka bir ad seçin.';
+    if (!res.ok) {
+      this.authError.textContent = res.error;
       this.authError.classList.remove('hidden');
       return;
     }
-
-    this.profileSvc.setGuestMode(true);
-    const local = this.profileSvc.loadLocal();
-    const guestProfile =
-      local && !local.passHash && local.username === guestNick
-        ? { ...local, avatar, country }
-        : createEmptyProfile(guestNick, avatar, country, '');
-    await this.profileSvc.saveProfile(guestProfile);
-    this.myProfile = guestProfile;
+    this.myProfile = res.profile;
 
     this.authError.classList.add('hidden');
-    this.authNick.value = guestNick;
-    this.updateSettings({ nickname: guestNick, avatar, country });
+    this.authNick.value = res.profile.username;
+    this.updateSettings({ nickname: res.profile.username, avatar, country });
+    void this.refreshLeaderboards();
 
     if (this.pendingInviteCode) {
       const code = this.pendingInviteCode;
@@ -2347,6 +2243,10 @@ class OpenHaxApp {
     if (rawNick.length < 2) {
       this.authError.textContent = 'Kullanıcı adı en az 2 karakter olmalıdır.';
       this.authError.classList.remove('hidden');
+      return;
+    }
+    if (!pass && this.pendingInviteCode) {
+      await this.submitGuestAuth();
       return;
     }
     if (pass.length < 3) {
@@ -2470,15 +2370,23 @@ class OpenHaxApp {
 
     const tbody = el<HTMLTableSectionElement>('leaderboard-tbody');
     tbody.textContent = '';
-    const leaders = await this.profileSvc.fetchLeaderboard(12);
+    const l = this.settings.lang || 'tr';
+    const leaders = await this.profileSvc.fetchLeaderboard(50);
     leaders.forEach((p, idx) => {
       const tr = document.createElement('tr');
       const favM = topRecordKey(p.modes);
       const bdg = getTimeBadge(p.playSeconds || 0);
+      const roleIcon = p.passHash ? '🔒' : '👤';
+      const roleTitle = p.passHash ? t(l, 'memberTag') : t(l, 'guestTag');
+      const roleSpan = document.createElement('span');
+      roleSpan.title = roleTitle;
+      roleSpan.textContent = ' ' + roleIcon;
+      roleSpan.style.opacity = '0.78';
+      roleSpan.style.fontSize = '11px';
       const cells: Array<string | HTMLElement[]> = [
         String(idx + 1),
         bdg.icon,
-        [createFlagEl(p.country), document.createTextNode(' ' + p.username) as unknown as HTMLElement],
+        [createFlagEl(p.country), document.createTextNode(' ' + p.username) as unknown as HTMLElement, roleSpan],
         String(p.goals || 0),
         String(p.saves || 0),
         formatPlayTime(p.playSeconds || 0),
@@ -2499,6 +2407,155 @@ class OpenHaxApp {
       });
       tbody.appendChild(tr);
     });
+  }
+
+  private async refreshLeaderboards(): Promise<void> {
+    const all = await this.profileSvc.fetchLeaderboard(100);
+    const l = this.settings.lang || 'tr';
+    const box = document.getElementById('auth-top-stats') as HTMLDivElement | null;
+    const goalsBody = document.getElementById('auth-top-goals') as HTMLTableSectionElement | null;
+    const timeBody = document.getElementById('auth-top-time') as HTMLTableSectionElement | null;
+    const lobbyGoalsBody = document.getElementById('lobby-top-goals') as HTMLTableSectionElement | null;
+    const goalsPager = document.getElementById('auth-goals-pager');
+    const timePager = document.getElementById('auth-time-pager');
+
+    if (goalsBody) goalsBody.textContent = '';
+    if (timeBody) timeBody.textContent = '';
+    if (lobbyGoalsBody) lobbyGoalsBody.textContent = '';
+    if (goalsPager) goalsPager.textContent = '';
+    if (timePager) timePager.textContent = '';
+
+    if (!all.length) {
+      if (box) box.textContent = '';
+      return;
+    }
+
+    const PAGE_SIZE = 10;
+    const byGoals = [...all].sort(
+      (a, b) =>
+        (b.goals || 0) - (a.goals || 0) ||
+        (b.saves || 0) - (a.saves || 0) ||
+        (b.playSeconds || 0) - (a.playSeconds || 0) ||
+        (b.updatedAt || 0) - (a.updatedAt || 0)
+    );
+    const byTime = [...all].sort(
+      (a, b) => (b.playSeconds || 0) - (a.playSeconds || 0) || (b.updatedAt || 0) - (a.updatedAt || 0)
+    );
+
+    const openPlayerProfile = (p: PlayerProfile) => {
+      this.profileModal.classList.remove('hidden');
+      void this.openProfileModal(p);
+    };
+
+    const makeRoleEl = (p: PlayerProfile): HTMLElement => {
+      const span = document.createElement('span');
+      span.className = 'role-pill ' + (p.passHash ? 'member' : 'guest');
+      span.textContent = p.passHash ? t(l, 'memberTag') : t(l, 'guestTag');
+      return span;
+    };
+
+    const renderGoalRows = (tbody: HTMLTableSectionElement, rows: PlayerProfile[], offset: number) => {
+      tbody.textContent = '';
+      rows.forEach((p, idx) => {
+        const tr = document.createElement('tr');
+        tr.style.cursor = 'pointer';
+        tr.title = 'Profili görüntülemek için tıklayın';
+        tr.addEventListener('click', () => openPlayerProfile(p));
+        const bdg = getTimeBadge(p.playSeconds || 0);
+        const tdRank = document.createElement('td');
+        tdRank.textContent = String(offset + idx + 1);
+        const tdPlayer = document.createElement('td');
+        tdPlayer.append(bdg.icon + ' ', createFlagEl(p.country), ' ' + p.username, makeRoleEl(p));
+        const tdGoals = document.createElement('td');
+        tdGoals.textContent = String(p.goals || 0);
+        const tdSaves = document.createElement('td');
+        tdSaves.textContent = String(p.saves || 0);
+        tr.append(tdRank, tdPlayer, tdGoals, tdSaves);
+        tbody.appendChild(tr);
+      });
+    };
+
+    if (lobbyGoalsBody) {
+      renderGoalRows(lobbyGoalsBody, byGoals.slice(0, 10), 0);
+    }
+
+    if (goalsBody) {
+      const renderGoalsPage = (page: number) => {
+        const totalPages = Math.max(1, Math.ceil(byGoals.length / PAGE_SIZE));
+        const curPage = Math.max(1, Math.min(page, totalPages));
+        const start = (curPage - 1) * PAGE_SIZE;
+        renderGoalRows(goalsBody, byGoals.slice(start, start + PAGE_SIZE), start);
+        if (goalsPager) {
+          goalsPager.textContent = '';
+          if (totalPages > 1) {
+            for (let i = 1; i <= totalPages; i++) {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'btn' + (i === curPage ? ' primary' : '');
+              btn.style.cssText = 'padding:2px 8px;font-size:11px;';
+              btn.textContent = String(i);
+              btn.addEventListener('click', () => renderGoalsPage(i));
+              goalsPager.appendChild(btn);
+            }
+          }
+        }
+      };
+      renderGoalsPage(1);
+    }
+
+    if (timeBody) {
+      const renderTimePage = (page: number) => {
+        timeBody.textContent = '';
+        const totalPages = Math.max(1, Math.ceil(byTime.length / PAGE_SIZE));
+        const curPage = Math.max(1, Math.min(page, totalPages));
+        const start = (curPage - 1) * PAGE_SIZE;
+        byTime.slice(start, start + PAGE_SIZE).forEach((p, idx) => {
+          const tr = document.createElement('tr');
+          tr.style.cursor = 'pointer';
+          tr.title = 'Profili görüntülemek için tıklayın';
+          tr.addEventListener('click', () => openPlayerProfile(p));
+          const bdg = getTimeBadge(p.playSeconds || 0);
+          const tdRank = document.createElement('td');
+          tdRank.textContent = String(start + idx + 1);
+          const tdPlayer = document.createElement('td');
+          tdPlayer.append(createFlagEl(p.country), ' ' + p.username, makeRoleEl(p));
+          const tdBdg = document.createElement('td');
+          tdBdg.textContent = bdg.icon;
+          const tdTime = document.createElement('td');
+          tdTime.textContent = formatPlayTime(p.playSeconds || 0);
+          tr.append(tdRank, tdPlayer, tdBdg, tdTime);
+          timeBody.appendChild(tr);
+        });
+        if (timePager) {
+          timePager.textContent = '';
+          if (totalPages > 1) {
+            for (let i = 1; i <= totalPages; i++) {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'btn' + (i === curPage ? ' primary' : '');
+              btn.style.cssText = 'padding:2px 8px;font-size:11px;';
+              btn.textContent = String(i);
+              btn.addEventListener('click', () => renderTimePage(i));
+              timePager.appendChild(btn);
+            }
+          }
+        }
+      };
+      renderTimePage(1);
+    }
+
+    if (box) {
+      const bestGoal = byGoals[0];
+      const bestTime = byTime[0];
+      box.textContent = '';
+      box.append(
+        '🏆 Gol Kralı: ',
+        createFlagEl(bestGoal.country),
+        ` ${bestGoal.username} (${bestGoal.goals || 0})  ·  ⏱️ En Çok Süre: `,
+        createFlagEl(bestTime.country),
+        ` ${bestTime.username} (${formatPlayTime(bestTime.playSeconds || 0)})`
+      );
+    }
   }
 
   private dispatchStatToPlayer(
@@ -2523,7 +2580,7 @@ class OpenHaxApp {
   ): void {
     if (!this.myProfile) {
       if (!this.settings.nickname) return;
-      this.myProfile = createEmptyProfile(this.settings.nickname, this.settings.avatar, this.settings.country || 'TR');
+      this.myProfile = createEmptyProfile(this.settings.nickname, this.settings.avatar, this.settings.country || 'TR', '', true);
     }
     const pr = this.myProfile;
     if (event === 'goal') pr.goals = (pr.goals || 0) + 1;
@@ -2535,7 +2592,9 @@ class OpenHaxApp {
       if (mode) pr.modes[mode] = (pr.modes[mode] || 0) + 1;
       if (stadium) pr.stadiums[stadium] = (pr.stadiums[stadium] || 0) + 1;
     }
-    void this.profileSvc.saveProfile(pr);
+    void this.profileSvc.saveProfile(pr).then(() => {
+      void this.refreshLeaderboards();
+    });
   }
 
   private showLobbyError(msg: string): void {
@@ -3715,6 +3774,13 @@ class OpenHaxApp {
     if (tabs[3]) tabs[3].textContent = t(lang, 'tabChat');
 
     // Auth leaderboard tables & placeholders
+    setText('#lobby-top-goals-title', 'lobbyTopGoalsTitle');
+    setText('#btn-lobby-leaders-all', 'fullLeaderboardBtn');
+    const lobbyGoalThs = document.querySelectorAll('#lobby-top-goals-card thead th');
+    if (lobbyGoalThs[1]) lobbyGoalThs[1].textContent = t(lang, 'colPlayer');
+    if (lobbyGoalThs[2]) lobbyGoalThs[2].textContent = t(lang, 'colGoals');
+    if (lobbyGoalThs[3]) lobbyGoalThs[3].textContent = t(lang, 'colSaves');
+
     const authSubHeads = document.querySelectorAll('.auth-leaders-card h3');
     if (authSubHeads[0]) authSubHeads[0].textContent = t(lang, 'topGoalsTitle');
     if (authSubHeads[1]) authSubHeads[1].textContent = t(lang, 'topTimeTitle');
@@ -5419,11 +5485,30 @@ class OpenHaxApp {
     }
   }
 
-  private addChat(author: string, text: string, system = false, team?: Team): void {
+  private async loadRoomChatHistory(roomCode: string): Promise<void> {
+    if (!roomCode || roomCode === 'local' || roomCode === 'local2p' || roomCode === 'offline') return;
+    try {
+      const res = await fetch(
+        `https://haxturko53-default-rtdb.firebaseio.com/room_chats/${encodeURIComponent(roomCode)}.json?orderBy="$key"&limitToLast=30`,
+        { cache: 'no-store' }
+      );
+      if (!res.ok) return;
+      const data = (await res.json()) as Record<string, { author: string; text: string; system?: boolean; team?: Team }> | null;
+      if (!data || typeof data !== 'object') return;
+      const rows = Object.values(data);
+      for (const m of rows) {
+        if (!m || !m.text) continue;
+        this.addChat(m.author || 'Oyuncu', m.text, Boolean(m.system), m.team || undefined, false);
+      }
+    } catch { /* ignore */ }
+  }
+
+  private addChat(author: string, text: string, system = false, team?: Team, persistFirebase = true): void {
     const safeAuthor = system ? author : censorText(author);
     const safeText = censorText(text);
     const roomCode = this.peerMgr?.getRoomCode?.() || this.roomKind || 'local';
-    if (this.peerMgr.getRole() !== 'guest' || !system) {
+    const role = this.peerMgr?.getRole?.() || 'local';
+    if (persistFirebase && (role !== 'guest' || !system)) {
       void fetch('https://haxturko53-default-rtdb.firebaseio.com/chat_logs.json', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -5441,6 +5526,21 @@ class OpenHaxApp {
           ts: Date.now()
         })
       }).catch(() => {});
+
+      const isNetRoom = Boolean(this.peerMgr?.getRoomCode?.()) && (this.roomKind === 'public' || this.roomKind === 'private');
+      if (isNetRoom && role === 'host' && (!system || safeText.startsWith('⚽'))) {
+        void fetch(`https://haxturko53-default-rtdb.firebaseio.com/room_chats/${encodeURIComponent(roomCode)}.json`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            author: safeAuthor,
+            text: safeText,
+            system,
+            team: team || null,
+            ts: Date.now()
+          })
+        }).catch(() => {});
+      }
     }
     const row = document.createElement('div');
     row.className = 'chat-msg' + (system ? ' system' : '');
