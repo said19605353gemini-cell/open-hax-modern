@@ -612,7 +612,8 @@ export function stepPhysicsTick(
   fieldPowerup: FieldPowerup | null = null,
   offsideEnabled = false,
   goalBannerTeam: Team | null = null,
-  goalScorerName: string | null = null
+  goalScorerName: string | null = null,
+  rule3Enabled = false
 ): StepResult {
   const hz = Math.max(30, Math.min(500, physicsHz || 60));
   const dtScale = 60 / hz;
@@ -752,7 +753,8 @@ export function stepPhysicsTick(
           kickoffTeam,
           weather,
           fieldPowerup,
-          offsideEnabled
+          offsideEnabled,
+          rule3Enabled
         );
         bits = botDecision.bits;
         botSpeedScale = botDecision.speedScale;

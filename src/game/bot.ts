@@ -13,6 +13,7 @@ import {
   WeatherType
 } from '../types';
 import { computeOffsideLineX, isPlayerInOffsidePosition } from './offside';
+import { countAttackersInDefHalf, isPlayerInTeamDefHalf } from './rule3';
 
 interface DifficultyProfile {
   lookAhead: number;
@@ -517,7 +518,8 @@ export function computeBotInput(
   kickoffTeam: Team | null = null,
   weather: WeatherType = 'clear',
   fieldPowerup: FieldPowerup | null = null,
-  offsideEnabled = false
+  offsideEnabled = false,
+  rule3Enabled = false
 ): { bits: number; speedScale: number } {
   const cfg = DIFFICULTY_CFG[difficulty] || DIFFICULTY_CFG.medium;
   const isBlue = bot.team === 'blue';
@@ -549,6 +551,23 @@ export function computeBotInput(
     }
   }
   const teamSize = teammates.length + 1;
+
+  // Rule of 3 (3 Kuralı): when 1-2 attackers probe a 3+ squad's half and 2 defenders already cover, 3rd stays upfield
+  let mustHoldAttackHalfForRule3 = false;
+  if (rule3Enabled && teamSize >= 3 && !kickoffTeam) {
+    const myTeam = bot.team as 'red' | 'blue';
+    const atkCountInHalf = countAttackersInDefHalf(allPlayers, myTeam, stadium, 4);
+    if (atkCountInHalf <= 2) {
+      const squad = [bot, ...teammates].sort(
+        (a, b) => (isBlue ? b.x - a.x : a.x - b.x) || a.id.localeCompare(b.id)
+      );
+      const defRank = squad.indexOf(bot);
+      const matesInHalf = teammates.filter((m) => isPlayerInTeamDefHalf(m, myTeam, stadium, 8)).length;
+      if (defRank >= 2 || matesInHalf >= 2) {
+        mustHoldAttackHalfForRule3 = true;
+      }
+    }
+  }
 
   // Determine whether a human teammate is already guarding our goal
   let humanInGoal = false;
@@ -653,7 +672,7 @@ export function computeBotInput(
 
   const ballHeadingToOwnGoal = isBlue ? ball.vx > 0.7 : ball.vx < -0.7;
   const ballNearOwnGoal = Math.abs(ball.x - ownGoalX) < stadium.pitchWidth * 0.34;
-  const emergencyDefend = (ballHeadingToOwnGoal && ballNearOwnGoal) || Math.abs(ball.x - ownGoalX) < 120;
+  const emergencyDefend = !mustHoldAttackHalfForRule3 && ((ballHeadingToOwnGoal && ballNearOwnGoal) || Math.abs(ball.x - ownGoalX) < 120);
   const goalThreat = predictGoalLineThreat(ball, ownGoalX, stadium, isBlue);
 
   // Per-bot pass cooldown (immune to match tick resets)
@@ -954,6 +973,10 @@ export function computeBotInput(
 
   if (cfg.reactionMask > 0 && (currentTick & cfg.reactionMask) !== 0) {
     desiredY += Math.sin(currentTick * 0.13) * 8;
+  }
+
+  if (mustHoldAttackHalfForRule3) {
+    desiredX = isBlue ? Math.min(desiredX, centerX - 24) : Math.max(desiredX, centerX + 24);
   }
 
   desiredX = clamp(desiredX, minX, maxX);

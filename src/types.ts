@@ -247,6 +247,17 @@ export interface OffsideVisual {
   name?: string;
 }
 
+export interface Rule3Visual {
+  team: 'red' | 'blue';
+  lineX: number;
+  offenderId: string;
+  offenderName: string;
+  offenderX: number;
+  offenderY: number;
+  atkCount: number;
+  defCount: number;
+}
+
 export interface CommentaryPacket {
   k:
     | 'start'
@@ -256,6 +267,7 @@ export interface CommentaryPacket {
     | 'hattrick'
     | 'save'
     | 'offside'
+    | 'rule3'
     | 'steal'
     | 'pressure'
     | 'pass'
@@ -289,6 +301,8 @@ export interface MatchSnapshot {
   mo?: boolean;
   of?: boolean; // offside rule enabled
   ofv?: OffsideVisual | null;
+  r3?: boolean; // Rule of 3 defense limit enabled
+  r3v?: Rule3Visual | null;
   cm?: CommentaryPacket | null;
   wt?: WeatherType;
   gt: Team | null;

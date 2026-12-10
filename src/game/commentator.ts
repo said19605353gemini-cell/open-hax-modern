@@ -238,6 +238,15 @@ export function buildCommentaryLine(
         bcp47: pack.bcp47
       };
 
+    case 'rule3':
+      return {
+        text: formatLine(pick('rule3', pack.lines.rule3 || pack.lines.offside), vars),
+        priority: 2,
+        rate: 1.06,
+        pitch: 1.0,
+        bcp47: pack.bcp47
+      };
+
     case 'steal':
       return {
         text: formatLine(pick('steal', pack.lines.steal || pack.lines.pass), {

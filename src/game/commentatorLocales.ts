@@ -21,6 +21,7 @@ export interface CommentatorLocalePack {
     goal: string[];
     save: string[];
     offside: string[];
+    rule3?: string[];
     steal?: string[];
     pressure?: string[];
     near_miss: string[];
@@ -119,6 +120,11 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
         'YARDIMCI HAKEM BAYRAĞI KALDIRDI! {p} ofsayt pozisyonunda yakalandı!',
         'OFSAYT! {p} savunma arkasına yarım adım erken sarktı!',
         'Milimetrik tespit, VAR çizgisi konuştu: {p} için ofsayt kararı!'
+      ],
+      rule3: [
+        'DİKKAT 3 KURALI! {p}, rakip iki kişiyle hücum ederken defansa dönemezsin!',
+        'HAKEMDEN UYARI! {tm} savunmada 3. oyuncuyu geri çekti — 3 kuralı ihlali!',
+        '3 KURALI! {p} orta sahaya çıkmalı, savunmada en fazla 2 oyuncu kalabilir!'
       ],
       steal: [
         'HARİKA MÜDAHALE! {p}, {a_dan} topu temiz şekilde söktü aldı!',
@@ -224,6 +230,10 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
         'FLAG IS UP! {p} caught just offside!',
         'OFFSIDE! {p} broke the defensive line a fraction too soon!',
         'Millimeter decision — VAR confirms offside against {p}!'
+      ],
+      rule3: [
+        'RULE OF 3 WARNING! {p} cannot drop into defense against only two attackers!',
+        'REFEREE ALERT! {tm} brought a 3rd defender back — push up to midfield!'
       ],
       steal: [
         'CLEAN TACKLE! {p} picks the pocket of {a}!',

@@ -562,6 +562,10 @@
             <input type="checkbox" id="create-offside" checked style="width:18px;height:18px;accent-color:#facc15;" />
             <span style="font-weight:700;color:#fde047;">🚩 Ofsayt Kuralı (VAR Çizgisi)</span>
           </label>
+          <label class="field" style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-top:4px;">
+            <input type="checkbox" id="create-rule3" checked style="width:18px;height:18px;accent-color:#fb923c;" />
+            <span style="font-weight:700;color:#fdba74;">🛡️ 3 Kuralı (2 Rakibe 3. Defans Yasak)</span>
+          </label>
         </div>
 
         <button type="button" id="btn-create-room" class="btn primary lg full">Oda Oluştur ve Oyuna Gir</button>
@@ -609,6 +613,7 @@
         </select>
         <button type="button" id="btn-botdiff-up" class="btn" title="Bot Zorluğunu Çoğalt">+</button>
         <button type="button" id="btn-offside-toggle" class="btn primary" title="Ofsayt Kuralını Aç / Kapat">🚩 Ofsayt: Açık</button>
+        <button type="button" id="btn-rule3-toggle" class="btn primary" title="3 Kuralını Aç / Kapat">🛡️ 3 Kuralı: Açık</button>
         <select id="room-stadium" title="Saha Boyutu">
           <option value="classic">OpenHax Klasik</option>
           <option value="big">Büyük Saha</option>
@@ -1199,6 +1204,7 @@
           <button type="button" id="btn-powerups-modal" class="btn primary">⚡ Süper Güçler</button>
           <button type="button" id="btn-weather-toggle" class="btn primary">🌦️ Hava Durumu</button>
           <button type="button" id="btn-teams-offside" class="btn primary">🚩 Ofsayt: Açık</button>
+          <button type="button" id="btn-teams-rule3" class="btn primary">🛡️ 3 Kuralı: Açık</button>
           <div id="teams-kick-dropzone"
             style="border:1px dashed #ef4444;color:#fca5a5;border-radius:5px;padding:6px;text-align:center;font-size:11px;margin-top:4px;">
             🗑️ Atmak İçin Buraya Sürükle</div>

@@ -19,6 +19,7 @@ import {
   PlayerEntity,
   PowerupMode,
   PowerupType,
+  Rule3Visual,
   StadiumConfig,
   StadiumId,
   Team,
@@ -41,6 +42,7 @@ import { resetPositionsForKickoff, stepPhysicsTick } from './game/physics';
 import { LiveCommentator } from './game/commentator';
 import { COMMENTATOR_LOCALES } from './game/commentatorLocales';
 import { applyOffsideFreeKickRestart, computeOffsideLineX, OffsideTracker } from './game/offside';
+import { Rule3Tracker } from './game/rule3';
 import { InputController } from './game/input';
 import { CanvasRenderer } from './game/renderer';
 import { GameLoop } from './game/loop';
@@ -109,6 +111,7 @@ class OpenHaxApp {
   private particles: GoalParticle[] = [];
   private botAvoidMemory = new Map<string, number>();
   private offsideTracker = new OffsideTracker();
+  private rule3Tracker = new Rule3Tracker();
 
   private tick = 0;
   private matchSeconds = 0;
@@ -136,6 +139,9 @@ class OpenHaxApp {
   private offsideRestartDefTeam: 'red' | 'blue' = 'red';
   private offsideRestartSpot: { x: number; y: number } = { x: 430, y: 230 };
   private offsideVisual: OffsideVisual | null = null;
+  private rule3Enabled = true;
+  private rule3Visual: Rule3Visual | null = null;
+  private rule3BannerUntil = 0;
   private lastTouchKicked = false;
   private teamPassStreak = 0;
   private teamPassTeam: Team | null = null;
@@ -1310,6 +1316,7 @@ class OpenHaxApp {
       if (mobLockBtn) mobLockBtn.textContent = t(lang, this.roomMobileOnly ? 'mobileOnlyOn' : 'mobileOnlyOff');
       el<HTMLButtonElement>('btn-teams-password').textContent = t(lang, this.currentRoomPassword ? 'passSet' : 'passNone');
       this.syncOffsideUI();
+      this.syncRule3UI();
       for (const p of this.players) {
         const row = document.createElement('div');
         row.className = 'team-player-row';
@@ -1521,6 +1528,15 @@ class OpenHaxApp {
     document.getElementById('btn-teams-offside')?.addEventListener('click', () => {
       if (this.isMeAdmin()) {
         this.dispatchAdminAction('toggle_offside');
+        setTimeout(renderTeamsModal, 40);
+      }
+    });
+    document.getElementById('btn-rule3-toggle')?.addEventListener('click', () => {
+      if (this.isMeAdmin()) this.dispatchAdminAction('toggle_rule3');
+    });
+    document.getElementById('btn-teams-rule3')?.addEventListener('click', () => {
+      if (this.isMeAdmin()) {
+        this.dispatchAdminAction('toggle_rule3');
         setTimeout(renderTeamsModal, 40);
       }
     });
@@ -2763,6 +2779,7 @@ class OpenHaxApp {
         teamsLocked: this.teamsLocked,
         roomEntryLocked: this.roomEntryLocked,
         offsideEnabled: this.offsideEnabled,
+        rule3Enabled: this.rule3Enabled,
         enabledPowerups: this.enabledPowerups,
         fieldPowerup: this.fieldPowerup,
         ballFireType: this.ballFireType,
@@ -2815,6 +2832,7 @@ class OpenHaxApp {
     const password = this.createPass.value.trim();
     const mobileOnly = Boolean((document.getElementById('create-mobile-only') as HTMLInputElement | null)?.checked);
     const offsideEnabled = (document.getElementById('create-offside') as HTMLInputElement | null)?.checked ?? true;
+    const rule3Enabled = (document.getElementById('create-rule3') as HTMLInputElement | null)?.checked ?? true;
 
     this.roomKind = kind;
     this.currentRoomName = roomName;
@@ -2825,6 +2843,7 @@ class OpenHaxApp {
     this.roomHasPassword = Boolean(password);
     this.roomMobileOnly = mobileOnly;
     this.offsideEnabled = offsideEnabled;
+    this.rule3Enabled = rule3Enabled;
     this.customTuningActive = false;
 
     if (this.myProfile && this.myProfile.key) {
@@ -2907,6 +2926,7 @@ class OpenHaxApp {
             teamsLocked?: boolean;
             roomEntryLocked?: boolean;
             offsideEnabled?: boolean;
+            rule3Enabled?: boolean;
             enabledPowerups?: PowerupType[];
             fieldPowerup?: FieldPowerup | null;
             ballFireType?: PowerupType | null;
@@ -2937,6 +2957,7 @@ class OpenHaxApp {
           this.teamsLocked = Boolean(st.teamsLocked);
           this.roomEntryLocked = Boolean(st.roomEntryLocked);
           if (typeof st.offsideEnabled === 'boolean') this.offsideEnabled = st.offsideEnabled;
+          if (typeof st.rule3Enabled === 'boolean') this.rule3Enabled = st.rule3Enabled;
           if (Array.isArray(st.enabledPowerups)) this.enabledPowerups = st.enabledPowerups;
           this.fieldPowerup = st.fieldPowerup || null;
           this.ballFireType = st.ballFireType || null;
@@ -3109,6 +3130,9 @@ class OpenHaxApp {
     this.offsideTracker.reset();
     this.offsidePending = false;
     this.offsideVisual = null;
+    this.rule3Tracker.reset();
+    this.rule3Visual = null;
+    this.rule3BannerUntil = 0;
     this.goalBannerTeam = null;
     this.goalScorerName = null;
     this.goalAssistName = null;
@@ -3417,6 +3441,18 @@ class OpenHaxApp {
       this.peerMgr.broadcastChat('Sistem', msg, undefined);
       this.syncOffsideUI();
       this.syncScoreboardUI();
+    } else if (cmd === 'toggle_rule3') {
+      this.rule3Enabled = !this.rule3Enabled;
+      this.rule3Tracker.reset();
+      this.rule3Visual = null;
+      this.rule3BannerUntil = 0;
+      const msg = this.rule3Enabled
+        ? '🛡️ 3 Kuralı açıldı (2 rakibe karşı 3. oyuncu defansa gelemez).'
+        : '🛡️ 3 Kuralı kapatıldı.';
+      this.addChat('Sistem', msg, true);
+      this.peerMgr.broadcastChat('Sistem', msg, undefined);
+      this.syncRule3UI();
+      this.syncScoreboardUI();
     } else if (cmd === 'toggle_pause') {
       this.togglePause();
       if (this.paused) {
@@ -3542,6 +3578,7 @@ class OpenHaxApp {
       commBtn.classList.toggle('off', !commOn);
     }
     this.syncOffsideUI();
+    this.syncRule3UI();
     this.fpsHudEl.classList.toggle('hidden', !this.settings.showHud);
     const uFps = Number(this.settings.fpsLimit) || 0;
     const rFps = this.activeScreen === 'room' ? (Number(this.settings.roomMaxFps) || 0) : 0;
@@ -4124,6 +4161,8 @@ class OpenHaxApp {
     for (const [sel, key] of settingsFields) {
       setFieldSpan(sel, key);
     }
+    setFieldSpan('#create-rule3', 'rule3CreateLabel');
+    this.syncRule3UI();
     setText('.presets-bar > span', 'quickPreset');
     setText('#btn-settings-reset', 'settingsReset');
     setText('#btn-yt-connect', 'ytConnectFull');
@@ -4476,6 +4515,9 @@ class OpenHaxApp {
     this.offsidePending = false;
     this.offsideResetTicks = 0;
     this.offsideVisual = null;
+    this.rule3Tracker.reset();
+    this.rule3Visual = null;
+    this.rule3BannerUntil = 0;
     this.particles = [];
     this.fieldPowerup = null;
     this.ballFireType = null;
@@ -4671,7 +4713,8 @@ class OpenHaxApp {
       this.fieldPowerup,
       this.offsideEnabled,
       this.goalBannerTeam,
-      this.goalScorerName
+      this.goalScorerName,
+      this.rule3Enabled
     );
     if (res.kickoffCleared) {
       if (this.weatherEnabled && performance.now() > this.weatherChangeAt) {
@@ -4713,6 +4756,33 @@ class OpenHaxApp {
       const offMsg = `🚩 OFSAYT! ${offsideCall.offender.name} ofsayt pozisyonunda yakalandı.`;
       this.addChat('Hakem', offMsg, true);
       this.peerMgr.broadcastChat('Hakem', offMsg, undefined);
+      this.syncScoreboardUI();
+    }
+
+    const prevR3Visual = this.rule3Visual;
+    const r3Res = this.rule3Tracker.evaluateStep(
+      this.rule3Enabled,
+      this.players,
+      this.ball,
+      this.stadium,
+      this.tick,
+      physicsHz,
+      this.goalPending,
+      this.offsidePending,
+      this.kickoffTeam
+    );
+    this.rule3Visual = r3Res.visual;
+    if (r3Res.freshAlert) {
+      this.rule3BannerUntil = performance.now() + 2100;
+      this.audio.playWhistle();
+      this.pendingNetEvents |= 16;
+      this.emitCommentary({ k: 'rule3', p: r3Res.freshAlert.offenderName, tm: r3Res.freshAlert.team });
+      const teamWord = r3Res.freshAlert.team === 'red' ? 'Kırmızı' : 'Mavi';
+      const r3Msg = `⚠️ 3 KURALI! ${r3Res.freshAlert.offenderName} (${teamWord}) — ${r3Res.freshAlert.atkCount} rakibe karşı 3. oyuncu defansa gelemez!`;
+      this.addChat('Hakem', r3Msg, true);
+      this.peerMgr.broadcastChat('Hakem', r3Msg, undefined);
+      this.syncScoreboardUI();
+    } else if (Boolean(prevR3Visual) !== Boolean(this.rule3Visual) || prevR3Visual?.offenderId !== this.rule3Visual?.offenderId) {
       this.syncScoreboardUI();
     }
 
@@ -5002,6 +5072,8 @@ class OpenHaxApp {
       mo: this.roomMobileOnly,
       of: this.offsideEnabled,
       ofv: this.offsideVisual,
+      r3: this.rule3Enabled,
+      r3v: this.rule3Visual,
       cm: this.pendingCommentary,
       wt: this.currentWeather,
       gt: this.goalBannerTeam,
@@ -5078,6 +5150,10 @@ class OpenHaxApp {
       snap.ofv?.offenderX !== this.offsideVisual?.offenderX ||
       snap.ofv?.lineX !== this.offsideVisual?.lineX;
 
+    const r3vChanged =
+      Boolean(snap.r3v) !== Boolean(this.rule3Visual) ||
+      snap.r3v?.offenderId !== this.rule3Visual?.offenderId;
+
     const scoreOrGoalChanged =
       this.scoreRed !== snap.sc[0] ||
       this.scoreBlue !== snap.sc[1] ||
@@ -5085,7 +5161,8 @@ class OpenHaxApp {
       this.paused !== snap.p ||
       this.goalBannerTeam !== snap.gt ||
       this.goalScorerName !== (snap.gs || null) ||
-      ofvChanged;
+      ofvChanged ||
+      r3vChanged;
 
     this.scoreRed = snap.sc[0];
     this.scoreBlue = snap.sc[1];
@@ -5098,12 +5175,20 @@ class OpenHaxApp {
       this.offsideEnabled = snap.of;
       this.syncOffsideUI();
     }
+    if (typeof snap.r3 === 'boolean' && snap.r3 !== this.rule3Enabled) {
+      this.rule3Enabled = snap.r3;
+      this.syncRule3UI();
+    }
     if (snap.wt && snap.wt !== this.currentWeather) {
       this.currentWeather = snap.wt;
       this.soundtrack.setWeatherAmbience(this.currentWeather, this.activeScreen === 'room' && !this.paused);
       this.soundtrack.playWeatherCue(this.currentWeather);
     }
+    if (!this.rule3Visual && snap.r3v) {
+      this.rule3BannerUntil = performance.now() + 2100;
+    }
     this.offsideVisual = snap.ofv || null;
+    this.rule3Visual = snap.r3v || null;
     if (this.roomMobileBadge) {
       this.roomMobileBadge.classList.toggle('hidden', !this.roomMobileOnly);
     }
@@ -5266,7 +5351,7 @@ class OpenHaxApp {
         ? ' goal hattrick'
         : isGoalKind
           ? ' goal'
-          : kind === 'offside'
+          : kind === 'offside' || kind === 'rule3'
             ? ' offside'
             : kind === 'own_goal'
               ? ' own-goal'
@@ -5295,6 +5380,21 @@ class OpenHaxApp {
     if (b2) {
       b2.textContent = label;
       b2.classList.toggle('primary', this.offsideEnabled);
+    }
+  }
+
+  private syncRule3UI(): void {
+    const l = this.settings.lang || 'tr';
+    const label = t(l, this.rule3Enabled ? 'rule3On' : 'rule3Off');
+    const b1 = document.getElementById('btn-rule3-toggle');
+    if (b1) {
+      b1.textContent = label;
+      b1.classList.toggle('primary', this.rule3Enabled);
+    }
+    const b2 = document.getElementById('btn-teams-rule3');
+    if (b2) {
+      b2.textContent = label;
+      b2.classList.toggle('primary', this.rule3Enabled);
     }
   }
 
@@ -5362,6 +5462,12 @@ class OpenHaxApp {
           : `⚽ ${this.goalScorerName}${this.goalAssistName ? `  ·  🎯 ${t(l, 'assistTag')}: ${this.goalAssistName}` : ''}`;
       }
       renderBanner(activeGif, this.goalBannerTeam === 'red' ? t(l, 'goalRed') : t(l, 'goalBlue'), scorerLine);
+    } else if (this.rule3Visual || this.rule3BannerUntil > performance.now()) {
+      const l = this.settings.lang || 'tr';
+      this.goalBannerEl.className = 'overlay-banner offside';
+      const r3 = this.rule3Visual;
+      const who = r3?.offenderName ? ` — ${r3.offenderName}` : '';
+      renderBanner('', `${t(l, 'rule3BannerTitle')}${who}`, t(l, 'rule3BannerSub'));
     } else if (((this as unknown as { chantBannerUntil?: number }).chantBannerUntil || 0) > performance.now() && this.settings.chantGifUrl) {
       this.goalBannerEl.className = 'overlay-banner';
       renderBanner(this.settings.chantGifUrl);
@@ -5733,7 +5839,8 @@ class OpenHaxApp {
       this.fieldPowerup,
       this.ballFireType,
       this.currentWeather,
-      this.offsideEnabled || this.offsideVisual ? { liveLineX, frozen: this.offsideVisual } : null
+      this.offsideEnabled || this.offsideVisual ? { liveLineX, frozen: this.offsideVisual } : null,
+      this.rule3Visual
     );
   }
 

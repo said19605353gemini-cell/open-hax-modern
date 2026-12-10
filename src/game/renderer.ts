@@ -6,6 +6,7 @@ import {
   OffsideVisual,
   PlayerEntity,
   PowerupType,
+  Rule3Visual,
   StadiumConfig,
   Team,
   WeatherType
@@ -669,7 +670,8 @@ export class CanvasRenderer {
     fieldPowerup?: FieldPowerup | null,
     ballFire?: PowerupType | null,
     weather: WeatherType = 'clear',
-    offsideInfo?: { liveLineX?: number | null; frozen?: OffsideVisual | null } | null
+    offsideInfo?: { liveLineX?: number | null; frozen?: OffsideVisual | null } | null,
+    rule3Visual?: Rule3Visual | null
   ): void {
     this.ensureConfig(stadium, settings);
 
@@ -739,6 +741,53 @@ export class CanvasRenderer {
       ctx.moveTo(offsideInfo.liveLineX, stadium.pitchY);
       ctx.lineTo(offsideInfo.liveLineX, stadium.pitchY + stadium.pitchHeight);
       ctx.stroke();
+      ctx.restore();
+    }
+
+    // 1.6 Render Rule of 3 (3 Kuralı) midfield barrier & offending 3rd defender alert
+    if (rule3Visual) {
+      const r3 = rule3Visual;
+      const pulse = 0.65 + Math.sin(performance.now() * 0.015) * 0.35;
+      const forwardDir = r3.team === 'red' ? 1 : -1;
+      ctx.save();
+      ctx.setLineDash([8, 6]);
+      ctx.lineWidth = 2.6;
+      ctx.strokeStyle = `rgba(249, 115, 22, ${(0.55 + pulse * 0.35).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.moveTo(r3.lineX, stadium.pitchY);
+      ctx.lineTo(r3.lineX, stadium.pitchY + stadium.pitchHeight);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Flashing warning ring on the 3rd defender + arrow pushing back upfield
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(r3.offenderX, r3.offenderY, 22 + pulse * 4, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const ax0 = r3.offenderX + forwardDir * 24;
+      const ax1 = ax0 + forwardDir * 22;
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(ax0, r3.offenderY);
+      ctx.lineTo(ax1, r3.offenderY);
+      ctx.lineTo(ax1 - forwardDir * 7, r3.offenderY - 6);
+      ctx.moveTo(ax1, r3.offenderY);
+      ctx.lineTo(ax1 - forwardDir * 7, r3.offenderY + 6);
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(124, 45, 18, 0.92)';
+      ctx.fillRect(r3.lineX - 52, stadium.pitchY + 28, 104, 20);
+      ctx.strokeStyle = '#fb923c';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(r3.lineX - 52, stadium.pitchY + 28, 104, 20);
+      ctx.font = '700 11px "Segoe UI", Arial, sans-serif';
+      ctx.fillStyle = '#fef08a';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🛡️ 3 KURALI!', r3.lineX, stadium.pitchY + 38);
       ctx.restore();
     }
 
