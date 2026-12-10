@@ -16,9 +16,13 @@ export interface CommentatorLocalePack {
     goal_pwr: string[];
     goal_ast: string[];
     goal_eq: string[];
+    double?: string[];
+    hattrick?: string[];
     goal: string[];
     save: string[];
     offside: string[];
+    steal?: string[];
+    pressure?: string[];
     near_miss: string[];
     pass_chain: string[];
     pass: string[];
@@ -62,66 +66,96 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
       start: [
         'Hakem ilk düdüğü çaldı ve dev mücadele başladı!',
         'Santra yapıldı, iki takıma da başarılar diliyoruz!',
-        'Top oyunda! Nefes kesen bir karşılaşma bizleri bekliyor.'
+        'Top oyunda! Stadyumda nefesler tutuldu, tempo şimdiden çok yüksek.',
+        'Ve büyük karşılaşma start aldı! Sahada gözler yıldız oyuncularda.',
+        'Dünyanın dört bir yanından takip edilen bu dev maçta ilk düdük çaldı!'
       ],
       own_goal: [
         'TALİHSİZ AN! {p} topu kendi ağlarına gönderdi! ({sc})',
-        'İnanılmaz bir şanssızlık! {p} ters dokunuşla kendi kalesine attı! ({sc})',
-        'Eyvah eyvah! {p} kendi kalesine gol attı, skor {sc}!'
+        'İnanılmaz bir şanssızlık! {p_in} ters dokunuşuyla top kendi kalesinde! ({sc})',
+        'Eyvah eyvah! {p} kendi ağlarını sarstı, skor {sc} oldu!'
       ],
       goal_pwr: [
         'ROKET GİBİ FÜZE! {p} adeta kaleyi deldi! GOOOOL! ({sc})',
-        'ALEV ALDI SAHA! {p} muhteşem bir süper şut golü attı! ({sc})',
-        'KALECİ SADECE İZLEDİ! {p} durdurulamaz bir gol attı!'
+        'ALEV ALDI SAHA! {p_dan} akılalmaz bir süper şut golü! ({sc})',
+        'KALECİ TOPA BAKA KALDI! {p} ağları yırtarcasına vurdu ve gol! ({sc})',
+        'NE YAPTIN {p}! Çatala astı resmen, jeneriklik füze! ({sc})'
       ],
       goal_ast: [
         '{a} adrese teslim bıraktı, {p} affetmedi! GOOOOL! ({sc})',
-        'HARİKA ORGANİZASYON! {a} pasladı, {p} topu ağlara yolladı! ({sc})',
-        'Müthiş verkaç! {a} hazırladı, {p} bitirdi: GOOOOL!'
+        'HARİKA ORGANİZASYON! {a_in} milimetrik pasında {p} topu ağlara yolladı! ({sc})',
+        'Müthiş verkaç! {a} hazırladı, {p} tek dokunuşla bitirdi: GOOOOL! ({sc})',
+        'Al da at dedi {a}! {p} boş kaleye bırakıp skoru {sc} yaptı!'
       ],
       goal_eq: [
         'EŞİTLİK GELDİ! {p} ağları sarstı, skor şimdi {sc}!',
-        'PES ETMEDİLER! {p} beraberlik golünü attı, maç yeniden başlıyor!'
+        'PES ETMEDİLER! {p} beraberlik golünü attı, maç sıfırdan başlıyor! ({sc})',
+        'BİR DAKİKA! {p} yanıtı anında verdi: {sc}! Stadyum yıkılıyor!'
+      ],
+      double: [
+        'İKİNCİ GOLÜ! {p} duble yaptı ve takımı sırtlıyor! ({sc})',
+        '{p} DURDURULAMIYOR! Maçtaki ikinci golüyle farkını konuşturuyor! ({sc})',
+        'BİR DEĞİL İKİ! {p} duble yapıyor, savunma çaresiz! ({sc})'
+      ],
+      hattrick: [
+        'HAT-TRİCK! {p} üçledi! Muhteşem bir performans, tarihe geçiyor! ({sc})',
+        'İNANILMAZ GECE! {p} {n}. golünü ağlara yolladı! Durdurabilene aşk olsun! ({sc})',
+        'TEBRİKLER {p}! Hat-trick ile sahayı tek başına domine ediyor! ({sc})'
       ],
       goal: [
         'GOOOOL! {p} köşeyi harika gördü ve topu ağlara gönderdi! ({sc})',
-        'VE GOOOOL! {p} sahneye çıktı, {tm} golü buluyor! ({sc})',
-        'İNANILMAZ BİTİRİCİLİK! {p} şutunu çekti ve harika bir gol attı!'
+        'VE GOOOOL! {p} sahneye çıktı, {tm} adına nefis gol! ({sc})',
+        'İNANILMAZ BİTİRİCİLİK! {p} soğukkanlı vuruşla kaleciyi avladı! ({sc})',
+        'AĞLAR HAVALANDI! {p} kalitesini konuşturdu, skor {sc}!',
+        'GOOOL! {p_dan} ustaca bir dokunuş ve top direğin dibinden ağlarda!'
       ],
       save: [
         'MUHTEŞEM KURTARIŞ! {p} kalesinde devleşti, gole izin vermedi!',
-        'SON ANDA {p}! İnanılmaz bir refleksle topu çıkardı!',
-        'KALESİNDE DUVAR ÖRDÜ! {p} mutlak golü önledi!'
+        'SON ANDA {p}! İnanılmaz bir refleksle mutlak golü çıkardı!',
+        'KALESİNDE DUVAR ÖRDÜ! {p_dan} yılın kurtarışı adeta!',
+        'KEDİ GİBİ UZANDI! {p} parmaklarının ucuyla topu kornere çeldi!'
       ],
       offside: [
         'YARDIMCI HAKEM BAYRAĞI KALDIRDI! {p} ofsayt pozisyonunda yakalandı!',
-        'OFSAYT! {p} savunma arkasına erken sarktı, karar ofsayt!',
-        'Milimetrik tespit, hakem düdüğü çaldı: {p} için ofsayt bayrağı havada!'
+        'OFSAYT! {p} savunma arkasına yarım adım erken sarktı!',
+        'Milimetrik tespit, VAR çizgisi konuştu: {p} için ofsayt kararı!'
+      ],
+      steal: [
+        'HARİKA MÜDAHALE! {p}, {a_dan} topu temiz şekilde söktü aldı!',
+        '{p} araya girdi, {a_in} pasını kesti ve atağı başlattı!',
+        'Ne zamanlama ama! {p} kritik bir top kapmayla tehlikeyi önledi!'
+      ],
+      pressure: [
+        '{p} ceza sahasına yaklaştı, sert bir yoklama!',
+        'TEHLİKE ÇANLARI! {p} kaleyi karşısına aldı ve şutunu çıkardı!',
+        '{tm} baskıyı iyice artırdı, {p_dan} çok hızlı bir hücum!'
       ],
       near_miss: [
         'DİREKTEN DÖNDÜ! Az kalsın gol oluyordu, stadyum ayağa kalktı!',
-        'ÇATALDA PATLADI! Top direkten geri döndü, inanılmaz an!',
-        'SANTİMLERLE KAÇTI! Çok sert şut direkten oyuna döndü!'
+        'ÇATALDA PATLADI! Top direkten oyun alanına döndü, şanssızlık!',
+        'SANTİMLERLE KAÇTI! Direklerin adeta sesi tribünlere kadar geldi!'
       ],
       pass_chain: [
-        '{tm} tiki-taka yapıyor! Üst üste nefis paslaşmalar!',
-        'Harika pas trafiği! {tm} oyunu çok akıllı kuruyor.',
-        'Tek pas, iki pas, üç pas! {tm} rakibi sahada koşturuyor!'
+        '{tm} tiki-taka yapıyor! Üst üste harika tek paslar!',
+        'Müthiş pas trafiği! {tm} oyunu tamamen kontrolüne aldı.',
+        'Bir pas, iki pas, üç pas! {tm} rakibi sahada adeta koşturuyor!'
       ],
       pass: [
-        '{p}, {a} oyunu güzel açtı.',
-        '{p} çok şık bir pas gönderdi {a} doğru!',
-        'Zekice bir ara pas {p} tarafından!'
+        '{p}, {a_a} oyunu güzel açtı.',
+        '{p_dan} çok şık bir ara pas denemesi {a_a} doğru!',
+        'Zekice düşünülmüş bir pas {p} tarafından!'
       ],
       powerup: [
-        'DİKKAT! {p}, {pw} gücünü aldı!',
-        '{p} sahadaki {pw} avantajını kaptı, işler kızışıyor!'
+        'DİKKAT! {p}, {pw} gücünü aldı, işler iyice kızışıyor!',
+        '{p} sahadaki {pw} avantajını kaptı! Savunma dikkatli olmalı!'
       ],
       end_draw: [
-        'SON DÜDÜK ÇALDI! Müthiş mücadele {sc} beraberlikle sona erdi!'
+        'SON DÜDÜK ÇALDI! Müthiş mücadele {sc} beraberlikle sona erdi!',
+        'NEFES KESEN MAÇTA YENİŞEN ÇIKMADI! Skor {sc}!'
       ],
       end_win: [
-        'MAÇ BİTTİ! {tm} {sc} galibiyetle sahadan zaferle ayrılıyor!'
+        'MAÇ BİTTİ! {tm} {sc} galibiyetle sahadan zaferle ayrılıyor!',
+        'SON DÜDÜK VE ZAFER! {tm} taraftarlarına {sc} galibiyet hediye ediyor!'
       ]
     }
   },
@@ -145,7 +179,8 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
       start: [
         'The referee blows the whistle and we are underway!',
         'Kickoff is taken! Expect high-tempo football right from the start.',
-        'Ball in play! Sit back for an electrifying contest!'
+        'Ball in play! Sit back for an electrifying contest!',
+        'Under the stadium lights, both sides battle for supremacy from the opening whistle!'
       ],
       own_goal: [
         'OH NO! An unfortunate own goal by {p}! ({sc})',
@@ -160,26 +195,43 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
       goal_ast: [
         'Pinpoint pass from {a}, clinical finish by {p}! GOOAL! ({sc})',
         'BRILLIANT TEAMWORK! {a} sets it up and {p} buries it! ({sc})',
-        'Superb link-up! {a} to {p} — into the back of the net!'
+        'Superb link-up! {a} to {p} — straight into the back of the net! ({sc})'
       ],
       goal_eq: [
         'ALL SQUARE AGAIN! {p} slams home the equalizer! ({sc})',
         'NEVER SAY DIE! {p} pulls them level at {sc}!'
       ],
+      double: [
+        'ON A BRACE! {p} grabs a second goal in brilliant fashion! ({sc})',
+        'DOUBLE DELIGHT FOR {p}! Two clinical strikes already today! ({sc})'
+      ],
+      hattrick: [
+        'HAT-TRICK HERO! {p} bags goal number {n} — what a night! ({sc})',
+        'UNSTOPPABLE! {p} completes the hat-trick! Take a bow! ({sc})'
+      ],
       goal: [
         'GOOOAL! {p} finds the bottom corner with clinical precision! ({sc})',
         'IT IS A GOAL! {p} steps up big for {tm}! ({sc})',
-        'UNBELIEVABLE FINISH! {p} fires it home!'
+        'UNBELIEVABLE FINISH! {p} fires it home! ({sc})',
+        'BACK OF THE NET! {p} strikes with pure composure! ({sc})'
       ],
       save: [
         'SENSATIONAL SAVE! {p} stretches every inch to deny a certain goal!',
         'BRILLIANT REFLEXES BY {p}! Keeps the ball out at the last moment!',
-        'A WALL IN GOAL! {p} comes up huge!'
+        'A WALL IN GOAL! {p} comes up huge under pressure!'
       ],
       offside: [
         'FLAG IS UP! {p} caught just offside!',
         'OFFSIDE! {p} broke the defensive line a fraction too soon!',
-        'Millimeter decision — the referee calls offside against {p}!'
+        'Millimeter decision — VAR confirms offside against {p}!'
+      ],
+      steal: [
+        'CLEAN TACKLE! {p} picks the pocket of {a}!',
+        'Great anticipation from {p} to intercept {a}!'
+      ],
+      pressure: [
+        'DANGEROUS STRIKE! {p} tests the defense from close range!',
+        '{tm} piling on heavy pressure now — shot fired by {p}!'
       ],
       near_miss: [
         'OFF THE WOODWORK! Inches away from a sensational goal!',
@@ -229,6 +281,10 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
       goal: ['QOOOL! {p} topu tora göndərdi! {tm} öndədir! ({sc})', 'MÖHTƏŞƏM QOL! {p} adını tabloya yazdırdı! ({sc})'],
       save: ['İNANILMAZ SEYF! {p} qapıda divar hördü!'],
       offside: ['OYUNDANKƏNAR VƏZİYYƏT! {p} ofsaydda qaldı!'],
+      double: ['İKİNCİ QOL! {p} dubl etdi! ({sc})'],
+      hattrick: ['HET-TRİK! {p} {n}-cü qolunu vurdu, möhtəşəm oyun! ({sc})'],
+      steal: ['ƏLA MÜDAXİLƏ! {p} topu {a}-dan aldı!'],
+      pressure: ['TƏHLÜKƏLİ HÜCUM! {p} qapını yoxlayır!'],
       near_miss: ['DİRƏKDƏN QAYITDI! Qola çox yaxın idi!'],
       pass_chain: ['{tm} tiki-taka oynayır! Ardıcıl gözəl ötürmələr!'],
       pass: ['{p} topu {a} istiqamətinə ötürdü.'],
@@ -262,6 +318,10 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
       goal: ['TOOOOR! {p} zirkelt den Ball unhaltbar ins Eck! ({sc})', 'DA IST DAS DING! {p} trifft für {tm}! ({sc})'],
       save: ['WELTKLASSE-PARADE! {p} kratzt den Ball noch von der Linie!'],
       offside: ['FAHNE OBEN! Abseits gegen {p}!'],
+      double: ['DOPPELPACK! {p} schnürt den Doppelpack! ({sc})'],
+      hattrick: ['HATTRICK! {p} erzielt sein {n}. Tor! ({sc})'],
+      steal: ['STARKE BALLEROBERUNG von {p} gegen {a}!'],
+      pressure: ['GEFÄHRLICHER ABSCHLUSS von {p}!'],
       near_miss: ['LATTENKREUZ! Um Zentimeter am Tor vorbei!'],
       pass_chain: ['Feines Kurzpassspiel von {tm}! Ball und Gegner laufen!'],
       pass: ['{p} verlagert das Spiel sauber auf {a}.'],
@@ -295,6 +355,10 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
       goal: ['ET LE BUUUT ! {p} trouve la lucarne ! ({sc})', 'BUUUT DE {p} pour {tm} ! Quel sang-froid ! ({sc})'],
       save: ['PARADE EXCEPTIONNELLE de {p} ! Quelle détente !'],
       offside: ['DRAPEAU LEVÉ ! {p} est signalé hors-jeu !'],
+      double: ['DOUBLÉ DE {p} ! Quel match extraordinaire ! ({sc})'],
+      hattrick: ['TRIPLÉ HISTORIQUE ! {p} marque son {n}e but ! ({sc})'],
+      steal: ['MAGNIFIQUE INTERCEPTION de {p} devant {a} !'],
+      pressure: ['GROSSE PRESSION ! {p} tente sa chance !'],
       near_miss: ['SUR LE POTEAU ! Le stade a retenu son souffle !'],
       pass_chain: ['Superbe séquence de tiki-taka de {tm} !'],
       pass: ['Jolie transmission de {p} vers {a}.'],
@@ -328,6 +392,10 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
       goal: ['¡GOOOOL! ¡Golazo de {p} para {tm}! ({sc})', '¡QUÉ DEFINICIÓN! ¡{p} manda el balón a guardar! ({sc})'],
       save: ['¡ATAJADÓN ESPECTACULAR! ¡{p} salva bajo los palos!'],
       offside: ['¡BANDERA ARRIBA! ¡{p} cae en fuera de juego!'],
+      double: ['¡DOBLETE DE {p}! ¡Qué exhibición! ({sc})'],
+      hattrick: ['¡HAT-TRICK INCREÍBLE! ¡{p} lleva ya {n} goles! ({sc})'],
+      steal: ['¡GRAN ROBO DE BALÓN! ¡{p} se la quita a {a}!'],
+      pressure: ['¡DISPARO PELIGROSO de {p}!'],
       near_miss: ['¡AL PALO! ¡Se salva milagrosamente la portería!'],
       pass_chain: ['¡Tiki-taka total de {tm}! ¡Qué exhibición de toques!'],
       pass: ['Buen pase de {p} buscando a {a}.'],
@@ -361,6 +429,10 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
       goal: ['GOOOOL! É de {p}, para {tm}! ({sc})', 'NA GAVETA! {p} solta o pé e marca um golaço! ({sc})'],
       save: ['MILAGRE NO GOL! {p} faz uma defesa espetacular!'],
       offside: ['BANDEIRA NO ALTO! Impedimento marcado para {p}!'],
+      double: ['DOBRADINHA DE {p}! Segundo gol na partida! ({sc})'],
+      hattrick: ['HAT-TRICK HISTÓRICO! {p} chega ao {n}º gol! ({sc})'],
+      steal: ['BELA ROUBADA DE BOLA de {p} em cima de {a}!'],
+      pressure: ['PRESSÃO TOTAL! {p} arrisca o chute!'],
       near_miss: ['NA TRAVE! Quase explode a rede!'],
       pass_chain: ['Tiki-taka envolvente de {tm}! Que troca de passes!'],
       pass: ['{p} toca com categoria para {a}.'],
@@ -394,6 +466,10 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
       goal: ['RETE! GOOOL di {p} per {tm}! ({sc})', 'CHIRURGICO! {p} insacca all’angolino! ({sc})'],
       save: ['PARATA PRODIGIOSA di {p}! Salva tutto!'],
       offside: ['BANDIERINA ALZATA! Fuorigioco di {p}!'],
+      double: ['DOPPIETTA PER {p}! È scatenato oggi! ({sc})'],
+      hattrick: ['TRIPLETTA LEGGENDARIA! {p} firma il gol numero {n}! ({sc})'],
+      steal: ['GRANDE RECUPERO di {p} su {a}!'],
+      pressure: ['OCCASIONE PERICOLOSA per {p}!'],
       near_miss: ['PIENO PALO! Brivido pazzesco!'],
       pass_chain: ['Gran fraseggio nello stretto per {tm}!'],
       pass: ['Ottimo tocco di {p} verso {a}.'],
@@ -427,6 +503,10 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
       goal: ['DOELPUNT! {p} schiet raak voor {tm}! ({sc})', 'HEERLIJK AFGEMAAKT! {p} vindt de verre hoek! ({sc})'],
       save: ['WAT EEN REDDING! {p} zweeft naar de hoek!'],
       offside: ['VLAG OMHOOG! Buitenspel voor {p}!'],
+      double: ['TWEEDE GOAL! {p} maakt zijn dubbelslag compleet! ({sc})'],
+      hattrick: ['HATTRICK! {p} schiet nummer {n} binnen! ({sc})'],
+      steal: ['STERKE ONDERSCHEPPING van {p} tegenover {a}!'],
+      pressure: ['GEVAARLIJK SCHOT van {p}!'],
       near_miss: ['OP DE PAAL! Dat scheelde helemaal niets!'],
       pass_chain: ['Prachtig tiki-taka van {tm}!'],
       pass: ['{p} passt zuiver naar {a}.'],
@@ -460,6 +540,10 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
       goal: ['GOOOOL! {p} pakuje piłkę do bramki! ({sc})', 'PIĘKNY GOL! {p} trafia dla {tm}! ({sc})'],
       save: ['GENIALNA INTERWENCJA! {p} ratuje zespół!'],
       offside: ['CHORĄGIEWKA W GÓRZE! {p} na spalonym!'],
+      double: ['DUBLET {p}! Drugi gol tego zawodnika! ({sc})'],
+      hattrick: ['HAT-TRICK! {p} zdobywa bramkę numer {n}! ({sc})'],
+      steal: ['ŚWIETNY PRZECHWYT {p} przed {a}!'],
+      pressure: ['GROŹNY STRZAŁ w wykonaniu {p}!'],
       near_miss: ['SŁUPEK! Zabrakło milimetrów!'],
       pass_chain: ['Piękna wymiana podań w wykonaniu {tm}!'],
       pass: ['Dobre zagranie {p} w kierunku {a}.'],
@@ -493,6 +577,10 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
       goal: ['ГООООЛ! {p} отправляет мяч точно в угол! ({sc})', 'БРАВО! {p} забивает за команду {tm}! ({sc})'],
       save: ['НЕВЕРОЯТНЫЙ СЕЙВ! {p} тащит мёртвый мяч!'],
       offside: ['ФЛАЖОК ПОДНЯТ! Офсайд у игрока {p}!'],
+      double: ['ДУБЛЬ! {p} забивает второй мяч в матче! ({sc})'],
+      hattrick: ['ХЕТ-ТРИК! {p} оформляет {n}-й гол! Фантастика! ({sc})'],
+      steal: ['ОТЛИЧНЫЙ ОТБОР! {p} перехватывает мяч у {a}!'],
+      pressure: ['ОПАСНЫЙ МОМЕНТ! Мощный удар от {p}!'],
       near_miss: ['ШТАНГА! Мяч чудом не оказался в сетке!'],
       pass_chain: ['Настоящая тики-така от команды {tm}!'],
       pass: ['Отличная передача от {p} на {a}.'],
@@ -526,6 +614,10 @@ export const COMMENTATOR_LOCALES: Record<Lang, CommentatorLocalePack> = {
       goal: ['جوووول! {p} يسجل هدفاً رائعاً! ({sc})', 'يا له من هدف! {p} يتألق لصالح {tm}! ({sc})'],
       save: ['تصدي خيالي من {p}! أنقذ مرماه ببراعة!'],
       offside: ['الراية مرفوعة! تسلل على {p}!'],
+      double: ['ثنائية رائعة! {p} يسجل هدفه الثاني! ({sc})'],
+      hattrick: ['هاتريك تاريخي! {p} يصل للهدف رقم {n}! ({sc})'],
+      steal: ['افتكاك ممتاز للكرة من {p} أمام {a}!'],
+      pressure: ['هجمة خطيرة وتسديدة من {p}!'],
       near_miss: ['في القائم! سنتيمترات قليلة منعت الهدف!'],
       pass_chain: ['تمريرات متتالية رائعة من {tm}!'],
       pass: ['تمريرة جميلة من {p} نحو {a}.'],

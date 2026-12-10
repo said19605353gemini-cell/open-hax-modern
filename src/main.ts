@@ -159,6 +159,8 @@ class OpenHaxApp {
   private assistTouchId = '';
   private lastTouchTick = 0;
   private saveCooldownTick = 0;
+  private lastPressureTick = 0;
+  private matchGoalsByPlayer = new Map<string, number>();
   private enabledPowerups: PowerupType[] = [];
   private fieldPowerup: FieldPowerup | null = null;
   private mediaRecorder: MediaRecorder | null = null;
@@ -3107,6 +3109,8 @@ class OpenHaxApp {
     this.goalScorerName = null;
     this.goalAssistName = null;
     this.goalIsOwn = false;
+    this.matchGoalsByPlayer.clear();
+    this.lastPressureTick = 0;
     this.weatherEnabled = false;
     this.selectedWeatherModes = [];
     this.currentWeather = 'clear';
@@ -4431,11 +4435,15 @@ class OpenHaxApp {
     this.goalScorerName = null;
     this.goalAssistName = null;
     this.goalIsOwn = false;
+    this.matchGoalsByPlayer.clear();
+    this.lastPressureTick = 0;
     this.goalResetTicks = 0;
     this.lastTouchId = '';
     this.assistTouchId = '';
     this.lastTouchTick = 0;
     this.saveCooldownTick = 0;
+    this.lastPressureTick = 0;
+    this.matchGoalsByPlayer.clear();
     this.lastTouchKicked = false;
     this.teamPassStreak = 0;
     this.teamPassTeam = null;
@@ -4662,6 +4670,7 @@ class OpenHaxApp {
       this.syncScoreboardUI();
     }
 
+    let stealEmittedThisTick = false;
     if (res.touchedById && !offsideCall) {
       if (this.lastTouchId !== res.touchedById) {
         const toucher = this.players.find((p) => p.id === res.touchedById);
@@ -4679,6 +4688,18 @@ class OpenHaxApp {
               this.emitCommentary({ k: 'pass', p: prevToucher.name, a: toucher.name, tm: toucher.team });
             }
           } else {
+            if (
+              prevToucher &&
+              (prevToucher.team === 'red' || prevToucher.team === 'blue') &&
+              prevToucher.team !== toucher.team &&
+              !this.goalPending &&
+              !res.savedById &&
+              !res.hitPost &&
+              this.tick - this.lastTouchTick < Math.round(2.4 * physicsHz)
+            ) {
+              this.emitCommentary({ k: 'steal', p: toucher.name, a: prevToucher.name, tm: toucher.team });
+              stealEmittedThisTick = true;
+            }
             this.teamPassTeam = toucher.team;
             this.teamPassStreak = 1;
           }
@@ -4716,6 +4737,26 @@ class OpenHaxApp {
       this.lastTouchKicked = true;
       this.audio.playKick();
       this.pendingNetEvents |= 1;
+      if (
+        !stealEmittedThisTick &&
+        !this.goalPending &&
+        !res.savedById &&
+        !res.hitPost &&
+        this.tick - this.lastPressureTick >= Math.round(3.6 * physicsHz)
+      ) {
+        const kicker = this.players.find((p) => p.id === (res.touchedById || this.lastTouchId));
+        if (kicker && (kicker.team === 'red' || kicker.team === 'blue')) {
+          const speedSq = this.ball.vx * this.ball.vx + this.ball.vy * this.ball.vy;
+          const attackingDanger =
+            kicker.team === 'red'
+              ? this.ball.x > this.stadium.pitchX + this.stadium.pitchWidth * 0.58 && this.ball.vx > 2.2
+              : this.ball.x < this.stadium.pitchX + this.stadium.pitchWidth * 0.42 && this.ball.vx < -2.2;
+          if (attackingDanger && speedSq > 20) {
+            this.lastPressureTick = this.tick;
+            this.emitCommentary({ k: 'pressure', p: kicker.name, tm: kicker.team });
+          }
+        }
+      }
     }
 
     if (res.powerKickType) {
@@ -4810,12 +4851,26 @@ class OpenHaxApp {
         this.peerMgr.broadcastChat('Sistem', goalChatMsg, undefined);
       }
 
+      let goalKind: CommentaryPacket['k'] = isOwnGoal ? 'own_goal' : 'goal';
+      let scorerMatchGoals = 1;
+      if (!isOwnGoal && scorer) {
+        const scorerKey = scorer.id || scorer.name;
+        scorerMatchGoals = (this.matchGoalsByPlayer.get(scorerKey) || 0) + 1;
+        this.matchGoalsByPlayer.set(scorerKey, scorerMatchGoals);
+        if (scorerMatchGoals >= 3) {
+          goalKind = 'hattrick';
+        } else if (scorerMatchGoals === 2 && !res.powerKickType) {
+          goalKind = 'double';
+        }
+      }
+
       this.emitCommentary({
-        k: isOwnGoal ? 'own_goal' : 'goal',
+        k: goalKind,
         p: scorer?.name || (res.goalTeam === 'red' ? 'Kırmızı Oyuncu' : 'Mavi Oyuncu'),
         a: assistName,
         tm: res.goalTeam,
-        s: res.powerKickType || undefined
+        s: res.powerKickType || undefined,
+        n: scorerMatchGoals
       });
       this.lastTouchId = '';
       this.assistTouchId = '';
@@ -5129,12 +5184,24 @@ class OpenHaxApp {
 
   private showSpikerCaption(text: string, kind: CommentaryPacket['k']): void {
     this.spikerTickerEl.textContent = '🎙️ ' + text;
+    const isGoalKind = kind === 'goal' || kind === 'double' || kind === 'hattrick';
     this.spikerTickerEl.className =
-      'spiker-ticker' + (kind === 'goal' ? ' goal' : kind === 'offside' ? ' offside' : '');
+      'spiker-ticker' +
+      (kind === 'hattrick'
+        ? ' goal hattrick'
+        : isGoalKind
+          ? ' goal'
+          : kind === 'offside'
+            ? ' offside'
+            : kind === 'own_goal'
+              ? ' own-goal'
+              : kind === 'save' || kind === 'pressure' || kind === 'steal'
+                ? ' hype'
+                : '');
     if (this.spikerHideTimer !== null) {
       clearTimeout(this.spikerHideTimer);
     }
-    const duration = kind === 'goal' || kind === 'end' ? 4800 : 3800;
+    const duration = isGoalKind || kind === 'own_goal' || kind === 'end' ? 5000 : 3800;
     this.spikerHideTimer = window.setTimeout(() => {
       this.spikerTickerEl.classList.add('hidden');
       this.spikerHideTimer = null;

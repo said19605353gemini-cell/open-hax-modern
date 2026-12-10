@@ -760,10 +760,29 @@ body {
   color: #bbf7d0;
 }
 
+.spiker-ticker.goal.hattrick {
+  border-color: #fbbf24;
+  background: linear-gradient(135deg, rgba(66, 32, 6, 0.94), rgba(16, 42, 24, 0.94));
+  color: #fef08a;
+  box-shadow: 0 4px 20px rgba(251, 191, 36, 0.35);
+}
+
 .spiker-ticker.offside {
   border-color: #facc15;
   background: rgba(66, 32, 6, 0.92);
   color: #fef08a;
+}
+
+.spiker-ticker.own-goal {
+  border-color: #f87171;
+  background: rgba(69, 10, 10, 0.92);
+  color: #fecaca;
+}
+
+.spiker-ticker.hype {
+  border-color: #38bdf8;
+  background: rgba(12, 34, 58, 0.92);
+  color: #bae6fd;
 }
 
 .tribune-strip {

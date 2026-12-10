@@ -247,11 +247,27 @@ export interface OffsideVisual {
 }
 
 export interface CommentaryPacket {
-  k: 'start' | 'goal' | 'own_goal' | 'save' | 'offside' | 'pass' | 'pass_chain' | 'near_miss' | 'powerup' | 'weather' | 'end';
+  k:
+    | 'start'
+    | 'goal'
+    | 'own_goal'
+    | 'double'
+    | 'hattrick'
+    | 'save'
+    | 'offside'
+    | 'steal'
+    | 'pressure'
+    | 'pass'
+    | 'pass_chain'
+    | 'near_miss'
+    | 'powerup'
+    | 'weather'
+    | 'end';
   p?: string;
   a?: string;
   tm?: Team;
   s?: string;
+  n?: number;
 }
 
 export interface MatchSnapshot {
